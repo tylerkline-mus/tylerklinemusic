@@ -45,6 +45,10 @@
       if (!this.frame || e.source !== this.frame.contentWindow || e.origin !== FROM || !e.data) return;
       const d = e.data;
       if (d.type === 'resize' && !this.list && d.height > 0) { this.frame.style.height = Math.ceil(d.height) + 'px'; this.view(); }
+      if (d.type === 'notes') {                                                // "Program notes" link: go to that heading in the Wix text below
+        const h = [...document.querySelectorAll('h1,h2,h3,h4,h5,h6')].find(x => /^program notes$/i.test(x.textContent.trim()) && x.offsetParent);
+        if (h) scrollTo({ top: h.getBoundingClientRect().top + scrollY - 32, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      }
       if (d.type === 'addToCart' && this.getAttribute('cart') && d.productId) {   // with no page code, the embed opens the product page instead
         this.tell({ type: 'cartWorking' });
         this.dispatchEvent(new CustomEvent('add-to-cart', { detail: { productId: d.productId, slug: d.slug } }));
