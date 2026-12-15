@@ -331,7 +331,7 @@ function draw() {
   const has = ORDER.filter(i => works.some(w => w.inst.includes(i)));
   $('page').innerHTML = `<h1>A few pieces you should know about</h1>
     <section class="lead">${screen(lead)}<div class="words">${say(lead)}${acts(lead.w, 1)}</div></section>
-    ${rest.length ? `<section class="pair">${rest.map(h => `<article>${screen(h)}${h.ImageCredit ? `<p class="by">${esc(h.ImageCredit)}</p>` : ''}<h2>${esc(h.w.Work)}</h2><p class="facts">${facts(h.w, h.w.Year)}</p>${say(h)}${acts(h.w, 1)}</article>`).join('')}</section>` : ''}
+    ${rest.length ? `<section class="pair">${rest.map(h => `<article>${screen(h)}<h2>${esc(h.w.Work)}</h2><p class="facts">${facts(h.w, h.w.Year)}</p>${say(h)}${acts(h.w, 1)}${h.ImageCredit ? `<p class="by">${esc(h.ImageCredit)}</p>` : ''}</article>`).join('')}</section>` : ''}
     <section class="find"><h2 id="ask">What do you play?</h2>
       <div class="pick" role="group" aria-labelledby="ask">${has.map(i => `<button data-inst="${i}">${esc(cap(i))}</button>`).join('')}</div>
       <div id="rows" aria-live="polite"></div><div class="ends" id="ends"></div></section>
