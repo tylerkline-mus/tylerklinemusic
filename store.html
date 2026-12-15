@@ -108,33 +108,33 @@ dialog div button{min-width:56px;min-height:48px;font-weight:500}
 }
 
 /* Sheet music: a cover grid of every score that's for sale (ShowInStore = TRUE), with filters that combine. */
-.app{max-width:1240px}
-.head{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:center;justify-content:space-between;padding-bottom:18px;border-bottom:1px solid var(--ink)}
-.main{grid-template-columns:252px minmax(0,1fr)}
-.panel{overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--rule) transparent;padding:18px 18px 28px 0;border-right:1px solid var(--rule)}
-.panel h2{margin:26px 0 2px;font-weight:500;font-size:18px;line-height:1.3}.panel h2:first-child{margin-top:0}
-.panel p{margin:0 0 4px;font-size:15px;line-height:1.4;color:var(--soft)}
-.panel h3{margin:12px 0 6px;font-size:14px;font-weight:500;color:var(--accent)}
-.chips{display:flex;flex-wrap:wrap;gap:6px}.panel h2+.chips{margin-top:8px}
-.chips button{min-height:36px;padding:0 11px;border:1px solid #8A8A8A;border-radius:3px;font-size:16px;line-height:1.2;background:#fff}
-.chips button b{font-weight:400;font-size:14px;color:var(--soft);margin-left:3px}
-.chips button:hover{border-color:var(--ink);background:var(--tint)}
-.chips button.zero{border-color:var(--rule);color:#6A6A6A}
-.chips button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}.chips button[aria-pressed=true] b{color:#fff}
-.side{display:flex;flex-direction:column;min-height:0}
-.bar{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;padding:12px 8px 12px 32px;border-bottom:1px solid var(--rule)}
+.app{max-width:1280px;padding-top:14px}
+header h1{font-size:clamp(30px,4vw,38px)}
+.head{display:flex;flex-wrap:wrap;gap:10px 32px;align-items:center;justify-content:space-between;padding-bottom:12px;border-bottom:1px solid var(--ink)}
+/* On a computer: who's playing, then the other filters and the sort order, then the scores. Only the scores scroll. */
+.main{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr)}
+.panel,.side{display:contents}
+.who{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:12px 0 4px}
+.who strong{font-weight:500;font-size:18px;margin-right:8px}
+.who span{color:var(--soft);font-size:16px;margin:0 4px}.who span a{color:var(--accent)}
+.who button{min-height:36px;padding:0 11px;border:1px solid #8A8A8A;border-radius:3px;font-size:16px;line-height:1.2;background:#fff}
+.who button b{font-weight:400;font-size:14px;color:var(--soft);margin-left:3px}
+.who button:hover{border-color:var(--ink);background:var(--tint)}
+.who button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}.who button[aria-pressed=true]::after{content:" \00d7"}
+.opts{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:6px 0 12px}
+select{font:inherit;font-size:16px;color:var(--ink);min-height:40px;padding:0 8px;border:1px solid #8A8A8A;border-radius:3px;background:#fff}
+select.set{border-color:var(--ink);background:var(--ink);color:#fff}select.set option{background:#fff;color:var(--ink)}
+.bar{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;justify-content:flex-end;padding:6px 0 12px 18px}
 .bar strong{font-weight:500;font-size:18px}
-.bar .on{display:flex;flex-wrap:wrap;gap:6px;flex:1}
-.on button{min-height:36px;padding:0 10px;background:var(--tint);border-radius:3px;font-size:16px}.on button::after{content:" \00d7";color:var(--soft)}
-.on button:hover{background:var(--rule)}.on .wipe{background:none;color:var(--accent);font-weight:500}.on .wipe::after{content:none}.on .wipe:hover{background:none;text-decoration:underline;text-underline-offset:4px}
-.bar label{margin-left:auto;font-size:16px;color:var(--soft)}
-select{font:inherit;font-size:16px;color:var(--ink);min-height:40px;margin-left:6px;padding:0 8px;border:1px solid #8A8A8A;border-radius:3px;background:#fff}
+.on{display:flex;flex-wrap:wrap;gap:6px}.on button{min-height:36px;font-size:16px}.on button:not(.wipe){display:none}
+.on .wipe{color:var(--accent);font-weight:500}.on .wipe:hover{text-decoration:underline;text-underline-offset:4px}
+.bar label{font-size:16px;color:var(--soft)}.bar select{margin-left:6px}
 #open,#done{display:none}
-.side .list{flex:1;padding:0 8px 60px 32px}
+.side .list{grid-column:1/-1;padding:0 12px 60px 0;border-top:1px solid var(--rule)}
 .lead{margin:0;padding:18px 0 0;font-size:16px;color:var(--soft)}.lead a,.nope a{color:var(--accent)}
 .compact .group h2{padding:26px 0 14px;font-size:28px}
 .nope{padding:28px 0 4px;max-width:56ch}.nope h2{margin:0 0 6px;font-weight:300;font-size:28px;line-height:1.2}.nope p{margin:0}
-.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:34px 28px;padding-bottom:18px}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:34px 24px;padding-bottom:18px}
 .card{display:flex;flex-direction:column}
 .cover{display:flex;align-items:center;justify-content:center;aspect-ratio:17/22;background:var(--tint);border:1px solid var(--rule);border-radius:2px;overflow:hidden}
 .cover img{display:block;width:100%;height:100%;object-fit:contain}
@@ -147,21 +147,23 @@ select{font:inherit;font-size:16px;color:var(--ink);min-height:40px;margin-left:
 .go .cart,.go .more-info{display:flex;justify-content:center;align-items:center;width:100%;min-height:46px;border:1px solid var(--ink);border-radius:3px;font-weight:500;text-decoration:none;text-align:center}
 .go .cart{background:var(--ink);color:#fff}.go .cart:hover{background:var(--accent);border-color:var(--accent)}
 .go .more-info:hover{background:var(--tint)}
-@media(max-width:1080px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(min-width:1081px){.front .card:nth-child(n+4){display:none}}
+@media(max-width:1000px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:701px) and (max-width:1000px){.main{grid-template-rows:auto auto auto minmax(0,1fr)}.opts,.bar{grid-column:1/-1}.opts{padding-bottom:2px}.bar{padding-left:0;justify-content:flex-start}.bar label{margin-left:auto}.front .card:nth-child(n+4){display:none}}
 @media(max-width:700px){
   .head{gap:10px;padding-bottom:12px}
   .main{display:block;position:relative;overflow:hidden}
-  .side{height:100%}.side .list{padding:0 0 48px}
-  .bar{padding:10px 0}.bar .on:empty{display:none}.bar .on{order:3;flex:1 1 100%}
-  .bar label span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.bar select{margin:0;min-height:44px;max-width:150px}
-  #open,#done{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-radius:3px;font-weight:500;background:var(--ink);color:#fff}
-  .panel{display:none;position:absolute;inset:0 0 68px;z-index:2;background:#fff;border:0;padding:16px 0}
+  .side{display:flex;flex-direction:column;height:100%;min-height:0}.side .list{flex:1;padding:0 0 48px}
+  .bar{justify-content:flex-start;padding:10px 0}.on:empty{display:none}.on{order:3;flex:1 1 100%}
+  .on button:not(.wipe){display:block;min-height:40px;padding:0 10px;background:var(--tint);border-radius:3px}.on button:not(.wipe)::after{content:" \00d7";color:var(--soft)}.on .wipe{min-height:40px;padding:0 6px}
+  .bar label{margin-left:auto}.bar label span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.bar select{margin:0;min-height:44px;max-width:150px}
+  #open,#done{align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-radius:3px;font-weight:500;background:var(--ink);color:#fff}
+  #open{display:inline-flex}
+  .panel{display:none;position:absolute;inset:0 0 68px;z-index:2;background:#fff;padding:16px 0;overflow-y:auto}
   .filtering .panel{display:block}.filtering .side{visibility:hidden}
-  .filtering #done{position:absolute;left:0;right:0;bottom:12px;z-index:3;visibility:visible}
-  #done{display:none}.filtering #done{display:flex}
-  .chips button{min-height:44px;padding:0 13px}
-  .grid{gap:28px 16px}.card h3{font-size:19px}.go .cart,.go .more-info{font-size:16px;min-height:46px}
+  .filtering #done{display:flex;position:absolute;left:0;right:0;bottom:12px;z-index:3}
+  .who{padding:0 0 20px;gap:8px}.who strong,.who span.end{flex:1 1 100%;margin:0}.who button{min-height:44px;padding:0 13px}
+  .opts{display:grid;gap:10px;padding:0}.opts select{min-height:46px;width:100%}
+  .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 16px}.card h3{font-size:19px}.go .cart,.go .more-info{font-size:16px;min-height:46px}
 }
 </style>
 </head>
@@ -172,7 +174,7 @@ select{font:inherit;font-size:16px;color:var(--ink);min-height:40px;margin-left:
     <div class="find"><input id="q" type="search" placeholder="Search a title or instrument" aria-label="Search by title or instrument" autocomplete="off"></div>
   </header>
   <div class="main" id="main">
-    <section class="panel" id="panel" aria-label="Filters"></section>
+    <section class="panel" id="panel" aria-label="Filters"><div class="who" id="who" role="group" aria-label="Who’s playing?"></div><div class="opts" id="opts"></div></section>
     <div class="side">
       <div class="bar"><button id="open">Filters</button><strong id="tally" aria-live="polite"></strong><div class="on" id="on"></div>
         <label><span>Sort by</span><select id="sort" aria-label="Sort by"></select></label></div>
@@ -481,23 +483,23 @@ function tile(s) {
   </article>`;
 }
 const section = (h, l, cls) => l.length ? `<section class="group${cls || ''}"><h2>${h}</h2><div class="grid">${l.map(tile).join('')}</div></section>` : '';
-const chip = (kind, value, label, n, on) => `<button data-kind="${kind}" data-value="${esc(value)}" aria-pressed="${on}"${n || on ? '' : ' class="zero"'}>${esc(label)} <b>${n}</b></button>`;
 const join = a => a.join(' + ');
 function panel() {
-  const known = FAMILIES.flatMap(f => f[1]), here = new Set(scores.flatMap(s => s.inst)), rest = [...here].filter(i => !known.includes(i));
-  // The number on an instrument is how many scores are left once that player joins the ones already picked.
-  const inst = FAMILIES.map(([f, l]) => {
-    const some = (f === 'More' ? [...l, ...rest] : l).filter(i => here.has(i));
-    return some.length ? `<h3>${f}</h3><div class="chips">${some.map(i => { const on = state.inst.includes(i); return chip('inst', i, cap(i), count({ inst: on ? state.inst : [...state.inst, i] }), on); }).join('')}</div>` : '';
-  }).join('');
-  const set = (kind, l) => `<div class="chips">${l.map(([k, label]) => chip(kind, k, label, count({ [kind]: [k] }), state[kind].includes(k))).join('')}</div>`;
-  $('panel').innerHTML = `<h2>Who’s playing?</h2><p>Pick everyone in your group.</p>${inst}<h2>How many players?</h2>${set('players', PLAYERS)}<h2>Difficulty</h2>${set('level', LEVELS.filter(l => scores.some(s => s.Difficulty === l)).map(l => [l, l]))}<h2>Length</h2>${set('length', LENGTHS)}`;
+  // Layers: once someone is picked, only the instruments that share a score with everyone picked so far stay on offer.
+  // The number is how many scores are left if that player joins.
+  const known = FAMILIES.flatMap(f => f[1]), all = [...known, ...new Set(scores.flatMap(s => s.inst).filter(i => !known.includes(i)))], me = state.inst;
+  const next = all.filter(i => !me.includes(i)).map(i => [i, count({ inst: [...me, i] })]).filter(x => x[1]);
+  $('who').innerHTML = '<strong>Who’s playing?</strong>' + me.map(i => `<button data-value="${esc(i)}" aria-pressed="true">${esc(cap(i))}</button>`).join('')
+    + (me.length && next.length ? '<span>with</span>' : '') + next.map(([i, n]) => `<button data-value="${esc(i)}" aria-pressed="false">${esc(cap(i))} <b>${n}</b></button>`).join('')
+    + (me.length ? `<span class="end">Playing with someone else? <a href="mailto:${EMAIL}?subject=${encodeURIComponent('Music for ' + join(me) + ' + …')}">Write to me</a></span>` : '');
+  const set = (kind, any, l) => `<select data-kind="${kind}" aria-label="${any}"${state[kind].length ? ' class="set"' : ''}><option value="">${any}</option>${l.map(([k, name]) => { const n = count({ [kind]: [k] }), on = state[kind].includes(k); return `<option value="${esc(k)}"${on ? ' selected' : ''}${n || on ? '' : ' disabled'}>${esc(name)} (${n})</option>`; }).join('')}</select>`;
+  $('opts').innerHTML = set('players', 'Any number of players', PLAYERS) + set('level', 'Any difficulty', LEVELS.filter(l => scores.some(s => s.Difficulty === l)).map(l => [l, l])) + set('length', 'Any length', LENGTHS);
 }
 const label = (kind, v) => kind === 'inst' ? cap(v) : kind === 'level' ? v : (kind === 'players' ? PLAYERS : LENGTHS).find(x => x[0] === v)[1];
 function draw(stay) {
   const hits = sorted(scores.filter(s => fits(s, state))), picked = ['inst', 'players', 'level', 'length'].flatMap(k => state[k].map(v => [k, v]));
-  const open = !picked.length && !state.q.trim(), L = $('list'), P = $('panel'), y = P.scrollTop;
-  panel(); P.scrollTop = y;
+  const open = !picked.length && !state.q.trim(), L = $('list');
+  panel();
   const n = hits.length, many = n === 1 ? '1 score' : n + ' scores';
   $('tally').textContent = many; $('done').textContent = n ? 'Show ' + many : 'Show results'; $('open').textContent = picked.length ? `Filters (${picked.length})` : 'Filters';
   $('on').innerHTML = picked.map(([k, v]) => `<button data-kind="${k}" data-value="${esc(v)}" aria-label="Remove ${esc(label(k, v))}">${esc(label(k, v))}</button>`).join('') + (open ? '' : '<button class="wipe">Clear all</button>');
@@ -506,18 +508,13 @@ function draw(stay) {
   let html = '';
   if (open && state.sort === 'newest') {
     const star = scores.filter(s => s.Featured === 'TRUE').sort(byYear);
-    html = lead + section('Featured', star, ' front') + section('Newest', scores.filter(s => !star.includes(s)).sort(byYear).slice(0, 3)) + section('All scores', hits);
+    html = lead + section('Featured', star.slice(0, 4), ' front') + section('Newest', scores.filter(s => !star.includes(s)).sort(byYear).slice(0, 4), ' front') + section('All scores', hits);
   } else if (open) html = lead + section('All scores', hits);
   else if (n && state.inst.length) {
     const just = hits.filter(s => only(s, state.inst)), name = esc(cap(join(state.inst)));
     html = just.length && just.length < n ? section(name + ' only', just) + section('With other instruments', hits.filter(s => !just.includes(s))) : section(just.length ? name + ' only' : `${name}, with other instruments`, hits);
   } else if (n) html = section('Matching scores', hits);
-  else if (state.inst.length > 1) {
-    // No piece for that exact group: say so, then show what each player could use.
-    const team = join(state.inst), solo = state.inst.map(i => [i, sorted(scores.filter(s => fits(s, { ...state, inst: [i] })))]);
-    html = `<div class="nope"><h2>Nothing for ${esc(team)} together yet</h2><p>If that’s your group, <a href="mailto:${EMAIL}?subject=${encodeURIComponent('Music for ' + team)}">write to me</a>.${solo.some(x => x[1].length) ? ' In the meantime, here’s what there is for each of you.' : ''}</p></div>`
-      + solo.map(([i, l]) => section('With ' + esc(i), l)).join('');
-  } else html = `<div class="nope"><h2>Nothing matches all of that</h2><p>Try removing one of the filters above.</p></div>`;
+  else html = `<div class="nope"><h2>Nothing matches all of that</h2><p>Try a different search, or clear the filters. If you’re after something for a particular group, <a href="mailto:${EMAIL}?subject=${encodeURIComponent('Music for my group')}">write to me</a>.</p></div>`;
   L.innerHTML = html; lit();
   if (!stay) { L.style.scrollBehavior = 'auto'; L.scrollTop = 0; L.style.scrollBehavior = ''; }
 }
@@ -527,11 +524,13 @@ $('sort').innerHTML = Object.entries(SORTS).map(([k, v]) => `<option value="${k}
 $('sort').onchange = e => { state.sort = e.target.value; draw(); };
 $('q').oninput = e => { state.q = e.target.value; draw(); };
 const flip = (k, v) => { state[k] = state[k].includes(v) ? state[k].filter(x => x !== v) : [...state[k], v]; draw(); };
-$('panel').onclick = e => {
+$('who').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
-  const { kind, value } = b.dataset; flip(kind, value);
-  [...document.querySelectorAll('#panel button')].find(x => x.dataset.kind === kind && x.dataset.value === value).focus({ preventScroll: true });
+  const v = b.dataset.value; flip('inst', v);
+  const now = [...document.querySelectorAll('#who button')].find(x => x.dataset.value === v) || document.querySelector('#who button');
+  if (now) now.focus({ preventScroll: true });
 };
+$('opts').onchange = e => { const k = e.target.dataset.kind; state[k] = e.target.value ? [e.target.value] : []; draw(); document.querySelector(`#opts [data-kind="${k}"]`).focus({ preventScroll: true }); };
 $('on').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.kind) flip(b.dataset.kind, b.dataset.value);
@@ -566,7 +565,7 @@ document.addEventListener('click', e => { if (e.target.closest('a')) keep(); }, 
 load().then(d => {
   works = prepare(d); scores = stock(d);
   if (before) {
-    for (const k of ['inst', 'players', 'level', 'length']) if (Array.isArray(before[k])) state[k] = before[k].map(String);
+    for (const k of ['inst', 'players', 'level', 'length']) if (Array.isArray(before[k])) state[k] = before[k].map(String).slice(0, k === 'inst' ? 99 : 1);
     state.q = String(before.q || ''); if (before.sort in SORTS) state.sort = before.sort; $('q').value = state.q;
   }
   draw();
