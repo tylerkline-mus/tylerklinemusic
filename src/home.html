@@ -127,14 +127,14 @@ function acts(w, cls) {
   const s = sales(w), out = [];
   if (s.length === 1) out.push(cartButton(s[0].item, 'cart', `Add to cart, ${money(s[0].item.Price)}`));
   if (s.length > 1) out.push(`<a ${top(pageOf(w))}>Choose from ${s.length} editions</a>`);
-  if (pagesOf(w.scores).length) out.push(`<button data-look="${w.slug}">Sample pages</button>`);
+  if (pagesFor(w).length) out.push(`<button data-look="${w.slug}">Sample pages</button>`);
   if (cls) out.push(`<a ${top(pageOf(w))}>More about this piece</a>`);
   return `<div class="acts">${out.join('')}</div>`;
 }
 function row(w) {
   const r = first(w), s = sales(w), out = [], alt = !plain(w.Instrumentation).includes(plain(inst)) && w.also.find(v => plain(v.name).includes(plain(inst)));
   if (r) out.push(CAN_EMBED ? `<button class="play${playing === w.slug ? ' on' : ''}" data-play="${w.slug}">${playing === w.slug ? 'Stop' : 'Listen'}</button>` : `<a class="play" href="${url(r.u)}" target="_blank" rel="noopener">Listen</a>`);
-  if (pagesOf(w.scores).length) out.push(`<button data-look="${w.slug}">Sample pages</button>`);
+  if (pagesFor(w).length) out.push(`<button data-look="${w.slug}">Sample pages</button>`);
   if (s.length === 1) out.push(cartButton(s[0].item, 'cart', `Add to cart, ${money(s[0].item.Price)}`));
   if (s.length > 1) out.push(`<a ${top(pageOf(w))}>${s.length} editions</a>`);
   return `<article class="row"><div><h3><a ${top(pageOf(w))}>${esc(w.Work)}</a></h3><p class="facts">${facts(w, alt && `also for ${alt.name}`)}</p></div><div class="acts">${out.join('')}</div>${playing === w.slug && r ? embed(r.u) : ''}</article>`;
@@ -193,7 +193,7 @@ document.addEventListener('click', e => {
   } else if (b.classList.contains('more')) {
     const open = b.getAttribute('aria-expanded') === 'true', rest = b.previousElementSibling;
     rest.hidden = open; b.setAttribute('aria-expanded', !open); b.textContent = open ? 'Keep reading' : 'Show less'; size();
-  } else if (d.look) { shots = pagesOf(w.scores); show(0); }
+  } else if (d.look) { shots = pagesFor(w); show(0); }
   else if (d.play) { playing = playing === d.play ? '' : d.play; rowsFor(); }
   else if (d.inst) { inst = d.inst; every = false; playing = ''; rowsFor(); }
   else if ('every' in d) { every = true; rowsFor(); }

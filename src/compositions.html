@@ -129,7 +129,7 @@ const state = { mode: 'year', inst: '', q: '' };
 // ---------- drawing ----------
 function card(w, compact) {
   const page = pageOf(w), first = recordings(w)[0], listen = first && url(first.u), outside = url(w.OutsideScoreURL);
-  const acts = [], sale = versions(w).filter(v => v.item && v.note !== 'in progress'), n = pagesOf(w.scores).length;
+  const acts = [], sale = versions(w).filter(v => v.item && v.note !== 'in progress'), n = pagesFor(w).length;
   if (listen) acts.push(CAN_EMBED
     ? `<button class="play" data-play="${w.slug}" data-label="${first.score ? 'Listen with the score' : 'Listen'}"></button>`
     : `<a class="play" href="${listen}" target="_blank" rel="noopener">${first.score ? 'Listen with the score' : 'Listen'}</a>`);
@@ -219,7 +219,7 @@ $('list').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   const w = works.find(x => x.slug === (b.dataset.play || b.dataset.look || b.dataset.buy));
   if (b.dataset.play) play(b.dataset.play === playing ? null : w);
-  else if (b.dataset.look) { shots = pagesOf(w.scores); show(0); }
+  else if (b.dataset.look) { shots = pagesFor(w); show(0); }
   else if (b.dataset.buy) {
     const card = b.closest('.work'), open = b.getAttribute('aria-expanded') === 'true';
     b.setAttribute('aria-expanded', !open);

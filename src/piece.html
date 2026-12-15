@@ -145,7 +145,7 @@ function draw() {
   document.title = (item ? item.Title : w.Work) + ', Tyler Kline';
   const info = [item, ...w.scores].find(s => s && s.ProgramNotes) || ALL.find(s => s.Work === w.Work && s.ProgramNotes) || {};
   recs = recordings(w, item);
-  shots = pagesOf(item ? [item] : w.scores); sheetAt = 0;
+  shots = item ? pagesOf([item]) : pagesFor(w); sheetAt = 0;
   const gigs = w.shows.sort((a, b) => b.date - a.date), past = gigs.filter(g => !g.upcoming);
   const lands = [...new Set(past.map(g => g.Country).filter(Boolean))];
   const vs = versions(w), rel = related(w);

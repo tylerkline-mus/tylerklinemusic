@@ -52,6 +52,7 @@ function prepare(d) {
     return { ...w, also, first, slug: slugify(w.Work), inst: split(w.Instruments, ','), shows: [], count: 0,
       year: w.Status === 'In Progress' ? 'In progress' : (w.Year.match(/\d{4}/) || ['Undated'])[0],
       scores: d.editions.filter(e => e.Work === w.Work && e.WixSlug && e.Instruments),
+      papers: d.editions.filter(e => e.Work === w.Work && e.PreviewImages),   // sample pages can show before a score is for sale
       hay: plain([w.Work, w.Instrumentation, w.Instruments, w.OtherVersions, w.Year, first, w.EnsembleType, w.ShortText].join(' ')) };
   });
   const keys = list.flatMap(w => split(w.PerformanceMatch, '|').map(k => [plain(k), w])).sort((a, b) => b[0].length - a[0].length);
@@ -147,6 +148,7 @@ function recordings(w, item) {
 
 // ---------- score pages ----------
 const pic = u => (window.PRE || {})[web(u)] || web(u);
+const pagesFor = w => pagesOf(w.scores.length ? w.scores : w.papers);
 const pagesOf = list => [...new Set((list.length > 4 ? list.slice(0, 1) : list).flatMap(s => split(s.PreviewImages, ',')).filter(url))];
 // Any score image that has no small copy falls back to the original.
 document.addEventListener('error', e => { const i = e.target; if (i.dataset && i.dataset.full && i.src !== i.dataset.full) i.src = i.dataset.full; }, true);
