@@ -42,7 +42,10 @@
       this.tell({ type: 'view', top, height: Math.max(240, Math.min(innerHeight, r.bottom) - Math.max(0, r.top)) });
     }
     hear(e) {
-      if (!this.frame || e.source !== this.frame.contentWindow || e.origin !== FROM || !e.data) return;
+      if (e.origin !== FROM || !e.data) return;
+      const live = [...this.querySelectorAll('iframe')].find(f => f.contentWindow === e.source);   // Wix can redraw this element, so look the frame up each time
+      if (!live) return;
+      this.frame = live;
       const d = e.data;
       if (d.type === 'resize' && !this.list && d.height > 0) { this.frame.style.height = Math.ceil(d.height) + 'px'; this.view(); }
       if (d.type === 'notes') {                                                // "Program notes" link: go to that heading in the Wix text below

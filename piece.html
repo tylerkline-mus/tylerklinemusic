@@ -313,6 +313,12 @@ addEventListener('keydown', e => { if ($('box').open && /^Arrow(Left|Right)$/.te
 // Tells the Wix page how tall the content is, whenever that changes.
 const size = () => { if (window.parent !== window) window.parent.postMessage({ type: 'resize', height: Math.ceil(document.body.getBoundingClientRect().height) }, '*'); };
 new ResizeObserver(size).observe(document.body);
+// If the frame still isn't the height of its content a moment later, ask again. (The works list scrolls inside its own box, so it is left out.)
+if (window.parent !== window && !document.querySelector('.app')) {
+  setInterval(() => { if (Math.abs(innerHeight - document.body.getBoundingClientRect().height) > 1) size(); }, 700);
+  // Once the Wix element is answering, the frame never needs a scroll bar of its own.
+  addEventListener('message', e => { if (e.source === window.parent && e.data && e.data.type === 'view') document.documentElement.style.overflow = 'hidden'; });
+}
 
 function gig(p) {
   const who = split(p['Performer(s)/Ensembles'], '\n').join('; '), where = [split(p['Venue/Event'], '\n').map(x => x.replace(/\s*\|$/, '')).join(', '), p.City, p.State, p.Country === 'United States' ? '' : p.Country].filter(x => /[^\s-]/.test(x || ''));
