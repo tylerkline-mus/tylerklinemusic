@@ -110,7 +110,7 @@ dialog div button{min-width:56px;min-height:48px;font-weight:500}
   .page{padding:14px 16px 44px}
   .top.pic{grid-template-columns:minmax(0,1fr)}.top.pic img,.top.pic figure{order:-1}
   .cols{display:flex;flex-direction:column;align-items:stretch;gap:28px}
-  .cols:not(.score) .left{display:contents}.media{order:0}.inside{order:1;margin-top:0}.cols:not(.score) .buy{order:2}.info{order:3}
+  .cols:not(.score) .left,.side{display:contents}.shot{order:-1;margin:0}.media{order:0}.inside{order:1;margin-top:0}.cols:not(.score) .buy{order:2}.info{order:3}
   .cols .info,.cols .media+.info,.cols .inside+.info{margin-top:0}.score{gap:24px}.score .left{display:flex;flex-direction:column;gap:24px}
   .leaf{padding:8px}.leaf img{height:auto;max-height:70vh}.score h1{font-size:32px}
   .shots{display:flex;overflow-x:auto}.shots button{flex:0 0 44%}
@@ -118,7 +118,7 @@ dialog div button{min-width:56px;min-height:48px;font-weight:500}
   .gigs li{grid-template-columns:minmax(0,1fr)}
 }
 .top figure{margin:0}.top figcaption{margin-top:8px;font-size:15px;color:var(--soft)}
-.shot{margin:28px 0 24px}.shot img{display:block;width:100%;border-radius:2px}.shot figcaption{margin-top:8px;font-size:15px;color:var(--soft)}
+.shot{margin:0 0 26px}.shot img{display:block;width:100%;border-radius:2px}.shot figcaption{margin-top:8px;font-size:15px;color:var(--soft)}
 </style>
 </head>
 <body>
@@ -383,10 +383,9 @@ function draw() {
     <div class="cols"><div class="left">
       ${player()}
       ${samples()}
-      ${BELOW && w.Photo ? `<figure class="shot"><img src="${esc(w.Photo)}" alt="">${w.PhotoCredit ? `<figcaption>Photo: ${esc(w.PhotoCredit)}</figcaption>` : ''}</figure>` : ''}
       ${tabBox(tabs)}
     </div>
-    <aside class="buy"><h2>${vs.length > 1 ? 'Versions and scores' : 'Score'}</h2>${vs.map(v => buy(v, w)).join('')}${ask(w)}</aside></div>
+    <div class="side">${BELOW && w.Photo ? `<figure class="shot"><img src="${esc(w.Photo)}" alt="">${w.PhotoCredit ? `<figcaption>Photo: ${esc(w.PhotoCredit)}</figcaption>` : ''}</figure>` : ''}<aside class="buy"><h2>${vs.length > 1 ? 'Versions and scores' : 'Score'}</h2>${vs.map(v => buy(v, w)).join('')}${ask(w)}</aside></div></div>
     ${rel.length ? `<section class="more"><h2>You might also like</h2><ul>${rel.map(x => `<li><a ${top(pageOf(x))}>${esc(x.Work)}</a><span>${esc(x.Instrumentation)}</span></li>`).join('')}</ul></section>` : ''}`;
   }
   const all = document.querySelector('.all');
