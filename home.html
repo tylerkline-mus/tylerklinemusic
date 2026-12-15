@@ -74,6 +74,9 @@ h1,h2,h3,p{margin:0}
 .play{gap:8px}.play::before{content:"";border-left:10px solid currentColor;border-block:6px solid transparent}
 .play.on::before{border:0;width:10px;height:10px;background:currentColor}
 .row iframe{grid-column:1/-1;margin-top:10px}
+.gigs{list-style:none;margin:14px 0 0;padding:0}
+.gigs li{display:grid;grid-template-columns:150px minmax(0,1fr) minmax(0,1fr);gap:2px 28px;padding:14px 0;border-bottom:1px solid var(--rule)}
+.gigs em{font-size:20px;line-height:1.3}.gigs time,.gigs small{color:var(--soft);font-size:16px}.gigs small{display:block}
 .ends{display:flex;flex-wrap:wrap;gap:4px 30px;margin-top:20px}
 .ends a,.ends button{display:inline-flex;align-items:center;min-height:44px;font-weight:500;color:var(--accent);text-decoration:none}
 
@@ -101,7 +104,7 @@ dialog div button{min-width:56px;min-height:48px;font-weight:500}
   .lead .words{grid-template-columns:minmax(0,1fr);padding-top:20px}.words .say{font-size:18px}
   .pair{grid-template-columns:minmax(0,1fr);margin-top:44px}
   .find{margin-top:48px}
-  .row{grid-template-columns:minmax(0,1fr)}
+  .row,.gigs li{grid-template-columns:minmax(0,1fr)}
 }
 </style>
 </head>
@@ -274,7 +277,7 @@ addEventListener('keydown', e => { if ($('box').open && /^Arrow(Left|Right)$/.te
 
 const ORDER = ['piano','clarinet','flute','oboe','bassoon','saxophone','trombone','euphonium','tuba','French horn','violin','viola','cello','double bass','harp','percussion'];
 const FEW = 6;
-let home = [], inst = 'piano', every = false, playing = '';
+let home = [], shows = [], inst = 'piano', every = false, playing = '';
 
 const about = s => String(s).replace('~', 'about ');
 const facts = (w, plus) => [w.Instrumentation, about(w.Duration), plus].filter(Boolean).map(esc).join(' &nbsp;·&nbsp; ');
@@ -330,8 +333,27 @@ function draw() {
     ${rest.length ? `<section class="pair">${rest.map(h => `<article>${screen(h)}<h2>${esc(h.w.Work)}</h2><p class="facts">${facts(h.w, h.w.Year)}</p>${say(h)}${acts(h.w, 1)}</article>`).join('')}</section>` : ''}
     <section class="find"><h2 id="ask">What do you play?</h2>
       <div class="pick" role="group" aria-labelledby="ask">${has.map(i => `<button data-inst="${i}">${esc(cap(i))}</button>`).join('')}</div>
-      <div id="rows" aria-live="polite"></div><div class="ends" id="ends"></div></section>`;
+      <div id="rows" aria-live="polite"></div><div class="ends" id="ends"></div></section>
+    ${stage()}`;
   rowsFor();
+}
+// Everything coming up, soonest first; recent performances fill the rest of the list.
+const SHOWN = 5;
+function stage() {
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const all = shows.map(p => ({ ...p, date: when(p.Date) })).filter(p => p.date && p.Composition && !/cancel/i.test(p.Composition));
+  const next = all.filter(p => p.date >= today).sort((a, b) => a.date - b.date).slice(0, SHOWN);
+  const past = all.filter(p => p.date < today).sort((a, b) => b.date - a.date).slice(0, SHOWN - next.length);
+  const line = p => {
+    const who = split(p['Performer(s)/Ensembles'], '\n').join('; ');
+    const hall = split(p['Venue/Event'], '\n').map(x => x.replace(/\s*[|@]$/, '')).join(', ');
+    const town = [p.City, p.State, p.Country === 'United States' ? '' : p.Country].filter(x => /[^\s-]/.test(x || '')).join(', ');
+    return `<li><time>${p.date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</time>
+      <div><em>${esc(p.Composition.replace(/\*/g, ''))}</em><small>${esc(who)}${/\*/.test(p.Composition) ? ' &nbsp;·&nbsp; Premiere' : ''}</small></div><div>${esc(hall)}<small>${esc(town)}</small></div></li>`;
+  };
+  const block = (h, l) => l.length ? `<h2>${h}</h2><ul class="gigs">${l.map(line).join('')}</ul>` : '';
+  return next.length + past.length ? `<section class="find">${block('Upcoming performances', next)}${next.length && past.length ? '<br>' : ''}${block('Recent performances', past)}
+    <div class="ends"><a ${place('performances', SITE + '/performances')}>See all performances</a></div></section>` : '';
 }
 const size = () => { if (window.parent !== window) window.parent.postMessage({ type: 'resize', height: document.documentElement.scrollHeight }, '*'); };
 
@@ -355,7 +377,7 @@ document.addEventListener('click', e => {
 addEventListener('resize', size);
 
 load().then(async d => {
-  works = prepare(d);
+  works = prepare(d); shows = d.performances;
   let picks = d.home;
   if (!picks) {
     try { picks = await sheet(STORE_SHEET, 'Home'); } catch (err) { picks = []; }
