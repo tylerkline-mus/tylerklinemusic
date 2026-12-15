@@ -18,9 +18,9 @@ def page(pdf,n):
     p=pypdfium2.PdfDocument(pdf)[n-1]; w,h=p.get_size(); s=SIDE/math.sqrt(w*h)
     im=p.render(scale=s*2).to_pil().convert('RGB').resize((round(w*s),round(h*s)),Image.LANCZOS)
     layer=Image.new('L',im.size,0); m=mark(); W,H=im.size; step=SIDE*.44
-    for k in range(-3,4):
-        y=H/2+k*step
-        layer.paste(255,(round(W/2-m.width/2),round(y-m.height/2)),m)
+    for x in ([0] if W<SIDE*1.05 else [-.35,.35]):      # wide pages get two columns of the same mark
+        for k in range(-3,4):
+            layer.paste(255,(round(W/2+x*SIDE-m.width/2),round(H/2+k*step-m.height/2)),m)
     return Image.composite(Image.new('RGB',im.size,COLOR),im,layer.point(lambda v:round(v*STRENGTH)))
 if __name__=='__main__':
     pdf,out,nums=sys.argv[1:]; os.makedirs(out,exist_ok=True)
