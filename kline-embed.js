@@ -8,6 +8,7 @@
     if (a === 'works' && b) return 'piece.html?site=1&parts=below&work=' + encodeURIComponent(b);
     if (a === 'product-page' && b) return 'piece.html?site=1&v=2&score=' + encodeURIComponent(b);
     if (a === 'compositions') return 'compositions.html?site=1';
+    if (a === 'sheet-music-store') return 'store.html?site=1';
     if (a === '' || a === 'home') return 'home.html?site=1';
     return '';
   };
@@ -21,10 +22,10 @@
         this.innerHTML = '<p style="margin:0;padding:24px;background:#F0F5F7;color:#1A1A1A;font:16px/1.5 sans-serif">This space fills in on the published page.</p>';
         return;
       }
-      this.list = page.startsWith('compositions'); this.score = /[?&]score=/.test(page);
+      this.list = /^(compositions|store)/.test(page); this.score = /[?&]score=/.test(page);
       if (this.score) { this.hideWix(true); this.late = setTimeout(() => this.hideWix(false), 10000); }   // if the new page never loads, Wix's comes back
       const f = this.frame = document.createElement('iframe');
-      f.src = BASE + page; f.title = this.list ? 'Compositions' : 'Music and scores'; f.allow = 'autoplay; encrypted-media; fullscreen'; f.allowFullscreen = true;
+      f.src = BASE + page; f.title = page.startsWith('compositions') ? 'Compositions' : 'Music and scores'; f.allow = 'autoplay; encrypted-media; fullscreen'; f.allowFullscreen = true;
       f.style.cssText = 'display:block;width:100%;border:0;background:#fff;height:' + (this.list ? this.tall() : 900) + 'px';
       this.replaceChildren(f);
       this.onmsg = e => this.hear(e); this.onview = () => this.view();

@@ -341,6 +341,7 @@ if (window.parent !== window && !document.querySelector('.app')) {
   new ResizeObserver(hold).observe(document.body);
 }
 
+// ---------- how the lists are grouped ----------
 const FAMILIES = [
   ['Woodwinds', ['flute','oboe','clarinet','bassoon','saxophone']],
   ['Brass', ['French horn','trumpet','trombone','euphonium','tuba']],
@@ -349,6 +350,7 @@ const FAMILIES = [
   ['More', ['voice','electronics','orchestra']]
 ];
 const SIZES = [['solo','Solo'],['duo','Duos'],['small chamber','Small chamber'],['large chamber','Large chamber'],['orchestral','Orchestra']];
+
 // With the pointer over the title, search, or the site's menu, the wheel still scrolls the list.
 const roll = by => $('list').scrollBy({ top: by, behavior: 'instant' });
 addEventListener('message', e => { if (e.source === window.parent && e.data && e.data.type === 'wheel') roll(+e.data.by || 0); });

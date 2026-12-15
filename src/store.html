@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sheet music, Tyler Kline</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jost:ital,wght@0,200;0,300;0,400;0,500;1,400&display=swap" rel="stylesheet">
+<style>
+/*LISTCSS*/
+/* Sheet music: one row per score that's for sale (ShowInStore = TRUE in the store sheet). */
+.lead{margin:0;padding:22px 0 0;color:var(--body)}.lead a{color:var(--accent)}
+.compact .item{display:grid;grid-template-columns:92px minmax(0,1fr) 190px;gap:0 22px;align-items:start;padding:18px 0}
+.thumb{display:block;height:119px;border:1px solid var(--rule);border-radius:2px;overflow:hidden;background:#fff}
+.thumb img{display:block;width:100%;height:100%;object-fit:cover;object-position:top}
+.thumb.flat{height:auto}.thumb.flat img{height:auto}
+.thumb:hover{border-color:var(--accent)}
+.item .facts{margin-top:3px}.item .more-facts{color:var(--soft);font-size:16px}
+.item .buy .cart{display:flex;justify-content:center;align-items:center;width:100%;min-height:48px;background:var(--ink);color:#fff;border-radius:3px;font-weight:500;text-decoration:none}
+.item .buy .cart:hover{background:var(--accent)}
+.item .buy p{margin:8px 0 0;font-size:15px;line-height:1.4;color:var(--soft);text-align:center}
+@media(max-width:700px){
+  .modes.level{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .modes.level button:nth-child(3){border-left:0}.modes.level button:nth-child(n+3){border-top:1px solid var(--ink)}
+  .compact .item{grid-template-columns:76px minmax(0,1fr);gap:12px 16px}.thumb{height:99px}.item .buy{grid-column:1/-1}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>Sheet music</h1>
+    <div class="tools">
+      <div class="modes level" id="levels" role="group" aria-label="Difficulty"></div>
+      <div class="find"><input id="q" type="search" placeholder="Search a title or instrument" aria-label="Search by title or instrument" autocomplete="off"></div>
+    </div>
+  </header>
+  <div class="main">
+    <nav class="rail" id="rail" aria-label="Choose an instrument"></nav>
+    <div class="list compact" id="list" tabindex="-1"><p class="none">Loading the scores…</p></div>
+  </div>
+  <aside class="dock" id="dock" aria-label="Now playing" hidden></aside>
+</div>
+<dialog id="box" aria-label="Score preview"><div><button data-step="-1">Previous</button><span id="num"></span><button data-step="1">Next</button><button data-close>Close</button></div><img id="big" alt="Score page"></dialog>
+<script>
+{
+/*CORE*/
+// With the pointer over the title, search, or the site's menu, the wheel still scrolls the list.
+const roll = by => $('list').scrollBy({ top: by, behavior: 'instant' });
+addEventListener('message', e => { if (e.source === window.parent && e.data && e.data.type === 'wheel') roll(+e.data.by || 0); });
+document.querySelector('.app > header').addEventListener('wheel', e => { if (!e.ctrlKey) roll(e.deltaY * (e.deltaMode === 1 ? 18 : 1)); }, { passive: true });
+
+const LEVELS = ['Beginner', 'Beginner-Intermediate', 'Intermediate', 'Intermediate-Advanced', 'Advanced', 'Professional'];
+const state = { inst: '', level: '', q: '' };
+let scores = [];
+const known = FAMILIES.flatMap(f => f[1]);
+const small = u => { const m = u.match(/assets\/(?:web\/)?(covers|previews|samples)\/(.+?)\.(?:png|webp)$/); return m ? `assets/thumbs/${m[1]}/${m[2]}.webp` : u; };   // src/thumbs.py makes these; without one, the full image shows
+
+function stock(d) {
+  return d.editions.filter(e => e.ShowInStore === 'TRUE' && e.WixSlug && e.WixProductID && money(e.Price)).map((e, i) => {
+    const w = works.find(x => x.Work === e.Work) || { Work: e.Title, scores: [e], ListenURL: '', ScoreVideo: '' };
+    return { ...e, w, at: i, inst: split(e.Instruments, ','), rec: recordings(w, e)[0], pages: pagesOf([e]),
+      size: (SIZES.find(s => e.EnsembleType.startsWith(s[0])) || ['', 'More scores'])[1],
+      hay: plain([e.Title, e.Work, e.Instrumentation, e.Instruments, e.EnsembleType, e.Year].join(' ')) };
+  // the sheet's Featured scores lead their section, then the newest; Orchard's collection and volumes keep their order in the sheet
+  }).sort((a, b) => (b.Featured === 'TRUE') - (a.Featured === 'TRUE') || parseInt(b.Year) - parseInt(a.Year) || a.at - b.at);
+}
+
+// ---------- drawing ----------
+function row(s) {
+  const href = ON_SITE ? top(`${SITE}/product-page/${encodeURIComponent(s.WixSlug)}`) : `href="piece.html?score=${encodeURIComponent(s.WixSlug)}"`;
+  const face = url(s.CoverImage) || s.pages[0] || '', listen = s.rec && url(s.rec.u), word = s.rec && s.rec.score ? 'Listen with the score' : 'Listen';
+  const acts = [];
+  if (listen) acts.push(CAN_EMBED ? `<button class="play" data-play="${esc(s.WixSlug)}" data-label="${word}"></button>` : `<a class="play" href="${listen}" target="_blank" rel="noopener">${word}</a>`);
+  if (s.pages.length) acts.push(`<button data-look="${esc(s.WixSlug)}">Sample pages</button>`);
+  const what = split(s.FileDescription, '·')[0] || '';
+  return `<article class="work item">
+    <a class="thumb" ${href} tabindex="-1" aria-hidden="true">${face ? `<img src="${esc(small(face))}" data-full="${esc(face)}" alt="" loading="lazy">` : ''}</a>
+    <div><h3><a ${href}>${esc(s.Title)}</a></h3>
+      <p class="facts">${esc(s.Instrumentation)}</p>
+      <p class="facts more-facts">${[s.Duration.replace(/^~\s*/, 'about '), s.Difficulty, s.Pages && s.Pages + ' pages'].filter(Boolean).map(esc).join(' &nbsp;·&nbsp; ')}</p>
+      ${acts.length ? `<div class="acts">${acts.join('')}</div>` : ''}</div>
+    <div class="buy">${cartButton(s, 'cart', `Add to cart &nbsp;${money(s.Price)}`)}${what ? `<p>${esc(what)}</p>` : ''}</div>
+  </article>`;
+}
+function found() {
+  const phrase = plain(state.q).trim(), exact = scores.filter(s => s.hay.includes(phrase));
+  if (exact.length) return exact;
+  const terms = plain(state.q).split(/[\s,+]+/).filter(t => t && t !== 'and' && t !== 'for');
+  return scores.filter(s => terms.every(t => s.hay.includes(t)));
+}
+function draw() {
+  const all = found(), levels = LEVELS.filter(l => scores.some(s => s.Difficulty === l));
+  $('levels').innerHTML = ['', ...levels].map(l => `<button data-level="${l}" aria-pressed="${l === state.level}">${l || 'Any level'}</button>`).join('');
+  let hits = state.level ? all.filter(s => s.Difficulty === state.level) : all;
+  const n = i => hits.filter(s => s.inst.includes(i)).length, rest = [...new Set(scores.flatMap(s => s.inst))].filter(i => !known.includes(i));
+  $('rail').innerHTML = `<button data-inst=""${state.inst ? '' : ' aria-current="true"'}>All <b>${hits.length}</b></button>` +
+    FAMILIES.map(([f, list]) => {
+      const some = (f === 'More' ? [...list, ...rest] : list).filter(i => n(i) || i === state.inst);
+      return some.length ? `<h3>${f}</h3>` + some.map(i => `<button data-inst="${esc(i)}"${i === state.inst ? ' aria-current="true"' : ''}>${esc(cap(i))} <b>${n(i)}</b></button>`).join('') : '';
+    }).join('');
+  if (state.inst) hits = hits.filter(s => s.inst.includes(state.inst));
+  const groups = [...SIZES.map(s => s[1]), 'More scores'].map(g => [g, hits.filter(s => s.size === g)]).filter(g => g[1].length), L = $('list');
+  const lead = `<p class="lead">Every score is a digital download. For a printed copy, <a href="mailto:${EMAIL}?subject=${encodeURIComponent('Printed score')}">write to me</a>. All score cover photography is my own, shot on 35mm film.</p>`;
+  const asked = [state.level && state.level + ' scores', state.inst && 'with ' + state.inst, state.q && `matching “${state.q}”`].filter(Boolean).join(' ');
+  L.innerHTML = groups.length ? lead + groups.map(([g, ss]) => `<section class="group"><h2>${g}</h2>${ss.map(row).join('')}</section>`).join('')
+    : `<div class="none"><p>No ${esc(state.level ? asked : 'scores ' + asked)} right now.</p><button id="clear">Show every score</button></div>`;
+  lit();
+  L.style.scrollBehavior = 'auto'; L.scrollTop = 0; L.style.scrollBehavior = '';
+}
+
+// ---------- events ----------
+$('q').oninput = e => { state.q = e.target.value; draw(); };
+$('levels').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  state.level = b.dataset.level; draw(); document.querySelector(`[data-level="${state.level}"]`).focus({ preventScroll: true });
+};
+$('rail').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const r = $('rail'), x = r.scrollLeft, y = r.scrollTop;
+  state.inst = b.dataset.inst; draw(); r.scrollLeft = x; r.scrollTop = y;
+  const now = r.querySelector('[aria-current]'); if (now) now.focus({ preventScroll: true });
+};
+$('list').addEventListener('click', e => {
+  if (e.target.id === 'clear') { state.q = state.inst = state.level = ''; $('q').value = ''; draw(); return; }
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.play) play(b.dataset.play === playing ? null : scores.find(s => s.WixSlug === b.dataset.play));
+  else if (b.dataset.look) { shots = scores.find(s => s.WixSlug === b.dataset.look).pages; show(0); }
+  else if (b.dataset.slug) addToCart(b);
+});
+// Landscape covers keep their own shape.
+$('list').addEventListener('load', e => { const i = e.target; if (i.naturalWidth > i.naturalHeight && i.closest('.thumb')) i.closest('.thumb').classList.add('flat'); }, true);
+// The player sits outside the list, so music keeps going while people scroll, search or filter.
+let playing = '';
+function play(s) {
+  playing = s ? s.WixSlug : '';
+  $('dock').hidden = !s; $('dock').classList.toggle('wide', !!s && s.rec.score);
+  $('dock').innerHTML = s ? `<div><span><em>${esc(s.Title)}</em></span><button data-stop>Close</button></div>${embed(s.rec.u)}` : '';
+  lit();
+}
+function lit() { document.querySelectorAll('[data-play]').forEach(x => { const on = x.dataset.play === playing; x.classList.toggle('on', on); x.textContent = on ? 'Stop' : x.dataset.label; }); }
+$('dock').onclick = e => { if (e.target.closest('[data-stop]')) play(null); };
+
+// Coming back from a score, the list opens where the visitor left it.
+let before = null, keeping = 0;
+try { if (sessionStorage.getItem('tk-last') === 'piece') before = JSON.parse(sessionStorage.getItem('tk-store')); sessionStorage.setItem('tk-last', 'store'); } catch (e) {}
+function keep() { try { sessionStorage.setItem('tk-store', JSON.stringify({ ...state, at: $('list').scrollTop })); } catch (e) {} }
+$('list').addEventListener('scroll', () => { clearTimeout(keeping); keeping = setTimeout(keep, 150); }, { passive: true });
+document.addEventListener('click', e => { if (e.target.closest('a')) keep(); }, true);
+load().then(d => {
+  works = prepare(d); scores = stock(d);
+  if (before) { Object.assign(state, { inst: String(before.inst || ''), level: String(before.level || ''), q: String(before.q || '') }); $('q').value = state.q; }
+  draw();
+  if (before && before.at) { const go = () => $('list').scrollTo({ top: before.at, behavior: 'instant' }); go(); document.fonts.ready.then(go); }
+})
+  .catch(() => { $('list').innerHTML = '<p class="none">The scores couldn’t load. Please refresh the page.</p>'; });
+}
+</script>
+</body>
+</html>

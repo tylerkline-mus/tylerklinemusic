@@ -208,3 +208,13 @@ if (window.parent !== window && !document.querySelector('.app')) {
   };
   new ResizeObserver(hold).observe(document.body);
 }
+
+// ---------- how the lists are grouped ----------
+const FAMILIES = [
+  ['Woodwinds', ['flute','oboe','clarinet','bassoon','saxophone']],
+  ['Brass', ['French horn','trumpet','trombone','euphonium','tuba']],
+  ['Strings', ['violin','viola','cello','double bass']],
+  ['Keyboard, harp, percussion', ['piano','harp','percussion']],
+  ['More', ['voice','electronics','orchestra']]
+];
+const SIZES = [['solo','Solo'],['duo','Duos'],['small chamber','Small chamber'],['large chamber','Large chamber'],['orchestral','Orchestra']];

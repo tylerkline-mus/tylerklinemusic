@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sheet music, Tyler Kline</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jost:ital,wght@0,200;0,300;0,400;0,500;1,400&display=swap" rel="stylesheet">
+<style>
+/* Tyler Kline: Compositions. Reads the "Works" tab of the store sheet. */
+html{color-scheme:light only;background:#fff!important}
+:root{--ink:#1A1A1A;--body:#2E2E2E;--soft:#4F4F4F;--accent:#4C6C7C;--brand:#6B8A9A;--tint:#F0F5F7;--rule:#DEDEDE}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#fff!important;color:var(--ink)!important;font:400 17px/1.55 Jost,Futura,'Century Gothic',sans-serif}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;padding:0}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+.app{position:relative;height:100vh;height:100dvh;max-width:1040px;margin:0 auto;padding:28px 20px 0;display:flex;flex-direction:column}
+header h1{margin:0;font-weight:200;font-size:clamp(32px,6vw,48px);line-height:1.1;letter-spacing:.16em;text-transform:uppercase}
+.tools{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;margin-top:18px;padding-bottom:18px;border-bottom:1px solid var(--ink)}
+.modes{display:flex;border:1px solid var(--ink);border-radius:3px;overflow:hidden}
+.modes button{padding:0 20px;min-height:44px;font-weight:500}
+.modes button+button{border-left:1px solid var(--ink)}
+.modes button[aria-pressed=true]{background:var(--ink);color:#fff}
+.find{flex:0 1 330px;position:relative}
+.find input{width:100%;min-height:44px;padding:0 14px;border:1px solid #8A8A8A;border-radius:3px;background:#fff}
+.find input::placeholder{color:#666;opacity:1}
+
+.main{flex:1;display:grid;grid-template-columns:150px minmax(0,1fr);min-height:0}
+.rail{scrollbar-width:thin;scrollbar-color:var(--rule) transparent;overflow-y:auto;padding:20px 0 28px;border-right:1px solid var(--rule)}
+.rail button{display:flex;justify-content:space-between;gap:8px;width:100%;min-height:38px;align-items:center;text-align:left;padding:0 14px 0 4px;color:var(--soft);border-right:3px solid transparent}
+.rail button:hover{color:var(--ink);background:var(--tint)}
+.rail button[aria-current=true]{color:var(--ink);font-weight:500;border-right-color:var(--accent)}
+.rail b{font-weight:400;color:var(--soft);font-size:15px}
+.rail h3{margin:18px 4px 4px;font-size:14px;font-weight:500;color:var(--accent)}
+.rail h3:first-child{margin-top:0}
+.list{overflow-y:auto;scroll-behavior:smooth;padding:0 8px 60px 36px;position:relative}
+
+.group h2{margin:0;padding:30px 0 6px;font-weight:200;font-size:44px;line-height:1;letter-spacing:.04em}
+.compact .group h2{font-size:26px;font-weight:300;padding-top:26px;letter-spacing:.02em}
+.work{position:relative;padding:20px 0 22px;border-bottom:1px solid var(--rule)}
+.group .work:last-child{border-bottom:0}
+.photo{float:right;width:264px;margin:4px 0 8px 28px;display:block;aspect-ratio:900/482;object-fit:cover;border-radius:2px}
+.work h3{margin:0;font-style:italic;font-weight:400;font-size:26px;line-height:1.2}
+.work h3 a{text-decoration:none}
+.work h3 a::after{content:" \2192";font-style:normal;color:var(--brand)}
+.work h3 a:hover,.work:has(.photo-link:hover) h3 a{color:var(--accent);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5px}
+.facts{margin:5px 0 0;color:var(--body)}
+.also{margin:2px 0 0;color:var(--accent)}
+.text{display:flow-root;margin:10px 0 0;max-width:62ch;color:var(--body)}
+.acts{display:flex;flex-wrap:wrap;gap:4px 22px;align-items:center;margin-top:10px;color:var(--soft);font-size:16px}
+.acts a,.acts button{min-height:36px;display:inline-flex;align-items:center;gap:8px;font-weight:500;color:var(--accent);text-decoration:none}
+.acts a:hover,.acts button:hover{text-decoration:underline;text-underline-offset:4px}
+.play::before{content:"";border-left:10px solid currentColor;border-block:6px solid transparent}
+.play.on::before{border:0;width:10px;height:10px;background:currentColor}
+.dock{position:absolute;right:20px;bottom:20px;width:360px;background:#fff;border:1px solid var(--ink);border-radius:3px;overflow:hidden}
+.dock.wide{width:min(600px,calc(100% - 40px))}
+.dock[hidden]{display:none}
+.dock div{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:0 14px;min-height:46px}
+.dock a{font-style:italic;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dock a:hover{text-decoration:underline;text-underline-offset:4px}
+.dock button{font-weight:500;color:var(--accent);min-height:44px}
+.dock iframe{width:100%;border:0;display:block}.dock .yt{aspect-ratio:16/9}
+.choose{clear:both;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:0 28px;margin-top:8px;border-top:1px solid var(--rule)}
+.choose .ver{display:flex;flex-direction:column;border-bottom:0}.choose .ver h3{font-style:normal;font-weight:500;font-size:18px;line-height:1.35}.choose .ver .cart{margin-top:auto}.choose p:last-of-type{margin-bottom:12px}
+.ver{padding:16px 0 18px;border-bottom:1px solid var(--rule)}
+.ver:last-child{border-bottom:0}
+.ver h3{font-weight:500;font-size:18px;line-height:1.35}
+.ver p{font-size:16px;color:var(--soft);margin-top:3px}
+.ver .cart{display:flex;justify-content:center;align-items:center;width:100%;min-height:48px;margin-top:12px;background:var(--ink);color:#fff;border-radius:3px;font-weight:500;text-decoration:none}
+.ver .cart:hover{background:var(--accent)}
+.ver .line{display:inline-flex;min-height:44px;align-items:center;margin-top:4px;font-weight:500;text-decoration:none}
+.ver .line:hover{text-decoration:underline;text-underline-offset:4px}
+
+dialog{border:0;padding:0;background:none;max-width:96vw;max-height:96vh;margin:auto}
+dialog::backdrop{background:rgba(20,20,20,.86)}
+dialog img{display:block;max-width:92vw;max-height:82vh;background:#fff}
+dialog div{display:flex;justify-content:space-between;align-items:center;color:#fff}
+dialog div button{min-width:56px;min-height:48px;font-weight:500}
+
+
+.older{margin:0;font-size:20px}.older button{margin-left:12px;min-height:36px;font-size:16px;font-weight:500;color:var(--accent)}.older button:hover{text-decoration:underline;text-underline-offset:4px}
+.compact .work{padding:14px 0 12px}
+.compact .work h3{font-size:22px}
+.compact .acts{margin-top:4px}
+.none{padding:40px 0;color:var(--body)}
+.none button{color:var(--accent);font-weight:500;text-decoration:underline;text-underline-offset:4px;min-height:44px}
+
+@media(max-width:700px){
+  .app{padding:18px 16px 0}
+  .tools{margin-top:12px;padding-bottom:12px}
+  .modes{width:100%}.modes button{flex:1;padding:0 8px}
+  .find{flex:1 1 100%}
+  .main{display:flex;flex-direction:column}
+  .rail{display:flex;flex:none;overflow-x:auto;overflow-y:hidden;padding:0;border-right:0;border-bottom:1px solid var(--rule);gap:4px}
+  .rail h3{display:none}
+  .rail button{width:auto;flex:none;min-height:46px;padding:0 10px;border-right:0;border-bottom:3px solid transparent;white-space:nowrap}
+  .rail button[aria-current=true]{border-bottom-color:var(--accent)}
+  .list{flex:1;padding:0 0 48px}
+  .dock,.dock.wide{position:static;width:auto;flex:none;margin:0 -16px;border-width:1px 0 0;border-radius:0}.dock .yt{aspect-ratio:auto;height:200px}
+  .photo{float:none;width:100%;margin:0 0 14px}
+  .group h2{font-size:36px;padding-top:22px}
+}
+
+/* Sheet music: one row per score that's for sale (ShowInStore = TRUE in the store sheet). */
+.lead{margin:0;padding:22px 0 0;color:var(--body)}.lead a{color:var(--accent)}
+.compact .item{display:grid;grid-template-columns:92px minmax(0,1fr) 190px;gap:0 22px;align-items:start;padding:18px 0}
+.thumb{display:block;height:119px;border:1px solid var(--rule);border-radius:2px;overflow:hidden;background:#fff}
+.thumb img{display:block;width:100%;height:100%;object-fit:cover;object-position:top}
+.thumb.flat{height:auto}.thumb.flat img{height:auto}
+.thumb:hover{border-color:var(--accent)}
+.item .facts{margin-top:3px}.item .more-facts{color:var(--soft);font-size:16px}
+.item .buy .cart{display:flex;justify-content:center;align-items:center;width:100%;min-height:48px;background:var(--ink);color:#fff;border-radius:3px;font-weight:500;text-decoration:none}
+.item .buy .cart:hover{background:var(--accent)}
+.item .buy p{margin:8px 0 0;font-size:15px;line-height:1.4;color:var(--soft);text-align:center}
+@media(max-width:700px){
+  .modes.level{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .modes.level button:nth-child(3){border-left:0}.modes.level button:nth-child(n+3){border-top:1px solid var(--ink)}
+  .compact .item{grid-template-columns:76px minmax(0,1fr);gap:12px 16px}.thumb{height:99px}.item .buy{grid-column:1/-1}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>Sheet music</h1>
+    <div class="tools">
+      <div class="modes level" id="levels" role="group" aria-label="Difficulty"></div>
+      <div class="find"><input id="q" type="search" placeholder="Search a title or instrument" aria-label="Search by title or instrument" autocomplete="off"></div>
+    </div>
+  </header>
+  <div class="main">
+    <nav class="rail" id="rail" aria-label="Choose an instrument"></nav>
+    <div class="list compact" id="list" tabindex="-1"><p class="none">Loading the scores…</p></div>
+  </div>
+  <aside class="dock" id="dock" aria-label="Now playing" hidden></aside>
+</div>
+<dialog id="box" aria-label="Score preview"><div><button data-step="-1">Previous</button><span id="num"></span><button data-step="1">Next</button><button data-close>Close</button></div><img id="big" alt="Score page"></dialog>
+<script>
+{
+const STORE_SHEET = '1BKBjoczBkt8uX2Xc___e_ZFErJyj1fyj_X7VioIz3aY';
+const PERF_SHEET  = '1lX5NAn76JfdchYjejh6yAIC-jcZgy-tfy84IOs4vjDQ';
+const SITE = 'https://www.tylerklinemusic.com';
+// Recordings play in the page on the live site; elsewhere they open as links.
+const CAN_EMBED = /github\.io$|tylerklinemusic\.com$|^localhost$|^127\./.test(location.hostname);
+// Inside the Wix site, titles open each piece's Wix page; outside it, they open the piece preview.
+const IN_SITE = window.parent !== window && /github\.io$/.test(location.hostname);
+// Inside the site's own Wix element (kline-embed.js), every piece links to its page under /works.
+const ON_SITE = IN_SITE && new URLSearchParams(location.search).has('site');
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const rich = s => esc(s).replace(/\*(.+?)\*/g, '<em>$1</em>');
+const url = s => /^https?:\/\//.test(s || '') ? esc(s) : '';
+const split = (s, by) => String(s || '').split(by).map(x => x.trim()).filter(Boolean);
+const plain = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[‘’]/g, "'");
+const cap = s => s[0].toUpperCase() + s.slice(1);
+
+// ---------- data ----------
+async function sheet(id, tab) {
+  const r = await fetch(`https://docs.google.com/spreadsheets/d/${id}/gviz/tq?tqx=out:json&headers=1&sheet=${encodeURIComponent(tab)}`);
+  const t = await r.text();
+  const { table } = JSON.parse(t.match(/setResponse\(([\s\S]*)\)/)[1]);
+  const cols = table.cols.map(c => c.label);
+  if (!cols.some(Boolean)) throw new Error('No columns in ' + tab);
+  return table.rows.map(row => Object.fromEntries(cols.map((c, i) => {
+    const cell = row.c[i], v = cell ? cell.v : null;
+    return [c, v == null ? '' : typeof v === 'boolean' ? (v ? 'TRUE' : 'FALSE') : String(v).trim()];
+  })));
+}
+async function load() {
+  try {
+    const [w, e, p] = await Promise.all([sheet(STORE_SHEET, 'Works'), sheet(STORE_SHEET, 'Sheet1'), sheet(PERF_SHEET, 'Sheet1')]);
+    if (!w.length || !('Work' in w[0])) throw new Error('Works tab not found');
+    return { works: w, editions: e, performances: p };
+  } catch (err) {
+    return (await fetch('catalog-snapshot.json')).json();   // saved copy, if Google can't be reached
+  }
+}
+function when(s) {
+  let m = String(s).match(/Date\((\d+),(\d+),(\d+)/);
+  if (m) return new Date(+m[1], +m[2], +m[3]);
+  m = String(s).match(/^(\d+)\/(\d+)\/(\d{4})/);
+  return m ? new Date(+m[3], m[1] - 1, +m[2]) : null;
+}
+function slugify(s) { return plain(s).replace(/['"]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
+function prepare(d) {
+  const list = d.works.filter(w => w.Work && w.Show === 'TRUE').map(w => {
+    // "string quartet (2026)" or "violin + viola (in progress)"
+    const also = split(w.OtherVersions, ';').map(x => {
+      const m = x.match(/^(.*?)\s*\((\d{4}|in progress)\)$/i);
+      return m ? { name: m[1], note: m[2].toLowerCase() } : { name: x, note: '' };
+    });
+    const first = w.OriginalYear && w.OriginalYear !== w.Year ? w.OriginalYear : '';
+    return { ...w, also, first, slug: slugify(w.Work), inst: split(w.Instruments, ','), shows: [], count: 0,
+      year: w.Status === 'In Progress' ? 'In progress' : (w.Year.match(/\d{4}/) || ['Undated'])[0],
+      scores: d.editions.filter(e => e.Work === w.Work && e.WixSlug && e.Instruments),
+      papers: d.editions.filter(e => e.Work === w.Work && e.PreviewImages),   // sample pages can show before a score is for sale
+      hay: plain([w.Work, w.Instrumentation, w.Instruments, w.OtherVersions, w.Year, first, w.EnsembleType, w.ShortText].join(' ')) };
+  });
+  const keys = list.flatMap(w => split(w.PerformanceMatch, '|').map(k => [plain(k), w])).sort((a, b) => b[0].length - a[0].length);
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  for (const p of d.performances) {
+    const name = plain(p.Composition), date = when(p.Date);
+    if (!name || /cancel/.test(name) || !date) continue;
+    const hit = keys.find(([k]) => name.includes(k));
+    if (!hit) continue;
+    hit[1].shows.push({ ...p, date, upcoming: date >= today });
+    if (date < today) hit[1].count++;
+  }
+  return list;
+}
+
+// ---------- drawing ----------
+function embed(u) {
+  const y = u.match(/(?:youtu\.be\/|[?&]v=)([\w-]{11})/), t = u.match(/[?&]t=(\d+)/);
+  if (y) return `<iframe class="yt" src="https://www.youtube.com/embed/${y[1]}?autoplay=1${t ? '&start=' + t[1] : ''}" allow="autoplay; encrypted-media; fullscreen" allowfullscreen title="Recording"></iframe>`;
+  return `<iframe height="130" src="https://w.soundcloud.com/player/?url=${encodeURIComponent(u)}&color=%236B8A9A&auto_play=true&show_comments=false&hide_related=true" allow="autoplay" title="Recording"></iframe>`;
+}
+
+const EMAIL = ['tylerklinemusic', 'gmail.com'].join('@');
+const params = new URLSearchParams(location.search), BELOW = params.get('parts') === 'below';
+let works = [], shots = [], at = 0;
+const md = s => esc(String(s || '').replace(/​/g, ''))
+  .replace(/\*\*\*(.+?)\*\*\*/gs, '<strong><em>$1</em></strong>').replace(/\*\*(.+?)\*\*/gs, '<strong>$1</strong>').replace(/\*(.+?)\*/gs, '<em>$1</em>').replace(/__(.+?)__/gs, '$1')
+  .split(/\n\s*\n/).map(p => p.trim()).filter(Boolean).map(p => `<p>${p.replace(/\n/g, '<br>')}</p>`).join('');
+// Score images have small web copies; the full PNG is the fallback.
+const web = u => { const m = u.match(/assets\/(covers|previews)\/(.+?)\.png/); return m ? `assets/web/${m[1]}/${m[2]}.webp` : u.replace(/^https:\/\/tylerkline-mus\.github\.io\/tylerklinemusic\//, ''); };
+const top = h => `href="${h}"${IN_SITE && /^http/.test(h) ? ' target="_top"' : ''}`;
+const pageOf = w => ON_SITE ? `${SITE}/works/${w.slug}` : IN_SITE && url(w.PageURL) || 'piece.html#' + w.slug;
+const day = d => d.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+const list = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a.at(-1);
+const money = p => { const n = parseFloat(String(p).replace(/[^\d.]/g, '')); return !n ? '' : '$' + (n % 1 ? n.toFixed(2) : n); };
+
+// Every version: store items first, then anything listed in the Works tab that isn't for sale here.
+function versions(w) {
+  const bare = s => plain(s).replace(/\(.*?\)/g, '');
+  const same = (a, b) => bare(a).split(/[^a-z]+/).filter(Boolean).sort().join() === bare(b).split(/[^a-z]+/).filter(Boolean).sort().join();
+  const out = [], rest = [...w.scores];
+  const take = name => { const i = rest.findIndex(s => same(s.Instrumentation, name)); return i < 0 ? null : rest.splice(i, 1)[0]; };
+  const extra = w.also.map(v => ({ name: v.name, note: v.note, item: take(v.name) }));
+  const main = { name: w.Instrumentation, note: w.Status === 'In Progress' ? 'in progress' : '', year: w.first || w.Year, item: take(w.Instrumentation) || rest.shift() || null, outside: url(w.OutsideScoreURL) };
+  // A piece sold in many sizes (Orchard) lists every edition by its own title, smallest price first.
+  if (rest.length > 3) return w.scores.map(s => ({ name: s.Title, note: '', item: s })).sort((a, b) => a.item.Price - b.item.Price);
+  out.push(main, ...extra, ...rest.map(s => ({ name: s.Title, note: '', item: s })));
+  return out;
+}
+function buy(v, w) {
+  const s = v.item, year = /^\d{4}$/.test(v.note) ? v.note : v.year || (s && s.Year) || '';
+  const bits = [year, s && s.Difficulty, s && s.Pages && s.Pages + ' pages'].filter(Boolean).map(esc).join(' &nbsp;·&nbsp; ');
+  let act;
+  if (v.note === 'in progress') act = '<p>In progress</p>';
+  else if (s) {
+    const what = String(s.FileDescription || '').split('·')[0].trim();
+    act = (what ? `<p>${esc(what)}</p>` : '') + cartButton(s, 'cart', `Add to cart &nbsp;${money(s.Price)}`);
+  } else if (v.outside) act = `<a class="line" href="${v.outside}" target="_blank" rel="noopener">Buy from the publisher</a>`;
+  else act = `<a class="line" href="mailto:${EMAIL}?subject=${encodeURIComponent('Score inquiry: ' + w.Work + ' (' + v.name + ')')}">Write to me for this score</a>`;
+  return `<section class="ver"><h3>${esc(v.name[0].toUpperCase() + v.name.slice(1))}</h3>${bits ? `<p>${bits}</p>` : ''}${act}</section>`;
+}
+
+// One button per score. In the Wix site it adds to the cart without leaving the page; elsewhere it opens the product page.
+function cartButton(s, cls, label) {
+  return IN_SITE ? `<button class="${cls}" data-id="${esc(s.WixProductID)}" data-slug="${esc(s.WixSlug)}">${label}</button>`
+    : `<a class="${cls}" href="${SITE}/product-page/${encodeURIComponent(s.WixSlug)}" target="_blank" rel="noopener">${label}</a>`;
+}
+// The Wix page answers "cartReceived". If nothing answers, open the product page so the sale isn't lost.
+function addToCart(b) {
+  const was = b.innerHTML; b.textContent = 'Adding…'; b.disabled = true;
+  const done = t => { clearTimeout(timer); removeEventListener('message', heard); b.textContent = t; setTimeout(() => { b.innerHTML = was; b.disabled = false; }, 2200); };
+  const open = () => { done('Opening…'); window.open(`${SITE}/product-page/${encodeURIComponent(b.dataset.slug)}`, '_top'); };
+  let timer = setTimeout(open, 2500);
+  const heard = e => {
+    const t = e.source === window.parent && e.data && e.data.type;
+    if (t === 'cartReceived') done('Added');
+    else if (t === 'cartWorking') { clearTimeout(timer); timer = setTimeout(open, 12000); }
+    else if (t === 'cartFailed') open();
+  };
+  addEventListener('message', heard);
+  window.parent.postMessage({ type: 'addToCart', productId: b.dataset.id, slug: b.dataset.slug }, '*');
+}
+
+// ---------- recordings ----------
+// ScoreVideo (a score-follower video) can be set on a product row, or on the Works tab for pieces with no product.
+// It is the perusal score, so it always comes first.
+const same = u => (u.match(/(?:youtu\.be\/|[?&]v=)([\w-]{11})/) || [0, u.split('?')[0]])[1];
+function recordings(w, item) {
+  const out = [], add = (u, score, label) => { if (url(u) && !out.some(r => same(r.u) === same(u))) out.push({ u, score, label }); };
+  const films = (item ? [item] : w.scores).filter(s => url(s.ScoreVideo));
+  films.forEach(s => add(s.ScoreVideo, true, films.length > 1 ? 'Perusal score: ' + s.Instrumentation : 'Perusal score'));
+  if (!item || w.scores.length === 1) add(w.ScoreVideo, true, 'Perusal score');
+  const n = out.length;
+  [w.ListenURL, ...w.scores.flatMap(s => split(s.AdditionalMedia, ','))].forEach(u => add(u, false, ''));
+  const plays = out.slice(n);
+  plays.forEach((r, i) => r.label = plays.length > 1 ? 'Recording ' + (i + 1) : 'Recording');
+  return out;
+}
+
+// ---------- score pages ----------
+const pic = u => (window.PRE || {})[web(u)] || web(u);
+const pagesFor = w => pagesOf(w.scores.length ? w.scores : w.papers);
+const pagesOf = list => [...new Set((list.length > 4 ? list.slice(0, 1) : list).flatMap(s => split(s.PreviewImages, ',')).filter(url))];
+// Any score image that has no small copy falls back to the original.
+document.addEventListener('error', e => { const i = e.target; if (i.dataset && i.dataset.full && i.src !== i.dataset.full) i.src = i.dataset.full; }, true);
+// In the Wix page this frame is as tall as its content, so the enlarged page has to be placed where the visitor is.
+let VIEW = null;
+addEventListener('message', e => { if (e.source === window.parent && e.data && e.data.type === 'view') { VIEW = e.data; if ($('box').open) seat(); } });
+function seat() {
+  if (!VIEW) return;
+  $('box').style.cssText = `margin:0 auto;top:${VIEW.top + 6}px;bottom:auto;max-height:none`;
+  $('big').style.maxHeight = Math.max(180, VIEW.height - 70) + 'px';
+}
+function show(i) {
+  at = (i + shots.length) % shots.length;
+  $('big').dataset.full = shots[at]; $('big').src = pic(shots[at]); $('num').textContent = `${at + 1} of ${shots.length}`;
+  seat();
+  if (!$('box').open) $('box').showModal();
+}
+$('box').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (e.target === $('box') || (b && 'close' in b.dataset)) $('box').close();
+  else if (b) show(at + +b.dataset.step);
+});
+addEventListener('keydown', e => { if ($('box').open && /^Arrow(Left|Right)$/.test(e.key)) show(at + (e.key === 'ArrowRight' ? 1 : -1)); });
+
+// Tells the Wix page how tall the content is, whenever that changes.
+const size = () => { if (window.parent !== window) window.parent.postMessage({ type: 'resize', height: Math.ceil(document.body.getBoundingClientRect().height) }, '*'); };
+new ResizeObserver(size).observe(document.body);
+// If the frame still isn't the height of its content a moment later, ask again. (The works list scrolls inside its own box, so it is left out.)
+if (window.parent !== window && !document.querySelector('.app')) {
+  let fills = false;
+  setInterval(() => { if (!fills && Math.abs(innerHeight - document.body.getBoundingClientRect().height) > 1) size(); }, 700);
+  // Once the Wix element is answering, the frame never needs a scroll bar of its own, except on a score page that fills the window.
+  addEventListener('message', e => {
+    if (e.source !== window.parent || !e.data) return;
+    if (e.data.type === 'view') {
+      fills = !!e.data.fills;
+      document.documentElement.style.overflow = fills ? 'auto' : 'hidden';
+      document.documentElement.classList.toggle('fills', fills);
+      hold();
+    } else if (e.data.type === 'wheel' && fills && !$('box').open) scrollBy(0, +e.data.by || 0);   // the pointer is over the site's menu
+  });
+  // On a score page, the price and cart button stay put while the notes scroll. If that column is taller than the window,
+  // it slides up just enough to show its end, but never so far that the cart button leaves.
+  const hold = () => {
+    const side = document.querySelector('.score .buy'), cart = side && side.querySelector('.cart');
+    if (!side) return;
+    const least = cart ? 12 - (cart.getBoundingClientRect().top - side.getBoundingClientRect().top) : 12;
+    side.style.setProperty('--hold', Math.round(Math.min(12, Math.max(least, innerHeight - side.offsetHeight - 16))) + 'px');
+  };
+  new ResizeObserver(hold).observe(document.body);
+}
+
+// ---------- how the lists are grouped ----------
+const FAMILIES = [
+  ['Woodwinds', ['flute','oboe','clarinet','bassoon','saxophone']],
+  ['Brass', ['French horn','trumpet','trombone','euphonium','tuba']],
+  ['Strings', ['violin','viola','cello','double bass']],
+  ['Keyboard, harp, percussion', ['piano','harp','percussion']],
+  ['More', ['voice','electronics','orchestra']]
+];
+const SIZES = [['solo','Solo'],['duo','Duos'],['small chamber','Small chamber'],['large chamber','Large chamber'],['orchestral','Orchestra']];
+
+// With the pointer over the title, search, or the site's menu, the wheel still scrolls the list.
+const roll = by => $('list').scrollBy({ top: by, behavior: 'instant' });
+addEventListener('message', e => { if (e.source === window.parent && e.data && e.data.type === 'wheel') roll(+e.data.by || 0); });
+document.querySelector('.app > header').addEventListener('wheel', e => { if (!e.ctrlKey) roll(e.deltaY * (e.deltaMode === 1 ? 18 : 1)); }, { passive: true });
+
+const LEVELS = ['Beginner', 'Beginner-Intermediate', 'Intermediate', 'Intermediate-Advanced', 'Advanced', 'Professional'];
+const state = { inst: '', level: '', q: '' };
+let scores = [];
+const known = FAMILIES.flatMap(f => f[1]);
+const small = u => { const m = u.match(/assets\/(?:web\/)?(covers|previews|samples)\/(.+?)\.(?:png|webp)$/); return m ? `assets/thumbs/${m[1]}/${m[2]}.webp` : u; };   // src/thumbs.py makes these; without one, the full image shows
+
+function stock(d) {
+  return d.editions.filter(e => e.ShowInStore === 'TRUE' && e.WixSlug && e.WixProductID && money(e.Price)).map((e, i) => {
+    const w = works.find(x => x.Work === e.Work) || { Work: e.Title, scores: [e], ListenURL: '', ScoreVideo: '' };
+    return { ...e, w, at: i, inst: split(e.Instruments, ','), rec: recordings(w, e)[0], pages: pagesOf([e]),
+      size: (SIZES.find(s => e.EnsembleType.startsWith(s[0])) || ['', 'More scores'])[1],
+      hay: plain([e.Title, e.Work, e.Instrumentation, e.Instruments, e.EnsembleType, e.Year].join(' ')) };
+  // the sheet's Featured scores lead their section, then the newest; Orchard's collection and volumes keep their order in the sheet
+  }).sort((a, b) => (b.Featured === 'TRUE') - (a.Featured === 'TRUE') || parseInt(b.Year) - parseInt(a.Year) || a.at - b.at);
+}
+
+// ---------- drawing ----------
+function row(s) {
+  const href = ON_SITE ? top(`${SITE}/product-page/${encodeURIComponent(s.WixSlug)}`) : `href="piece.html?score=${encodeURIComponent(s.WixSlug)}"`;
+  const face = url(s.CoverImage) || s.pages[0] || '', listen = s.rec && url(s.rec.u), word = s.rec && s.rec.score ? 'Listen with the score' : 'Listen';
+  const acts = [];
+  if (listen) acts.push(CAN_EMBED ? `<button class="play" data-play="${esc(s.WixSlug)}" data-label="${word}"></button>` : `<a class="play" href="${listen}" target="_blank" rel="noopener">${word}</a>`);
+  if (s.pages.length) acts.push(`<button data-look="${esc(s.WixSlug)}">Sample pages</button>`);
+  const what = split(s.FileDescription, '·')[0] || '';
+  return `<article class="work item">
+    <a class="thumb" ${href} tabindex="-1" aria-hidden="true">${face ? `<img src="${esc(small(face))}" data-full="${esc(face)}" alt="" loading="lazy">` : ''}</a>
+    <div><h3><a ${href}>${esc(s.Title)}</a></h3>
+      <p class="facts">${esc(s.Instrumentation)}</p>
+      <p class="facts more-facts">${[s.Duration.replace(/^~\s*/, 'about '), s.Difficulty, s.Pages && s.Pages + ' pages'].filter(Boolean).map(esc).join(' &nbsp;·&nbsp; ')}</p>
+      ${acts.length ? `<div class="acts">${acts.join('')}</div>` : ''}</div>
+    <div class="buy">${cartButton(s, 'cart', `Add to cart &nbsp;${money(s.Price)}`)}${what ? `<p>${esc(what)}</p>` : ''}</div>
+  </article>`;
+}
+function found() {
+  const phrase = plain(state.q).trim(), exact = scores.filter(s => s.hay.includes(phrase));
+  if (exact.length) return exact;
+  const terms = plain(state.q).split(/[\s,+]+/).filter(t => t && t !== 'and' && t !== 'for');
+  return scores.filter(s => terms.every(t => s.hay.includes(t)));
+}
+function draw() {
+  const all = found(), levels = LEVELS.filter(l => scores.some(s => s.Difficulty === l));
+  $('levels').innerHTML = ['', ...levels].map(l => `<button data-level="${l}" aria-pressed="${l === state.level}">${l || 'Any level'}</button>`).join('');
+  let hits = state.level ? all.filter(s => s.Difficulty === state.level) : all;
+  const n = i => hits.filter(s => s.inst.includes(i)).length, rest = [...new Set(scores.flatMap(s => s.inst))].filter(i => !known.includes(i));
+  $('rail').innerHTML = `<button data-inst=""${state.inst ? '' : ' aria-current="true"'}>All <b>${hits.length}</b></button>` +
+    FAMILIES.map(([f, list]) => {
+      const some = (f === 'More' ? [...list, ...rest] : list).filter(i => n(i) || i === state.inst);
+      return some.length ? `<h3>${f}</h3>` + some.map(i => `<button data-inst="${esc(i)}"${i === state.inst ? ' aria-current="true"' : ''}>${esc(cap(i))} <b>${n(i)}</b></button>`).join('') : '';
+    }).join('');
+  if (state.inst) hits = hits.filter(s => s.inst.includes(state.inst));
+  const groups = [...SIZES.map(s => s[1]), 'More scores'].map(g => [g, hits.filter(s => s.size === g)]).filter(g => g[1].length), L = $('list');
+  const lead = `<p class="lead">Every score is a digital download. For a printed copy, <a href="mailto:${EMAIL}?subject=${encodeURIComponent('Printed score')}">write to me</a>. All score cover photography is my own, shot on 35mm film.</p>`;
+  const asked = [state.level && state.level + ' scores', state.inst && 'with ' + state.inst, state.q && `matching “${state.q}”`].filter(Boolean).join(' ');
+  L.innerHTML = groups.length ? lead + groups.map(([g, ss]) => `<section class="group"><h2>${g}</h2>${ss.map(row).join('')}</section>`).join('')
+    : `<div class="none"><p>No ${esc(state.level ? asked : 'scores ' + asked)} right now.</p><button id="clear">Show every score</button></div>`;
+  lit();
+  L.style.scrollBehavior = 'auto'; L.scrollTop = 0; L.style.scrollBehavior = '';
+}
+
+// ---------- events ----------
+$('q').oninput = e => { state.q = e.target.value; draw(); };
+$('levels').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  state.level = b.dataset.level; draw(); document.querySelector(`[data-level="${state.level}"]`).focus({ preventScroll: true });
+};
+$('rail').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const r = $('rail'), x = r.scrollLeft, y = r.scrollTop;
+  state.inst = b.dataset.inst; draw(); r.scrollLeft = x; r.scrollTop = y;
+  const now = r.querySelector('[aria-current]'); if (now) now.focus({ preventScroll: true });
+};
+$('list').addEventListener('click', e => {
+  if (e.target.id === 'clear') { state.q = state.inst = state.level = ''; $('q').value = ''; draw(); return; }
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.play) play(b.dataset.play === playing ? null : scores.find(s => s.WixSlug === b.dataset.play));
+  else if (b.dataset.look) { shots = scores.find(s => s.WixSlug === b.dataset.look).pages; show(0); }
+  else if (b.dataset.slug) addToCart(b);
+});
+// Landscape covers keep their own shape.
+$('list').addEventListener('load', e => { const i = e.target; if (i.naturalWidth > i.naturalHeight && i.closest('.thumb')) i.closest('.thumb').classList.add('flat'); }, true);
+// The player sits outside the list, so music keeps going while people scroll, search or filter.
+let playing = '';
+function play(s) {
+  playing = s ? s.WixSlug : '';
+  $('dock').hidden = !s; $('dock').classList.toggle('wide', !!s && s.rec.score);
+  $('dock').innerHTML = s ? `<div><span><em>${esc(s.Title)}</em></span><button data-stop>Close</button></div>${embed(s.rec.u)}` : '';
+  lit();
+}
+function lit() { document.querySelectorAll('[data-play]').forEach(x => { const on = x.dataset.play === playing; x.classList.toggle('on', on); x.textContent = on ? 'Stop' : x.dataset.label; }); }
+$('dock').onclick = e => { if (e.target.closest('[data-stop]')) play(null); };
+
+// Coming back from a score, the list opens where the visitor left it.
+let before = null, keeping = 0;
+try { if (sessionStorage.getItem('tk-last') === 'piece') before = JSON.parse(sessionStorage.getItem('tk-store')); sessionStorage.setItem('tk-last', 'store'); } catch (e) {}
+function keep() { try { sessionStorage.setItem('tk-store', JSON.stringify({ ...state, at: $('list').scrollTop })); } catch (e) {} }
+$('list').addEventListener('scroll', () => { clearTimeout(keeping); keeping = setTimeout(keep, 150); }, { passive: true });
+document.addEventListener('click', e => { if (e.target.closest('a')) keep(); }, true);
+load().then(d => {
+  works = prepare(d); scores = stock(d);
+  if (before) { Object.assign(state, { inst: String(before.inst || ''), level: String(before.level || ''), q: String(before.q || '') }); $('q').value = state.q; }
+  draw();
+  if (before && before.at) { const go = () => $('list').scrollTo({ top: before.at, behavior: 'instant' }); go(); document.fonts.ready.then(go); }
+})
+  .catch(() => { $('list').innerHTML = '<p class="none">The scores couldn’t load. Please refresh the page.</p>'; });
+}
+</script>
+</body>
+</html>
