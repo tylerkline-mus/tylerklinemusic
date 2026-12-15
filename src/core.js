@@ -1,0 +1,145 @@
+const STORE_SHEET = '1BKBjoczBkt8uX2Xc___e_ZFErJyj1fyj_X7VioIz3aY';
+const PERF_SHEET  = '1lX5NAn76JfdchYjejh6yAIC-jcZgy-tfy84IOs4vjDQ';
+const SITE = 'https://www.tylerklinemusic.com';
+// Recordings play in the page on the live site; elsewhere they open as links.
+const CAN_EMBED = /github\.io$|tylerklinemusic\.com$|^localhost$|^127\./.test(location.hostname);
+// Inside the Wix site, titles open each piece's Wix page; outside it, they open the piece preview.
+const IN_SITE = window.parent !== window && /github\.io$/.test(location.hostname);
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const rich = s => esc(s).replace(/\*(.+?)\*/g, '<em>$1</em>');
+const url = s => /^https?:\/\//.test(s || '') ? esc(s) : '';
+const split = (s, by) => String(s || '').split(by).map(x => x.trim()).filter(Boolean);
+const plain = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[‘’]/g, "'");
+const cap = s => s[0].toUpperCase() + s.slice(1);
+
+// ---------- data ----------
+async function sheet(id, tab) {
+  const r = await fetch(`https://docs.google.com/spreadsheets/d/${id}/gviz/tq?tqx=out:json&headers=1&sheet=${encodeURIComponent(tab)}`);
+  const t = await r.text();
+  const { table } = JSON.parse(t.match(/setResponse\(([\s\S]*)\)/)[1]);
+  const cols = table.cols.map(c => c.label);
+  if (!cols.some(Boolean)) throw new Error('No columns in ' + tab);
+  return table.rows.map(row => Object.fromEntries(cols.map((c, i) => {
+    const cell = row.c[i], v = cell ? cell.v : null;
+    return [c, v == null ? '' : typeof v === 'boolean' ? (v ? 'TRUE' : 'FALSE') : String(v).trim()];
+  })));
+}
+async function load() {
+  try {
+    const [w, e, p] = await Promise.all([sheet(STORE_SHEET, 'Works'), sheet(STORE_SHEET, 'Sheet1'), sheet(PERF_SHEET, 'Sheet1')]);
+    if (!w.length || !('Work' in w[0])) throw new Error('Works tab not found');
+    return { works: w, editions: e, performances: p };
+  } catch (err) {
+    return (await fetch('catalog-snapshot.json')).json();   // saved copy, if Google can't be reached
+  }
+}
+function when(s) {
+  let m = String(s).match(/Date\((\d+),(\d+),(\d+)/);
+  if (m) return new Date(+m[1], +m[2], +m[3]);
+  m = String(s).match(/^(\d+)\/(\d+)\/(\d{4})/);
+  return m ? new Date(+m[3], m[1] - 1, +m[2]) : null;
+}
+function slugify(s) { return plain(s).replace(/['"]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
+function prepare(d) {
+  const list = d.works.filter(w => w.Work && w.Show === 'TRUE').map(w => {
+    // "string quartet (2026)" or "violin + viola (in progress)"
+    const also = split(w.OtherVersions, ';').map(x => {
+      const m = x.match(/^(.*?)\s*\((\d{4}|in progress)\)$/i);
+      return m ? { name: m[1], note: m[2].toLowerCase() } : { name: x, note: '' };
+    });
+    const first = w.OriginalYear && w.OriginalYear !== w.Year ? w.OriginalYear : '';
+    return { ...w, also, first, slug: slugify(w.Work), inst: split(w.Instruments, ','), shows: [], count: 0,
+      year: w.Status === 'In Progress' ? 'In progress' : (w.Year.match(/\d{4}/) || ['Undated'])[0],
+      scores: d.editions.filter(e => e.Work === w.Work && e.WixSlug),
+      hay: plain([w.Work, w.Instrumentation, w.Instruments, w.OtherVersions, w.Year, first, w.EnsembleType, w.ShortText].join(' ')) };
+  });
+  const keys = list.flatMap(w => split(w.PerformanceMatch, '|').map(k => [plain(k), w])).sort((a, b) => b[0].length - a[0].length);
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  for (const p of d.performances) {
+    const name = plain(p.Composition), date = when(p.Date);
+    if (!name || /cancel/.test(name) || !date) continue;
+    const hit = keys.find(([k]) => name.includes(k));
+    if (!hit) continue;
+    hit[1].shows.push({ ...p, date, upcoming: date >= today });
+    if (date < today) hit[1].count++;
+  }
+  return list;
+}
+
+// ---------- drawing ----------
+function embed(u) {
+  const y = u.match(/(?:youtu\.be\/|[?&]v=)([\w-]{11})/), t = u.match(/[?&]t=(\d+)/);
+  if (y) return `<iframe class="yt" src="https://www.youtube.com/embed/${y[1]}?autoplay=1${t ? '&start=' + t[1] : ''}" allow="autoplay; encrypted-media; fullscreen" allowfullscreen title="Recording"></iframe>`;
+  return `<iframe height="130" src="https://w.soundcloud.com/player/?url=${encodeURIComponent(u)}&color=%236B8A9A&auto_play=true&show_comments=false&hide_related=true" allow="autoplay" title="Recording"></iframe>`;
+}
+
+const EMAIL = ['tylerklinemusic', 'gmail.com'].join('@');
+const params = new URLSearchParams(location.search), BELOW = params.get('parts') === 'below';
+let works = [], shots = [], at = 0;
+const md = s => esc(String(s || '').replace(/​/g, ''))
+  .replace(/\*\*\*(.+?)\*\*\*/gs, '<strong><em>$1</em></strong>').replace(/\*(.+?)\*/gs, '<em>$1</em>').replace(/__(.+?)__/gs, '$1')
+  .split(/\n\s*\n/).map(p => p.trim()).filter(Boolean).map(p => `<p>${p.replace(/\n/g, '<br>')}</p>`).join('');
+// Score images have small web copies; the full PNG is the fallback.
+const web = u => { const m = u.match(/assets\/(covers|previews)\/(.+?)\.png/); return m ? `assets/web/${m[1]}/${m[2]}.webp` : u; };
+const top = h => `href="${h}"${IN_SITE && /^http/.test(h) ? ' target="_top"' : ''}`;
+const pageOf = w => IN_SITE && url(w.PageURL) || 'piece.html#' + w.slug;
+const day = d => d.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+const list = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a.at(-1);
+const money = p => { const n = parseFloat(String(p).replace(/[^\d.]/g, '')); return !n ? '' : '$' + (n % 1 ? n.toFixed(2) : n); };
+
+// Every version: store items first, then anything listed in the Works tab that isn't for sale here.
+function versions(w) {
+  const bare = s => plain(s).replace(/\(.*?\)/g, '');
+  const same = (a, b) => bare(a).split(/[^a-z]+/).filter(Boolean).sort().join() === bare(b).split(/[^a-z]+/).filter(Boolean).sort().join();
+  const out = [], rest = [...w.scores];
+  const take = name => { const i = rest.findIndex(s => same(s.Instrumentation, name)); return i < 0 ? null : rest.splice(i, 1)[0]; };
+  const extra = w.also.map(v => ({ name: v.name, note: v.note, item: take(v.name) }));
+  const main = { name: w.Instrumentation, note: w.Status === 'In Progress' ? 'in progress' : '', year: w.first || w.Year, item: take(w.Instrumentation) || rest.shift() || null, outside: url(w.OutsideScoreURL) };
+  out.push(main, ...extra, ...rest.map(s => ({ name: s.Title, note: '', item: s })));
+  return out;
+}
+function buy(v, w) {
+  const s = v.item, year = /^\d{4}$/.test(v.note) ? v.note : v.year || (s && s.Year) || '';
+  const bits = [year, s && s.Difficulty, s && s.Pages && s.Pages + ' pages'].filter(Boolean).map(esc).join(' &nbsp;·&nbsp; ');
+  let act;
+  if (v.note === 'in progress') act = '<p>In progress</p>';
+  else if (s) {
+    const what = String(s.FileDescription || '').split('·')[0].trim();
+    act = (what ? `<p>${esc(what)}</p>` : '') + cartButton(s, 'cart', `Add to cart &nbsp;${money(s.Price)}`);
+  } else if (v.outside) act = `<a class="line" href="${v.outside}" target="_blank" rel="noopener">Buy from the publisher</a>`;
+  else act = `<a class="line" href="mailto:${EMAIL}?subject=${encodeURIComponent('Score inquiry: ' + w.Work + ' (' + v.name + ')')}">Write to me for this score</a>`;
+  return `<section class="ver"><h3>${esc(v.name[0].toUpperCase() + v.name.slice(1))}</h3>${bits ? `<p>${bits}</p>` : ''}${act}</section>`;
+}
+
+// One button per score. In the Wix site it adds to the cart without leaving the page; elsewhere it opens the product page.
+function cartButton(s, cls, label) {
+  return IN_SITE ? `<button class="${cls}" data-id="${esc(s.WixProductID)}" data-slug="${esc(s.WixSlug)}">${label}</button>`
+    : `<a class="${cls}" href="${SITE}/product-page/${encodeURIComponent(s.WixSlug)}" target="_blank" rel="noopener">${label}</a>`;
+}
+// The Wix page answers "cartReceived". If nothing answers, open the product page so the sale isn't lost.
+function addToCart(b) {
+  const was = b.innerHTML; b.textContent = 'Adding…'; b.disabled = true;
+  const done = t => { clearTimeout(timer); removeEventListener('message', heard); b.textContent = t; setTimeout(() => { b.innerHTML = was; b.disabled = false; }, 2200); };
+  const heard = e => { if (e.data && e.data.type === 'cartReceived') done('Added'); };
+  const timer = setTimeout(() => { done('Opening…'); window.open(`${SITE}/product-page/${encodeURIComponent(b.dataset.slug)}`, '_top'); }, 2500);
+  addEventListener('message', heard);
+  window.parent.postMessage({ type: 'addToCart', productId: b.dataset.id, slug: b.dataset.slug }, '*');
+}
+
+// ---------- score pages ----------
+const pic = u => (window.PRE || {})[web(u)] || web(u);
+const pagesOf = list => [...new Set(list.flatMap(s => split(s.PreviewImages, ',')).filter(url))];
+// Any score image that has no small copy falls back to the original.
+document.addEventListener('error', e => { const i = e.target; if (i.dataset && i.dataset.full && i.src !== i.dataset.full) i.src = i.dataset.full; }, true);
+function show(i) {
+  at = (i + shots.length) % shots.length;
+  $('big').dataset.full = shots[at]; $('big').src = pic(shots[at]); $('num').textContent = `${at + 1} of ${shots.length}`;
+  if (!$('box').open) $('box').showModal();
+}
+$('box').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (e.target === $('box') || (b && 'close' in b.dataset)) $('box').close();
+  else if (b) show(at + +b.dataset.step);
+});
+addEventListener('keydown', e => { if ($('box').open && /^Arrow(Left|Right)$/.test(e.key)) show(at + (e.key === 'ArrowRight' ? 1 : -1)); });

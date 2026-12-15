@@ -1,0 +1,15 @@
+.ver{padding:16px 0 18px;border-bottom:1px solid var(--rule)}
+.ver:last-child{border-bottom:0}
+.ver h3{font-weight:500;font-size:18px;line-height:1.35}
+.ver p{font-size:16px;color:var(--soft);margin-top:3px}
+.ver .cart{display:flex;justify-content:center;align-items:center;width:100%;min-height:48px;margin-top:12px;background:var(--ink);color:#fff;border-radius:3px;font-weight:500;text-decoration:none}
+.ver .cart:hover{background:var(--accent)}
+.ver .line{display:inline-flex;min-height:44px;align-items:center;margin-top:4px;font-weight:500;text-decoration:none}
+.ver .line:hover{text-decoration:underline;text-underline-offset:4px}
+
+dialog{border:0;padding:0;background:none;max-width:96vw;max-height:96vh;margin:auto}
+dialog::backdrop{background:rgba(20,20,20,.86)}
+dialog img{display:block;max-width:92vw;max-height:82vh;background:#fff}
+dialog div{display:flex;justify-content:space-between;align-items:center;color:#fff}
+dialog div button{min-width:56px;min-height:48px;font-weight:500}
+

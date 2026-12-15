@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Piece page, Tyler Kline</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jost:ital,wght@0,200;0,300;0,400;0,500;1,300;1,400&display=swap" rel="stylesheet">
+<style>
+/* Tyler Kline: one piece, everything about it.
+   piece.html?work=liveoak             whole page
+   piece.html?work=liveoak&parts=below leaves out the title and program notes, for a Wix page that has its own
+   piece.html?score=salt-veins         one score, for the store's product pages (the last part of the product address) */
+html{color-scheme:light only;background:#fff!important}
+:root{--ink:#1A1A1A;--body:#2E2E2E;--soft:#4F4F4F;--accent:#4C6C7C;--brand:#6B8A9A;--tint:#F0F5F7;--rule:#DEDEDE}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff!important;color:var(--ink)!important;font:400 17px/1.55 Jost,Futura,'Century Gothic',sans-serif}
+button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;padding:0}
+a{color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+h1,h2,h3,p{margin:0}
+.page{max-width:1040px;margin:0 auto;padding:24px 20px 56px}
+.back{display:inline-flex;min-height:44px;align-items:center;font-weight:500;text-decoration:none}
+.back:hover{text-decoration:underline;text-underline-offset:4px}
+
+.top{display:grid;grid-template-columns:minmax(0,1fr);gap:20px 40px;align-items:end;padding:10px 0 30px}
+.top.pic{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.top img{width:100%;aspect-ratio:900/482;object-fit:cover;border-radius:2px;display:block}
+h1{font-style:italic;font-weight:300;font-size:clamp(34px,6vw,54px);line-height:1.08;overflow-wrap:break-word}
+.facts{margin-top:12px;color:var(--body)}
+.lede{margin-top:14px;font-size:19px;line-height:1.5;color:var(--body);max-width:60ch}
+
+.cols{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:40px;align-items:start;border-top:1px solid var(--ink);padding-top:28px}
+.media iframe{width:100%;border:0;display:block}
+.media .yt{aspect-ratio:16/9}
+.media iframe+iframe{margin-top:16px}
+.out{display:flex;align-items:center;gap:14px;min-height:72px;padding:0 22px;background:var(--tint);border-radius:3px;font-weight:500;font-size:19px;text-decoration:none}
+.out+.out{margin-top:8px}
+.out::before{content:"";border-left:14px solid currentColor;border-block:9px solid transparent}
+.out:hover{text-decoration:underline;text-underline-offset:4px}
+
+.buy h2,.more h2{font-weight:300;font-size:26px;line-height:1.2}
+.ver .cart,.score .cart{display:flex}
+.recs{display:flex;flex-wrap:wrap;gap:4px 22px;margin-top:6px}
+.recs button{min-height:44px;font-weight:500;color:var(--accent);border-bottom:3px solid transparent}
+.recs button[aria-pressed=true]{color:var(--ink);border-bottom-color:var(--accent)}
+.inside{margin-top:28px}.inside h2{font-weight:300;font-size:26px;line-height:1.2;margin-bottom:12px}
+.media+.info,.inside+.info{margin-top:30px}
+.ask{margin-top:18px;font-size:16px;color:var(--soft)}
+.score{grid-template-columns:minmax(0,1fr) 380px;border-top:0;padding-top:8px}
+.score .buy{grid-column:2;grid-row:1}.score .left{grid-column:1;grid-row:1}
+.score.bare{grid-template-columns:minmax(0,1fr)}.score.bare .buy,.score.bare .left{grid-column:1;grid-row:auto}
+.score h1{font-size:38px}.score .facts{margin-top:8px}.score .facts+.facts{margin-top:2px;color:var(--soft)}
+.score .buy>.cart{justify-content:center;align-items:center;width:100%;min-height:52px;margin-top:18px;background:var(--ink);color:#fff;border-radius:3px;font-weight:500;text-decoration:none}
+.score .buy>.cart:hover{background:var(--accent)}
+.get{margin:14px 0 22px;padding-left:20px;color:var(--body)}.get li{padding:1px 0}
+.score .line{display:inline-flex;min-height:44px;align-items:center;margin-top:12px;font-weight:500}
+.leaf{display:block;width:100%;background:var(--tint);border-radius:3px;padding:20px}
+.leaf img{display:block;margin:auto;max-width:100%;height:min(74vh,640px);object-fit:contain}
+.turn{display:flex;justify-content:space-between;align-items:center;gap:12px;color:var(--soft)}
+.turn button{min-height:48px;font-weight:500;color:var(--accent)}
+.cover{display:block;width:100%;max-width:460px;margin:auto}
+.viewer+.info{margin-top:22px}
+.others{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:0 32px}.others .ver{border-bottom:0}
+.tabs{display:flex;gap:4px 26px;flex-wrap:wrap;border-bottom:1px solid var(--rule)}
+.tabs button{min-height:46px;color:var(--soft);border-bottom:3px solid transparent;margin-bottom:-1px}
+.tabs button:hover{color:var(--ink)}
+.tabs button[aria-selected=true]{color:var(--ink);font-weight:500;border-bottom-color:var(--accent)}
+.panel{padding-top:20px;color:var(--body)}
+.notes{max-width:66ch}
+.notes p+p{margin-top:1em}
+.shots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.shots button{border:1px solid var(--rule);border-radius:2px;overflow:hidden}
+.shots button:hover{border-color:var(--accent)}
+.shots img{display:block;width:100%}
+.gigs{list-style:none;margin:0;padding:0}
+.gigs li{display:grid;grid-template-columns:118px minmax(0,1fr);gap:4px 18px;padding:12px 0;border-bottom:1px solid var(--rule)}
+.gigs time{color:var(--soft)}
+.gigs small{display:block;font-size:16px;color:var(--soft)}
+.gigs b{font-weight:500;color:var(--accent)}
+.all{min-height:48px;font-weight:500;color:var(--accent)}
+.all:hover{text-decoration:underline;text-underline-offset:4px}
+dl{margin:0}dt{font-weight:500}dd{margin:2px 0 16px;color:var(--body)}
+
+.more{margin-top:44px;border-top:1px solid var(--ink);padding-top:26px}
+.more ul{list-style:none;margin:14px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px 32px}
+.more a{font-style:italic;font-size:21px;line-height:1.25;text-decoration:none}
+.more a:hover{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
+.more span{display:block;font-size:16px;color:var(--soft)}
+
+.ver{padding:16px 0 18px;border-bottom:1px solid var(--rule)}
+.ver:last-child{border-bottom:0}
+.ver h3{font-weight:500;font-size:18px;line-height:1.35}
+.ver p{font-size:16px;color:var(--soft);margin-top:3px}
+.ver .cart{display:flex;justify-content:center;align-items:center;width:100%;min-height:48px;margin-top:12px;background:var(--ink);color:#fff;border-radius:3px;font-weight:500;text-decoration:none}
+.ver .cart:hover{background:var(--accent)}
+.ver .line{display:inline-flex;min-height:44px;align-items:center;margin-top:4px;font-weight:500;text-decoration:none}
+.ver .line:hover{text-decoration:underline;text-underline-offset:4px}
+
+dialog{border:0;padding:0;background:none;max-width:96vw;max-height:96vh;margin:auto}
+dialog::backdrop{background:rgba(20,20,20,.86)}
+dialog img{display:block;max-width:92vw;max-height:82vh;background:#fff}
+dialog div{display:flex;justify-content:space-between;align-items:center;color:#fff}
+dialog div button{min-width:56px;min-height:48px;font-weight:500}
+
+
+@media(max-width:820px){
+  .page{padding:14px 16px 44px}
+  .top.pic{grid-template-columns:minmax(0,1fr)}.top.pic img{order:-1}
+  .cols{display:flex;flex-direction:column;align-items:stretch;gap:28px}
+  .cols:not(.score) .left{display:contents}.media{order:0}.inside{order:1;margin-top:0}.cols:not(.score) .buy{order:2}.info{order:3}
+  .cols .info,.cols .media+.info,.cols .inside+.info{margin-top:0}.score{gap:24px}.score .left{display:flex;flex-direction:column;gap:24px}
+  .leaf{padding:8px}.leaf img{height:auto;max-height:70vh}.score h1{font-size:32px}
+  .shots{display:flex;overflow-x:auto}.shots button{flex:0 0 44%}
+  .more ul{grid-template-columns:minmax(0,1fr)}
+  .gigs li{grid-template-columns:minmax(0,1fr)}
+}
+</style>
+</head>
+<body>
+<main class="page" id="page"><p>Loading…</p></main>
+<dialog id="box" aria-label="Score preview"><div><button data-step="-1">Previous</button><span id="num"></span><button data-step="1">Next</button><button data-close>Close</button></div><img id="big" alt="Score page"></dialog>
+<script>
+{
+const STORE_SHEET = '1BKBjoczBkt8uX2Xc___e_ZFErJyj1fyj_X7VioIz3aY';
+const PERF_SHEET  = '1lX5NAn76JfdchYjejh6yAIC-jcZgy-tfy84IOs4vjDQ';
+const SITE = 'https://www.tylerklinemusic.com';
+// Recordings play in the page on the live site; elsewhere they open as links.
+const CAN_EMBED = /github\.io$|tylerklinemusic\.com$|^localhost$|^127\./.test(location.hostname);
+// Inside the Wix site, titles open each piece's Wix page; outside it, they open the piece preview.
+const IN_SITE = window.parent !== window && /github\.io$/.test(location.hostname);
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const rich = s => esc(s).replace(/\*(.+?)\*/g, '<em>$1</em>');
+const url = s => /^https?:\/\//.test(s || '') ? esc(s) : '';
+const split = (s, by) => String(s || '').split(by).map(x => x.trim()).filter(Boolean);
+const plain = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[‘’]/g, "'");
+const cap = s => s[0].toUpperCase() + s.slice(1);
+
+// ---------- data ----------
+async function sheet(id, tab) {
+  const r = await fetch(`https://docs.google.com/spreadsheets/d/${id}/gviz/tq?tqx=out:json&headers=1&sheet=${encodeURIComponent(tab)}`);
+  const t = await r.text();
+  const { table } = JSON.parse(t.match(/setResponse\(([\s\S]*)\)/)[1]);
+  const cols = table.cols.map(c => c.label);
+  if (!cols.some(Boolean)) throw new Error('No columns in ' + tab);
+  return table.rows.map(row => Object.fromEntries(cols.map((c, i) => {
+    const cell = row.c[i], v = cell ? cell.v : null;
+    return [c, v == null ? '' : typeof v === 'boolean' ? (v ? 'TRUE' : 'FALSE') : String(v).trim()];
+  })));
+}
+async function load() {
+  try {
+    const [w, e, p] = await Promise.all([sheet(STORE_SHEET, 'Works'), sheet(STORE_SHEET, 'Sheet1'), sheet(PERF_SHEET, 'Sheet1')]);
+    if (!w.length || !('Work' in w[0])) throw new Error('Works tab not found');
+    return { works: w, editions: e, performances: p };
+  } catch (err) {
+    return (await fetch('catalog-snapshot.json')).json();   // saved copy, if Google can't be reached
+  }
+}
+function when(s) {
+  let m = String(s).match(/Date\((\d+),(\d+),(\d+)/);
+  if (m) return new Date(+m[1], +m[2], +m[3]);
+  m = String(s).match(/^(\d+)\/(\d+)\/(\d{4})/);
+  return m ? new Date(+m[3], m[1] - 1, +m[2]) : null;
+}
+function slugify(s) { return plain(s).replace(/['"]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
+function prepare(d) {
+  const list = d.works.filter(w => w.Work && w.Show === 'TRUE').map(w => {
+    // "string quartet (2026)" or "violin + viola (in progress)"
+    const also = split(w.OtherVersions, ';').map(x => {
+      const m = x.match(/^(.*?)\s*\((\d{4}|in progress)\)$/i);
+      return m ? { name: m[1], note: m[2].toLowerCase() } : { name: x, note: '' };
+    });
+    const first = w.OriginalYear && w.OriginalYear !== w.Year ? w.OriginalYear : '';
+    return { ...w, also, first, slug: slugify(w.Work), inst: split(w.Instruments, ','), shows: [], count: 0,
+      year: w.Status === 'In Progress' ? 'In progress' : (w.Year.match(/\d{4}/) || ['Undated'])[0],
+      scores: d.editions.filter(e => e.Work === w.Work && e.WixSlug),
+      hay: plain([w.Work, w.Instrumentation, w.Instruments, w.OtherVersions, w.Year, first, w.EnsembleType, w.ShortText].join(' ')) };
+  });
+  const keys = list.flatMap(w => split(w.PerformanceMatch, '|').map(k => [plain(k), w])).sort((a, b) => b[0].length - a[0].length);
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  for (const p of d.performances) {
+    const name = plain(p.Composition), date = when(p.Date);
+    if (!name || /cancel/.test(name) || !date) continue;
+    const hit = keys.find(([k]) => name.includes(k));
+    if (!hit) continue;
+    hit[1].shows.push({ ...p, date, upcoming: date >= today });
+    if (date < today) hit[1].count++;
+  }
+  return list;
+}
+
+// ---------- drawing ----------
+function embed(u) {
+  const y = u.match(/(?:youtu\.be\/|[?&]v=)([\w-]{11})/), t = u.match(/[?&]t=(\d+)/);
+  if (y) return `<iframe class="yt" src="https://www.youtube.com/embed/${y[1]}?autoplay=1${t ? '&start=' + t[1] : ''}" allow="autoplay; encrypted-media; fullscreen" allowfullscreen title="Recording"></iframe>`;
+  return `<iframe height="130" src="https://w.soundcloud.com/player/?url=${encodeURIComponent(u)}&color=%236B8A9A&auto_play=true&show_comments=false&hide_related=true" allow="autoplay" title="Recording"></iframe>`;
+}
+
+const EMAIL = ['tylerklinemusic', 'gmail.com'].join('@');
+const params = new URLSearchParams(location.search), BELOW = params.get('parts') === 'below';
+let works = [], shots = [], at = 0;
+const md = s => esc(String(s || '').replace(/​/g, ''))
+  .replace(/\*\*\*(.+?)\*\*\*/gs, '<strong><em>$1</em></strong>').replace(/\*(.+?)\*/gs, '<em>$1</em>').replace(/__(.+?)__/gs, '$1')
+  .split(/\n\s*\n/).map(p => p.trim()).filter(Boolean).map(p => `<p>${p.replace(/\n/g, '<br>')}</p>`).join('');
+// Score images have small web copies; the full PNG is the fallback.
+const web = u => { const m = u.match(/assets\/(covers|previews)\/(.+?)\.png/); return m ? `assets/web/${m[1]}/${m[2]}.webp` : u; };
+const top = h => `href="${h}"${IN_SITE && /^http/.test(h) ? ' target="_top"' : ''}`;
+const pageOf = w => IN_SITE && url(w.PageURL) || 'piece.html#' + w.slug;
+const day = d => d.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+const list = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a.at(-1);
+const money = p => { const n = parseFloat(String(p).replace(/[^\d.]/g, '')); return !n ? '' : '$' + (n % 1 ? n.toFixed(2) : n); };
+
+// Every version: store items first, then anything listed in the Works tab that isn't for sale here.
+function versions(w) {
+  const bare = s => plain(s).replace(/\(.*?\)/g, '');
+  const same = (a, b) => bare(a).split(/[^a-z]+/).filter(Boolean).sort().join() === bare(b).split(/[^a-z]+/).filter(Boolean).sort().join();
+  const out = [], rest = [...w.scores];
+  const take = name => { const i = rest.findIndex(s => same(s.Instrumentation, name)); return i < 0 ? null : rest.splice(i, 1)[0]; };
+  const extra = w.also.map(v => ({ name: v.name, note: v.note, item: take(v.name) }));
+  const main = { name: w.Instrumentation, note: w.Status === 'In Progress' ? 'in progress' : '', year: w.first || w.Year, item: take(w.Instrumentation) || rest.shift() || null, outside: url(w.OutsideScoreURL) };
+  out.push(main, ...extra, ...rest.map(s => ({ name: s.Title, note: '', item: s })));
+  return out;
+}
+function buy(v, w) {
+  const s = v.item, year = /^\d{4}$/.test(v.note) ? v.note : v.year || (s && s.Year) || '';
+  const bits = [year, s && s.Difficulty, s && s.Pages && s.Pages + ' pages'].filter(Boolean).map(esc).join(' &nbsp;·&nbsp; ');
+  let act;
+  if (v.note === 'in progress') act = '<p>In progress</p>';
+  else if (s) {
+    const what = String(s.FileDescription || '').split('·')[0].trim();
+    act = (what ? `<p>${esc(what)}</p>` : '') + cartButton(s, 'cart', `Add to cart &nbsp;${money(s.Price)}`);
+  } else if (v.outside) act = `<a class="line" href="${v.outside}" target="_blank" rel="noopener">Buy from the publisher</a>`;
+  else act = `<a class="line" href="mailto:${EMAIL}?subject=${encodeURIComponent('Score inquiry: ' + w.Work + ' (' + v.name + ')')}">Write to me for this score</a>`;
+  return `<section class="ver"><h3>${esc(v.name[0].toUpperCase() + v.name.slice(1))}</h3>${bits ? `<p>${bits}</p>` : ''}${act}</section>`;
+}
+
+// One button per score. In the Wix site it adds to the cart without leaving the page; elsewhere it opens the product page.
+function cartButton(s, cls, label) {
+  return IN_SITE ? `<button class="${cls}" data-id="${esc(s.WixProductID)}" data-slug="${esc(s.WixSlug)}">${label}</button>`
+    : `<a class="${cls}" href="${SITE}/product-page/${encodeURIComponent(s.WixSlug)}" target="_blank" rel="noopener">${label}</a>`;
+}
+// The Wix page answers "cartReceived". If nothing answers, open the product page so the sale isn't lost.
+function addToCart(b) {
+  const was = b.innerHTML; b.textContent = 'Adding…'; b.disabled = true;
+  const done = t => { clearTimeout(timer); removeEventListener('message', heard); b.textContent = t; setTimeout(() => { b.innerHTML = was; b.disabled = false; }, 2200); };
+  const heard = e => { if (e.data && e.data.type === 'cartReceived') done('Added'); };
+  const timer = setTimeout(() => { done('Opening…'); window.open(`${SITE}/product-page/${encodeURIComponent(b.dataset.slug)}`, '_top'); }, 2500);
+  addEventListener('message', heard);
+  window.parent.postMessage({ type: 'addToCart', productId: b.dataset.id, slug: b.dataset.slug }, '*');
+}
+
+// ---------- score pages ----------
+const pic = u => (window.PRE || {})[web(u)] || web(u);
+const pagesOf = list => [...new Set(list.flatMap(s => split(s.PreviewImages, ',')).filter(url))];
+// Any score image that has no small copy falls back to the original.
+document.addEventListener('error', e => { const i = e.target; if (i.dataset && i.dataset.full && i.src !== i.dataset.full) i.src = i.dataset.full; }, true);
+function show(i) {
+  at = (i + shots.length) % shots.length;
+  $('big').dataset.full = shots[at]; $('big').src = pic(shots[at]); $('num').textContent = `${at + 1} of ${shots.length}`;
+  if (!$('box').open) $('box').showModal();
+}
+$('box').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (e.target === $('box') || (b && 'close' in b.dataset)) $('box').close();
+  else if (b) show(at + +b.dataset.step);
+});
+addEventListener('keydown', e => { if ($('box').open && /^Arrow(Left|Right)$/.test(e.key)) show(at + (e.key === 'ArrowRight' ? 1 : -1)); });
+
+function gig(p) {
+  const who = split(p['Performer(s)/Ensembles'], '\n').join('; '), where = [split(p['Venue/Event'], '\n').map(x => x.replace(/\s*\|$/, '')).join(', '), p.City, p.State, p.Country === 'United States' ? '' : p.Country].filter(x => /[^\s-]/.test(x || ''));
+  return `<li><time>${day(p.date)}</time><div>${p.upcoming ? '<b>Upcoming</b> &nbsp;' : ''}${esc(who)}<small>${esc([...new Set(where)].join(', '))}${/\*/.test(p.Composition) ? ' &nbsp;·&nbsp; <b>Premiere</b>' : ''}</small></div></li>`;
+}
+function related(w) {
+  return works.filter(x => x !== w && pageOf(x)).map(x => [x, x.inst.filter(i => w.inst.includes(i)).length / Math.max(x.inst.length, w.inst.length) + (x.EnsembleType === w.EnsembleType ? .1 : 0)])
+    .filter(x => x[1] > .1).sort((a, b) => b[1] - a[1]).slice(0, 3).map(x => x[0]);
+}
+let recs = [], sheetAt = 0;
+function player() {
+  if (!recs.length) return '';
+  if (!CAN_EMBED) return `<div class="media">${recs.map((u, i) => `<a class="out" href="${url(u)}" target="_blank" rel="noopener">${i ? 'Another recording' : 'Listen'}</a>`).join('')}</div>`;
+  return `<div class="media"><div id="player">${still(embed(recs[0]))}</div>${recs.length > 1 ? `<div class="recs" role="group" aria-label="Recordings">${recs.map((u, i) => `<button data-rec="${i}" aria-pressed="${!i}">Recording ${i + 1}</button>`).join('')}</div>` : ''}</div>`;
+}
+const still = h => h.replace('autoplay=1', 'rel=0').replace('auto_play=true', 'auto_play=false');   // no sound until someone presses play
+const thumb = (u, i, act) => `<button data-${act}="${i}" aria-label="Score page ${i + 1}"><img src="${esc(pic(u))}" data-full="${esc(u)}" alt="" loading="lazy"></button>`;
+function tabBox(tabs) {
+  return !tabs.length ? '' : `<div class="info"><div class="tabs" role="tablist">${tabs.map((t, i) => `<button role="tab" id="t${i}" aria-controls="p${i}" aria-selected="${!i}">${t[0]}</button>`).join('')}</div>${tabs.map((t, i) => `<div class="panel" role="tabpanel" id="p${i}" aria-labelledby="t${i}"${i ? ' hidden' : ''}>${t[1]}</div>`).join('')}</div>`;
+}
+const dot = a => a.filter(Boolean).map(esc).join(' &nbsp;·&nbsp; ');
+const ask = w => `<p class="ask">Questions about this piece? <a href="mailto:${EMAIL}?subject=${encodeURIComponent(w.Work)}">Write to me</a></p>`;
+
+function draw() {
+  const key = slugify(params.get('work') || decodeURIComponent(location.hash.slice(1)) || 'liveoak');
+  const sold = params.get('score'), item = sold && ALL.find(e => e.WixSlug === sold);
+  if (sold && !item) { $('page').innerHTML = ''; window.parent.postMessage({ type: 'noScore' }, '*'); return; }   // the Wix page can then show its own product details
+  const w = item ? works.find(x => x.Work === item.Work) : works.find(x => x.slug === key) || works.find(x => x.slug.startsWith(key));
+  if (!w) { $('page').innerHTML = `<a class="back" href="compositions.html">All compositions</a><p>I couldn’t find that piece.</p>`; return; }
+  document.title = (item ? item.Title : w.Work) + ', Tyler Kline';
+  const info = [item, ...w.scores].find(s => s && s.ProgramNotes) || ALL.find(s => s.Work === w.Work && s.ProgramNotes) || {};
+  recs = [...new Set([w.ListenURL, ...w.scores.flatMap(s => split(s.AdditionalMedia, ','))].filter(url))];
+  shots = pagesOf(item ? [item] : w.scores); sheetAt = 0;
+  const gigs = w.shows.sort((a, b) => b.date - a.date), past = gigs.filter(g => !g.upcoming);
+  const lands = [...new Set(past.map(g => g.Country).filter(Boolean))];
+  const vs = versions(w), rel = related(w);
+  const prem = split(String(info.PremiereInfo || '').replace(/​/g, ''), '|').join(', ');
+  const tabs = [
+    !BELOW && info.ProgramNotes && ['Program notes', `<div class="notes">${md(info.ProgramNotes)}</div>`],
+    gigs.length && ['Performances', `${past.length > 1 ? `<p>Performed ${past.length} times since ${past.at(-1).date.getFullYear()}${lands.length > 1 ? `, in ${lands.length} countries` : ''}.</p>` : ''}<ul class="gigs">${gigs.slice(0, 5).map(gig).join('')}</ul>${gigs.length > 5 ? `<button class="all">Show all ${gigs.length}</button>` : ''}`],
+    (info.CommissionAndDedicationNote || prem) && ['Details', `<dl>${info.CommissionAndDedicationNote ? `<dt>Commission and dedication</dt><dd>${esc(info.CommissionAndDedicationNote)}</dd>` : ''}${prem ? `<dt>Premiere</dt><dd>${esc(prem)}</dd>` : ''}</dl>`]
+  ].filter(Boolean);
+  const long = w.Duration.replace('~', 'about ');
+  if (item) {
+    // Score-first: the pages and the price lead, with the music right beside them.
+    const others = vs.filter(v => v.item !== item && v.note !== 'in progress' && (v.item || v.outside));
+    const page = IN_SITE ? url(w.PageURL) : 'piece.html?work=' + w.slug;
+    const leaf = shots.length ? `<div class="viewer"><button class="leaf" data-shot="0" aria-label="Enlarge this page"><img src="${esc(pic(shots[0]))}" data-full="${esc(shots[0])}" alt="Score page"></button>
+      ${shots.length > 1 ? `<div class="turn"><button data-turn="-1">Previous</button><span>Page 1 of ${shots.length} in this preview</span><button data-turn="1">Next</button></div>` : ''}</div>` : '';
+    const cover = !leaf && !recs.length && url(item.CoverImage) ? `<img class="cover" src="${esc(pic(item.CoverImage))}" data-full="${esc(item.CoverImage)}" alt="Cover">` : '';
+    $('page').innerHTML = `<div class="cols score${leaf || recs.length || cover ? '' : ' bare'}">
+      <aside class="buy"><h1>${esc(item.Title)}</h1><p class="facts">${esc(item.Instrumentation)}</p><p class="facts">${dot([item.Duration.replace('~', 'about ') || (w.scores.length === 1 ? long : ''), item.Difficulty, item.Pages && item.Pages + ' pages'])}</p>
+        ${cartButton(item, 'cart', `Add to cart &nbsp;${money(item.Price)}`)}
+        <ul class="get">${split(item.FileDescription, '·').map(x => `<li>${esc(x)}</li>`).join('')}</ul>
+        ${leaf ? player() : ''}
+        ${page ? `<a class="line" ${top(page)}>About this piece</a>` : ''}${ask(w)}</aside>
+      <div class="left">${leaf || player() || cover}${tabBox(tabs)}</div></div>
+      ${others.length ? `<section class="more"><h2>Other versions</h2><div class="others">${others.map(v => buy(v, w)).join('')}</div></section>` : ''}`;
+  } else {
+    const facts = dot([w.Instrumentation, long, w.Year + (w.first ? `, first written in ${w.first}` : '')]);
+    const home = IN_SITE && !/compositions\.html/.test(document.referrer) ? top(SITE + '/compositions') : 'href="compositions.html"';
+    $('page').innerHTML = (BELOW ? '' : `
+    <a class="back" ${home}>&larr;&nbsp; All compositions</a>
+    <header class="top${w.Photo ? ' pic' : ''}"><div><h1>${esc(w.Work)}</h1><p class="facts">${facts}</p>${w.ShortText ? `<p class="lede">${rich(w.ShortText)}</p>` : ''}</div>${w.Photo ? `<img src="${esc(w.Photo)}" alt="">` : ''}</header>`) + `
+    <div class="cols"><div class="left">
+      ${player()}
+      ${shots.length ? `<div class="inside"><h2>Look inside the score</h2><div class="shots">${shots.slice(0, 4).map((u, i) => thumb(u, i, 'shot')).join('')}</div></div>` : ''}
+      ${tabBox(tabs)}
+    </div>
+    <aside class="buy"><h2>${vs.length > 1 ? 'Versions and scores' : 'Score'}</h2>${vs.map(v => buy(v, w)).join('')}${ask(w)}</aside></div>
+    ${rel.length ? `<section class="more"><h2>You might also like</h2><ul>${rel.map(x => `<li><a ${top(pageOf(x))}>${esc(x.Work)}</a><span>${esc(x.Instrumentation)}</span></li>`).join('')}</ul></section>` : ''}`;
+  }
+  const all = document.querySelector('.all');
+  if (all) all.onclick = () => { document.querySelector('.gigs').innerHTML = gigs.map(gig).join(''); all.remove(); size(); };
+  scrollTo(0, 0); size();
+}
+const size = () => { if (window.parent !== window) window.parent.postMessage({ type: 'resize', height: document.documentElement.scrollHeight }, '*'); };
+document.addEventListener('click', e => {
+  const b = e.target.closest('#page button'); if (!b) return;
+  if (b.getAttribute('role') === 'tab') {
+    document.querySelectorAll('[role=tab]').forEach(t => { const on = t === b; t.setAttribute('aria-selected', on); $(t.getAttribute('aria-controls')).hidden = !on; }); size();
+  } else if (b.dataset.shot) show(+b.dataset.shot);
+  else if (b.dataset.rec) {
+    document.querySelectorAll('[data-rec]').forEach(x => x.setAttribute('aria-pressed', x === b));
+    $('player').innerHTML = embed(recs[+b.dataset.rec]); size();
+  } else if (b.dataset.turn) turn(sheetAt + +b.dataset.turn);
+  else if (b.dataset.page) turn(+b.dataset.page);
+  else if (b.dataset.slug) addToCart(b);
+});
+function turn(i) {
+  sheetAt = (i + shots.length) % shots.length;
+  const im = document.querySelector('.leaf img'); im.dataset.full = shots[sheetAt]; im.src = pic(shots[sheetAt]);
+  document.querySelector('.leaf').dataset.shot = sheetAt;
+  document.querySelector('.turn span').textContent = `Page ${sheetAt + 1} of ${shots.length} in this preview`;
+}
+addEventListener('hashchange', () => { if (works.length) draw(); });
+addEventListener('resize', size);
+let ALL = [];
+load().then(d => { ALL = d.editions; works = prepare(d); draw(); window.WORKS = works; })
+  .catch(err => { console.error(err); $('page').innerHTML = '<p>This page couldn’t load. Please refresh.</p>'; });
+}
+</script>
+</body>
+</html>
