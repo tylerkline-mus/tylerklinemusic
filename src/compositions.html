@@ -124,6 +124,10 @@ const FAMILIES = [
   ['More', ['voice','electronics','orchestra']]
 ];
 const SIZES = [['solo','Solo'],['duo','Duos'],['small chamber','Small chamber'],['large chamber','Large chamber'],['orchestral','Orchestra']];
+// With the pointer over the title, search, or the site's menu, the wheel still scrolls the list.
+const roll = by => $('list').scrollBy({ top: by, behavior: 'instant' });
+addEventListener('message', e => { if (e.source === window.parent && e.data && e.data.type === 'wheel') roll(+e.data.by || 0); });
+document.querySelector('.app > header').addEventListener('wheel', e => { if (!e.ctrlKey) roll(e.deltaY * (e.deltaMode === 1 ? 18 : 1)); }, { passive: true });
 const state = { mode: 'year', inst: '', q: '' };
 
 // ---------- drawing ----------

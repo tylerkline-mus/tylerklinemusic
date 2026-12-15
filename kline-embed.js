@@ -28,13 +28,36 @@
       this.onmsg = e => this.hear(e); this.onview = () => this.view();
       addEventListener('message', this.onmsg); addEventListener('scroll', this.onview, { passive: true }); addEventListener('resize', this.onview);
       f.addEventListener('load', this.onview);
+      if (this.list) {
+        this.onfit = () => this.fit(); this.onwheel = e => this.wheel(e);
+        addEventListener('resize', this.onfit); addEventListener('wheel', this.onwheel, { passive: true });
+        this.watch = new ResizeObserver(this.onfit); this.watch.observe(document.body); this.fit();
+      }
     }
     disconnectedCallback() {
       if (!this.frame) return;
       removeEventListener('message', this.onmsg); removeEventListener('scroll', this.onview); removeEventListener('resize', this.onview);
+      if (this.watch) { this.watch.disconnect(); this.watch = null; removeEventListener('resize', this.onfit); removeEventListener('wheel', this.onwheel); this.lock(false); }
       this.frame = null;
     }
     tall() { return Math.max(560, Math.min(940, innerHeight - 40)); }          // the works list scrolls inside its own box
+    // On a computer, the works list fills the space under the menu exactly and only the list scrolls.
+    // On phones and very short windows there isn't room for that, so the page scrolls as usual.
+    fit() {
+      if (!this.frame) return;
+      const room = Math.floor(innerHeight - (this.frame.getBoundingClientRect().top + scrollY)), fits = innerWidth > 700 && room >= 420;
+      this.frame.style.height = (fits ? room : this.tall()) + 'px';
+      this.lock(fits);
+    }
+    lock(on) {
+      if (on === !!this.locked) return;
+      this.locked = on;
+      const s = document.documentElement.style;
+      if (on) { scrollTo(0, 0); this.was = s.overflow; s.overflow = 'hidden'; } else s.overflow = this.was || '';
+    }
+    wheel(e) {                                                                 // scrolling with the pointer over the menu still moves the list
+      if (this.locked && !e.ctrlKey && !e.target.closest('dialog,[role=dialog]')) this.tell({ type: 'wheel', by: e.deltaY * (e.deltaMode === 1 ? 18 : 1) });
+    }
     tell(m) { this.frame && this.frame.contentWindow && this.frame.contentWindow.postMessage(m, FROM); }
     view() {                                                                   // lets an enlarged score page open where the visitor is looking
       if (!this.frame) return;
