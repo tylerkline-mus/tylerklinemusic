@@ -49,12 +49,12 @@ header h1{margin:0;font-weight:200;font-size:clamp(32px,6vw,48px);line-height:1.
 .photo{float:right;width:264px;margin:4px 0 8px 28px;display:block;aspect-ratio:900/482;object-fit:cover;border-radius:2px}
 .work h3{margin:0;font-style:italic;font-weight:400;font-size:26px;line-height:1.2}
 .work h3 a{text-decoration:none}
-.work h3 a::after{content:" \2192";font-style:normal;color:var(--brand)}
+.acts .more-info{min-height:40px;padding:0 16px;border:1px solid var(--ink);border-radius:3px;color:var(--ink)}.acts .more-info:hover{background:var(--tint);text-decoration:none}
 .work h3 a:hover,.work:has(.photo-link:hover) h3 a{color:var(--accent);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5px}
 .facts{margin:5px 0 0;color:var(--body)}
 .also{margin:2px 0 0;color:var(--accent)}
 .text{display:flow-root;margin:10px 0 0;max-width:62ch;color:var(--body)}
-.acts{display:flex;flex-wrap:wrap;gap:4px 22px;align-items:center;margin-top:10px;color:var(--soft);font-size:16px}
+.acts{display:flex;flex-wrap:wrap;gap:6px 22px;align-items:center;margin-top:14px;color:var(--soft);font-size:16px}
 .acts a,.acts button{min-height:36px;display:inline-flex;align-items:center;gap:8px;font-weight:500;color:var(--accent);text-decoration:none}
 .acts a:hover,.acts button:hover{text-decoration:underline;text-underline-offset:4px}
 .play::before{content:"";border-left:10px solid currentColor;border-block:6px solid transparent}
@@ -73,7 +73,7 @@ header h1{margin:0;font-weight:200;font-size:clamp(32px,6vw,48px);line-height:1.
 .older{margin:0;font-size:20px}.older button{margin-left:12px;min-height:36px;font-size:16px;font-weight:500;color:var(--accent)}.older button:hover{text-decoration:underline;text-underline-offset:4px}
 .compact .work{padding:14px 0 12px}
 .compact .work h3{font-size:22px}
-.compact .acts{margin-top:4px}
+.compact .acts{margin-top:8px}
 .none{padding:40px 0;color:var(--body)}
 .none button{color:var(--accent);font-weight:500;text-decoration:underline;text-underline-offset:4px;min-height:44px}
 
@@ -126,6 +126,7 @@ const state = { mode: 'year', inst: '', q: '' };
 function card(w, compact) {
   const page = pageOf(w), first = recordings(w)[0], listen = first && url(first.u), outside = url(w.OutsideScoreURL);
   const acts = [], sale = versions(w).filter(v => v.item && v.note !== 'in progress'), n = pagesFor(w).length;
+  if (page) acts.push(`<a class="more-info" ${top(page)} aria-label="More information about ${esc(w.Work)}">More information</a>`);
   if (listen) acts.push(CAN_EMBED
     ? `<button class="play" data-play="${w.slug}" data-label="${first.score ? 'Listen with the score' : 'Listen'}"></button>`
     : `<a class="play" href="${listen}" target="_blank" rel="noopener">${first.score ? 'Listen with the score' : 'Listen'}</a>`);

@@ -48,12 +48,12 @@ header h1{margin:0;font-weight:200;font-size:clamp(32px,6vw,48px);line-height:1.
 .photo{float:right;width:264px;margin:4px 0 8px 28px;display:block;aspect-ratio:900/482;object-fit:cover;border-radius:2px}
 .work h3{margin:0;font-style:italic;font-weight:400;font-size:26px;line-height:1.2}
 .work h3 a{text-decoration:none}
-.work h3 a::after{content:" \2192";font-style:normal;color:var(--brand)}
+.acts .more-info{min-height:40px;padding:0 16px;border:1px solid var(--ink);border-radius:3px;color:var(--ink)}.acts .more-info:hover{background:var(--tint);text-decoration:none}
 .work h3 a:hover,.work:has(.photo-link:hover) h3 a{color:var(--accent);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5px}
 .facts{margin:5px 0 0;color:var(--body)}
 .also{margin:2px 0 0;color:var(--accent)}
 .text{display:flow-root;margin:10px 0 0;max-width:62ch;color:var(--body)}
-.acts{display:flex;flex-wrap:wrap;gap:4px 22px;align-items:center;margin-top:10px;color:var(--soft);font-size:16px}
+.acts{display:flex;flex-wrap:wrap;gap:6px 22px;align-items:center;margin-top:14px;color:var(--soft);font-size:16px}
 .acts a,.acts button{min-height:36px;display:inline-flex;align-items:center;gap:8px;font-weight:500;color:var(--accent);text-decoration:none}
 .acts a:hover,.acts button:hover{text-decoration:underline;text-underline-offset:4px}
 .play::before{content:"";border-left:10px solid currentColor;border-block:6px solid transparent}
@@ -87,7 +87,7 @@ dialog div button{min-width:56px;min-height:48px;font-weight:500}
 .older{margin:0;font-size:20px}.older button{margin-left:12px;min-height:36px;font-size:16px;font-weight:500;color:var(--accent)}.older button:hover{text-decoration:underline;text-underline-offset:4px}
 .compact .work{padding:14px 0 12px}
 .compact .work h3{font-size:22px}
-.compact .acts{margin-top:4px}
+.compact .acts{margin-top:8px}
 .none{padding:40px 0;color:var(--body)}
 .none button{color:var(--accent);font-weight:500;text-decoration:underline;text-underline-offset:4px;min-height:44px}
 
@@ -107,36 +107,78 @@ dialog div button{min-width:56px;min-height:48px;font-weight:500}
   .group h2{font-size:36px;padding-top:22px}
 }
 
-/* Sheet music: one row per score that's for sale (ShowInStore = TRUE in the store sheet). */
-.lead{margin:0;padding:22px 0 0;color:var(--body)}.lead a{color:var(--accent)}
-.compact .item{display:grid;grid-template-columns:92px minmax(0,1fr) 190px;gap:0 22px;align-items:start;padding:18px 0}
-.thumb{display:block;height:119px;border:1px solid var(--rule);border-radius:2px;overflow:hidden;background:#fff}
-.thumb img{display:block;width:100%;height:100%;object-fit:cover;object-position:top}
-.thumb.flat{height:auto}.thumb.flat img{height:auto}
-.thumb:hover{border-color:var(--accent)}
-.item .facts{margin-top:3px}.item .more-facts{color:var(--soft);font-size:16px}
-.item .buy .cart{display:flex;justify-content:center;align-items:center;width:100%;min-height:48px;background:var(--ink);color:#fff;border-radius:3px;font-weight:500;text-decoration:none}
-.item .buy .cart:hover{background:var(--accent)}
-.item .buy p{margin:8px 0 0;font-size:15px;line-height:1.4;color:var(--soft);text-align:center}
+/* Sheet music: a cover grid of every score that's for sale (ShowInStore = TRUE), with filters that combine. */
+.app{max-width:1240px}
+.head{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:center;justify-content:space-between;padding-bottom:18px;border-bottom:1px solid var(--ink)}
+.main{grid-template-columns:252px minmax(0,1fr)}
+.panel{overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--rule) transparent;padding:18px 18px 28px 0;border-right:1px solid var(--rule)}
+.panel h2{margin:26px 0 2px;font-weight:500;font-size:18px;line-height:1.3}.panel h2:first-child{margin-top:0}
+.panel p{margin:0 0 4px;font-size:15px;line-height:1.4;color:var(--soft)}
+.panel h3{margin:12px 0 6px;font-size:14px;font-weight:500;color:var(--accent)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.panel h2+.chips{margin-top:8px}
+.chips button{min-height:36px;padding:0 11px;border:1px solid #8A8A8A;border-radius:3px;font-size:16px;line-height:1.2;background:#fff}
+.chips button b{font-weight:400;font-size:14px;color:var(--soft);margin-left:3px}
+.chips button:hover{border-color:var(--ink);background:var(--tint)}
+.chips button.zero{border-color:var(--rule);color:#6A6A6A}
+.chips button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}.chips button[aria-pressed=true] b{color:#fff}
+.side{display:flex;flex-direction:column;min-height:0}
+.bar{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;padding:12px 8px 12px 32px;border-bottom:1px solid var(--rule)}
+.bar strong{font-weight:500;font-size:18px}
+.bar .on{display:flex;flex-wrap:wrap;gap:6px;flex:1}
+.on button{min-height:36px;padding:0 10px;background:var(--tint);border-radius:3px;font-size:16px}.on button::after{content:" \00d7";color:var(--soft)}
+.on button:hover{background:var(--rule)}.on .wipe{background:none;color:var(--accent);font-weight:500}.on .wipe::after{content:none}.on .wipe:hover{background:none;text-decoration:underline;text-underline-offset:4px}
+.bar label{margin-left:auto;font-size:16px;color:var(--soft)}
+select{font:inherit;font-size:16px;color:var(--ink);min-height:40px;margin-left:6px;padding:0 8px;border:1px solid #8A8A8A;border-radius:3px;background:#fff}
+#open,#done{display:none}
+.side .list{flex:1;padding:0 8px 60px 32px}
+.lead{margin:0;padding:18px 0 0;font-size:16px;color:var(--soft)}.lead a,.nope a{color:var(--accent)}
+.compact .group h2{padding:26px 0 14px;font-size:28px}
+.nope{padding:28px 0 4px;max-width:56ch}.nope h2{margin:0 0 6px;font-weight:300;font-size:28px;line-height:1.2}.nope p{margin:0}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:34px 28px;padding-bottom:18px}
+.card{display:flex;flex-direction:column}
+.cover{display:flex;align-items:center;justify-content:center;aspect-ratio:17/22;background:var(--tint);border:1px solid var(--rule);border-radius:2px;overflow:hidden}
+.cover img{display:block;width:100%;height:100%;object-fit:contain}
+.cover:hover{border-color:var(--ink)}
+.card h3{margin:14px 0 0;font-style:italic;font-weight:400;font-size:22px;line-height:1.2}
+.card h3 a{text-decoration:none}.card h3 a:hover{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
+.card .facts{line-height:1.4}.card .small{margin:3px 0 0;font-size:16px;line-height:1.4;color:var(--soft)}
+.card .acts{margin:4px 0 8px;gap:0 18px}.card .acts button,.card .acts a{min-height:40px}
+.go{margin-top:auto;display:grid;gap:8px}
+.go .cart,.go .more-info{display:flex;justify-content:center;align-items:center;width:100%;min-height:46px;border:1px solid var(--ink);border-radius:3px;font-weight:500;text-decoration:none;text-align:center}
+.go .cart{background:var(--ink);color:#fff}.go .cart:hover{background:var(--accent);border-color:var(--accent)}
+.go .more-info:hover{background:var(--tint)}
+@media(max-width:1080px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:1081px){.front .card:nth-child(n+4){display:none}}
 @media(max-width:700px){
-  .modes.level{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
-  .modes.level button:nth-child(3){border-left:0}.modes.level button:nth-child(n+3){border-top:1px solid var(--ink)}
-  .compact .item{grid-template-columns:76px minmax(0,1fr);gap:12px 16px}.thumb{height:99px}.item .buy{grid-column:1/-1}
+  .head{gap:10px;padding-bottom:12px}
+  .main{display:block;position:relative;overflow:hidden}
+  .side{height:100%}.side .list{padding:0 0 48px}
+  .bar{padding:10px 0}.bar .on:empty{display:none}.bar .on{order:3;flex:1 1 100%}
+  .bar label span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.bar select{margin:0;min-height:44px;max-width:150px}
+  #open,#done{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-radius:3px;font-weight:500;background:var(--ink);color:#fff}
+  .panel{display:none;position:absolute;inset:0 0 68px;z-index:2;background:#fff;border:0;padding:16px 0}
+  .filtering .panel{display:block}.filtering .side{visibility:hidden}
+  .filtering #done{position:absolute;left:0;right:0;bottom:12px;z-index:3;visibility:visible}
+  #done{display:none}.filtering #done{display:flex}
+  .chips button{min-height:44px;padding:0 13px}
+  .grid{gap:28px 16px}.card h3{font-size:19px}.go .cart,.go .more-info{font-size:16px;min-height:46px}
 }
 </style>
 </head>
 <body>
 <div class="app">
-  <header>
+  <header class="head">
     <h1>Sheet music</h1>
-    <div class="tools">
-      <div class="modes level" id="levels" role="group" aria-label="Difficulty"></div>
-      <div class="find"><input id="q" type="search" placeholder="Search a title or instrument" aria-label="Search by title or instrument" autocomplete="off"></div>
-    </div>
+    <div class="find"><input id="q" type="search" placeholder="Search a title or instrument" aria-label="Search by title or instrument" autocomplete="off"></div>
   </header>
-  <div class="main">
-    <nav class="rail" id="rail" aria-label="Choose an instrument"></nav>
-    <div class="list compact" id="list" tabindex="-1"><p class="none">Loading the scores…</p></div>
+  <div class="main" id="main">
+    <section class="panel" id="panel" aria-label="Filters"></section>
+    <div class="side">
+      <div class="bar"><button id="open">Filters</button><strong id="tally" aria-live="polite"></strong><div class="on" id="on"></div>
+        <label><span>Sort by</span><select id="sort" aria-label="Sort by"></select></label></div>
+      <div class="list compact" id="list" tabindex="-1"><p class="none">Loading the scores…</p></div>
+    </div>
+    <button id="done"></button>
   </div>
   <aside class="dock" id="dock" aria-label="Now playing" hidden></aside>
 </div>
@@ -370,85 +412,140 @@ addEventListener('message', e => { if (e.source === window.parent && e.data && e
 document.querySelector('.app > header').addEventListener('wheel', e => { if (!e.ctrlKey) roll(e.deltaY * (e.deltaMode === 1 ? 18 : 1)); }, { passive: true });
 
 const LEVELS = ['Beginner', 'Beginner-Intermediate', 'Intermediate', 'Intermediate-Advanced', 'Advanced', 'Professional'];
-const state = { inst: '', level: '', q: '' };
-let scores = [];
-const known = FAMILIES.flatMap(f => f[1]);
-const small = u => { const m = u.match(/assets\/(?:web\/)?(covers|previews|samples)\/(.+?)\.(?:png|webp)$/); return m ? `assets/thumbs/${m[1]}/${m[2]}.webp` : u; };   // src/thumbs.py makes these; without one, the full image shows
+const SORTS = { newest: 'Newest first', added: 'Recently added', title: 'Title, A to Z', short: 'Shortest first', long: 'Longest first', easy: 'Easiest first', low: 'Price, low to high', high: 'Price, high to low' };
+const PLAYERS = [['1', 'Solo', n => n === 1], ['2', 'Duo', n => n === 2], ['3', 'Trio', n => n === 3], ['4', 'Quartet', n => n === 4], ['5', '5 or more', n => n > 4]];
+const LENGTHS = [['a', 'Under 5 min', m => m < 5], ['b', '5 to 10 min', m => m >= 5 && m < 10], ['c', '10 to 20 min', m => m >= 10 && m < 20], ['d', '20 min or more', m => m >= 20]];
+const blank = () => ({ inst: [], players: [], level: [], length: [], q: '', sort: 'newest' });
+let state = blank(), scores = [];
+const card = u => { const m = u.match(/assets\/(?:web\/)?(covers|samples)\/(.+?)\.(?:png|webp)$/); return m ? `assets/cards/${m[1]}/${m[2]}.webp` : u; };   // src/thumbs.py makes these; without one, the full image shows
 
+// ---------- reading the sheet ----------
+function minutes(s) {   // "~20-25 minutes", "~8 minutes 30 seconds", "~45 seconds to ~68 minutes"
+  const t = String(s).split(/ to /).pop(), m = t.match(/([\d.]+)(?:\s*[-–]\s*[\d.]+)?\s*min/i), sec = t.match(/([\d.]+)\s*sec/i);
+  return m || sec ? (m ? +m[1] : 0) + (sec ? +sec[1] / 60 : 0) : null;
+}
+const WORDS = { percussion: /percussion|marimba|vibraphone|xylophone|timpani|drum/, flute: /flute|piccolo/, 'French horn': /horn/, 'double bass': /double bass|contrabass(?!oon)/, voice: /voice|soprano|mezzo|tenor(?! (trom|sax))|baritone|choir/ };
+const says = (text, i) => (WORDS[i] || new RegExp(plain(i))).test(text);
+const GROUPS = { duo: 2, trio: 3, quartet: 4, quintet: 5, sextet: 6, septet: 7, octet: 8 };
+// Each chair in the piece, with the instruments that can sit in it: "tenor trombone or euphonium + piano" is [[trombone, euphonium], [piano]].
+function chairs(e, inst) {
+  const text = plain(e.Instrumentation), group = Object.keys(GROUPS).find(g => new RegExp('\\b' + g + '\\b').test(text));
+  const list = group ? [] : text.split('+').map(p => inst.filter(i => says(p, i))).filter(p => p.length);
+  return { group, list: inst.every(i => list.some(p => p.includes(i))) ? list : [] };
+}
 function stock(d) {
   return d.editions.filter(e => e.ShowInStore === 'TRUE' && e.WixSlug && e.WixProductID && money(e.Price)).map((e, i) => {
-    const w = works.find(x => x.Work === e.Work) || { Work: e.Title, scores: [e], ListenURL: '', ScoreVideo: '' };
-    return { ...e, w, at: i, inst: split(e.Instruments, ','), rec: recordings(w, e)[0], pages: pagesOf([e]),
-      size: (SIZES.find(s => e.EnsembleType.startsWith(s[0])) || ['', 'More scores'])[1],
+    const w = works.find(x => x.Work === e.Work) || { Work: e.Title, scores: [e], ListenURL: '', ScoreVideo: '', Duration: '' }, inst = split(e.Instruments, ',');
+    const c = chairs(e, inst), added = when(e.DateAdded) || new Date(/^\d{4}-\d\d-\d\d/.test(e.DateAdded) ? e.DateAdded + 'T12:00' : 0);
+    return { ...e, w, at: i, inst, chairs: c.list, rec: recordings(w, e)[0], pages: pagesOf([e]), min: minutes(e.Duration || w.Duration), price: +money(e.Price).slice(1), added: +added,
+      n: /^solo/.test(e.EnsembleType) ? 1 : /^duo/.test(e.EnsembleType) ? 2 : GROUPS[c.group] || Math.max(3, c.list.length),
       hay: plain([e.Title, e.Work, e.Instrumentation, e.Instruments, e.EnsembleType, e.Year].join(' ')) };
-  // the sheet's Featured scores lead their section, then the newest; Orchard's collection and volumes keep their order in the sheet
-  }).sort((a, b) => (b.Featured === 'TRUE') - (a.Featured === 'TRUE') || parseInt(b.Year) - parseInt(a.Year) || a.at - b.at);
+  });
 }
 
+// ---------- matching ----------
+// Everyone picked needs a chair of their own.
+function seats(s, want) {
+  if (!want.length) return true;
+  if (!s.chairs.length) return want.every(i => s.inst.includes(i));
+  const go = (k, used) => k === want.length || s.chairs.some((c, j) => !used.includes(j) && c.includes(want[k]) && go(k + 1, [...used, j]));
+  return go(0, []);
+}
+const only = (s, want) => s.chairs.length ? s.chairs.every(c => c.some(i => want.includes(i))) : s.inst.every(i => want.includes(i));
+function words(s, q) {
+  const phrase = plain(q).trim(); if (!phrase) return true;
+  return s.hay.includes(phrase) || phrase.split(/[\s,+&]+/).filter(t => t && t !== 'and' && t !== 'for').every(t => s.hay.includes(t));
+}
+const fits = (s, f) => words(s, f.q) && seats(s, f.inst) && (!f.level.length || f.level.includes(s.Difficulty))
+  && (!f.players.length || PLAYERS.some(([k, , t]) => f.players.includes(k) && t(s.n)))
+  && (!f.length.length || s.min != null && LENGTHS.some(([k, , t]) => f.length.includes(k) && t(s.min)));
+const count = f => scores.filter(s => fits(s, { ...state, ...f })).length;
+const byYear = (a, b) => parseInt(b.Year) - parseInt(a.Year) || a.at - b.at, long = s => s.min ?? 999, rank = s => (LEVELS.indexOf(s.Difficulty) + 99) % 99;
+const ORDER = { newest: byYear, added: (a, b) => b.added - a.added || byYear(a, b), title: (a, b) => plain(a.Title).localeCompare(plain(b.Title), 'en', { numeric: true }),
+  short: (a, b) => long(a) - long(b) || byYear(a, b), long: (a, b) => (b.min ?? 0) - (a.min ?? 0) || byYear(a, b), easy: (a, b) => rank(a) - rank(b) || byYear(a, b), low: (a, b) => a.price - b.price || byYear(a, b), high: (a, b) => b.price - a.price || byYear(a, b) };
+const sorted = l => [...l].sort(ORDER[state.sort]);
+
 // ---------- drawing ----------
-function row(s) {
+function tile(s) {
   const href = ON_SITE ? top(`${SITE}/product-page/${encodeURIComponent(s.WixSlug)}`) : `href="piece.html?score=${encodeURIComponent(s.WixSlug)}"`;
-  const face = url(s.CoverImage) || s.pages[0] || '', listen = s.rec && url(s.rec.u), word = s.rec && s.rec.score ? 'Listen with the score' : 'Listen';
-  const acts = [];
-  if (listen) acts.push(CAN_EMBED ? `<button class="play" data-play="${esc(s.WixSlug)}" data-label="${word}"></button>` : `<a class="play" href="${listen}" target="_blank" rel="noopener">${word}</a>`);
-  if (s.pages.length) acts.push(`<button data-look="${esc(s.WixSlug)}">Sample pages</button>`);
-  const what = split(s.FileDescription, '·')[0] || '';
-  return `<article class="work item">
-    <a class="thumb" ${href} tabindex="-1" aria-hidden="true">${face ? `<img src="${esc(small(face))}" data-full="${esc(face)}" alt="" loading="lazy">` : ''}</a>
-    <div><h3><a ${href}>${esc(s.Title)}</a></h3>
-      <p class="facts">${esc(s.Instrumentation)}</p>
-      <p class="facts more-facts">${[s.Duration.replace(/^~\s*/, 'about '), s.Difficulty, s.Pages && s.Pages + ' pages'].filter(Boolean).map(esc).join(' &nbsp;·&nbsp; ')}</p>
-      ${acts.length ? `<div class="acts">${acts.join('')}</div>` : ''}</div>
-    <div class="buy">${cartButton(s, 'cart', `Add to cart &nbsp;${money(s.Price)}`)}${what ? `<p>${esc(what)}</p>` : ''}</div>
+  const face = url(s.CoverImage) || s.pages[0] || '', listen = s.rec && url(s.rec.u), acts = [];
+  if (listen) acts.push(CAN_EMBED ? `<button class="play" data-play="${esc(s.WixSlug)}" data-label="Listen" aria-label="Listen to ${esc(s.Title)}"></button>` : `<a class="play" href="${listen}" target="_blank" rel="noopener">Listen</a>`);
+  if (s.pages.length) acts.push(`<button data-look="${esc(s.WixSlug)}" aria-label="Sample pages of ${esc(s.Title)}">Sample pages</button>`);
+  return `<article class="card">
+    <a class="cover" ${href} tabindex="-1" aria-hidden="true">${face ? `<img src="${esc(card(face))}" data-full="${esc(face)}" alt="" loading="lazy">` : ''}</a>
+    <h3><a ${href}>${esc(s.Title)}</a></h3>
+    <p class="facts">${esc(s.Instrumentation)}</p>
+    <p class="small">${[s.min > 60 ? '' : s.Duration.replace(/^~\s*/, 'about '), s.Difficulty].filter(Boolean).map(esc).join(' &nbsp;·&nbsp; ')}</p>
+    <div class="acts">${acts.join('')}</div>
+    <div class="go">${cartButton(s, 'cart', `Add to cart &nbsp;${money(s.Price)}`)}<a class="more-info" ${href} aria-label="More information about ${esc(s.Title)}">More information</a></div>
   </article>`;
 }
-function found() {
-  const phrase = plain(state.q).trim(), exact = scores.filter(s => s.hay.includes(phrase));
-  if (exact.length) return exact;
-  const terms = plain(state.q).split(/[\s,+]+/).filter(t => t && t !== 'and' && t !== 'for');
-  return scores.filter(s => terms.every(t => s.hay.includes(t)));
+const section = (h, l, cls) => l.length ? `<section class="group${cls || ''}"><h2>${h}</h2><div class="grid">${l.map(tile).join('')}</div></section>` : '';
+const chip = (kind, value, label, n, on) => `<button data-kind="${kind}" data-value="${esc(value)}" aria-pressed="${on}"${n || on ? '' : ' class="zero"'}>${esc(label)} <b>${n}</b></button>`;
+const join = a => a.join(' + ');
+function panel() {
+  const known = FAMILIES.flatMap(f => f[1]), here = new Set(scores.flatMap(s => s.inst)), rest = [...here].filter(i => !known.includes(i));
+  // The number on an instrument is how many scores are left once that player joins the ones already picked.
+  const inst = FAMILIES.map(([f, l]) => {
+    const some = (f === 'More' ? [...l, ...rest] : l).filter(i => here.has(i));
+    return some.length ? `<h3>${f}</h3><div class="chips">${some.map(i => { const on = state.inst.includes(i); return chip('inst', i, cap(i), count({ inst: on ? state.inst : [...state.inst, i] }), on); }).join('')}</div>` : '';
+  }).join('');
+  const set = (kind, l) => `<div class="chips">${l.map(([k, label]) => chip(kind, k, label, count({ [kind]: [k] }), state[kind].includes(k))).join('')}</div>`;
+  $('panel').innerHTML = `<h2>Who’s playing?</h2><p>Pick everyone in your group.</p>${inst}<h2>How many players?</h2>${set('players', PLAYERS)}<h2>Difficulty</h2>${set('level', LEVELS.filter(l => scores.some(s => s.Difficulty === l)).map(l => [l, l]))}<h2>Length</h2>${set('length', LENGTHS)}`;
 }
-function draw() {
-  const all = found(), levels = LEVELS.filter(l => scores.some(s => s.Difficulty === l));
-  $('levels').innerHTML = ['', ...levels].map(l => `<button data-level="${l}" aria-pressed="${l === state.level}">${l || 'Any level'}</button>`).join('');
-  let hits = state.level ? all.filter(s => s.Difficulty === state.level) : all;
-  const n = i => hits.filter(s => s.inst.includes(i)).length, rest = [...new Set(scores.flatMap(s => s.inst))].filter(i => !known.includes(i));
-  $('rail').innerHTML = `<button data-inst=""${state.inst ? '' : ' aria-current="true"'}>All <b>${hits.length}</b></button>` +
-    FAMILIES.map(([f, list]) => {
-      const some = (f === 'More' ? [...list, ...rest] : list).filter(i => n(i) || i === state.inst);
-      return some.length ? `<h3>${f}</h3>` + some.map(i => `<button data-inst="${esc(i)}"${i === state.inst ? ' aria-current="true"' : ''}>${esc(cap(i))} <b>${n(i)}</b></button>`).join('') : '';
-    }).join('');
-  if (state.inst) hits = hits.filter(s => s.inst.includes(state.inst));
-  const groups = [...SIZES.map(s => s[1]), 'More scores'].map(g => [g, hits.filter(s => s.size === g)]).filter(g => g[1].length), L = $('list');
+const label = (kind, v) => kind === 'inst' ? cap(v) : kind === 'level' ? v : (kind === 'players' ? PLAYERS : LENGTHS).find(x => x[0] === v)[1];
+function draw(stay) {
+  const hits = sorted(scores.filter(s => fits(s, state))), picked = ['inst', 'players', 'level', 'length'].flatMap(k => state[k].map(v => [k, v]));
+  const open = !picked.length && !state.q.trim(), L = $('list'), P = $('panel'), y = P.scrollTop;
+  panel(); P.scrollTop = y;
+  const n = hits.length, many = n === 1 ? '1 score' : n + ' scores';
+  $('tally').textContent = many; $('done').textContent = n ? 'Show ' + many : 'Show results'; $('open').textContent = picked.length ? `Filters (${picked.length})` : 'Filters';
+  $('on').innerHTML = picked.map(([k, v]) => `<button data-kind="${k}" data-value="${esc(v)}" aria-label="Remove ${esc(label(k, v))}">${esc(label(k, v))}</button>`).join('') + (open ? '' : '<button class="wipe">Clear all</button>');
+  $('sort').value = state.sort;
   const lead = `<p class="lead">Every score is a digital download. For a printed copy, <a href="mailto:${EMAIL}?subject=${encodeURIComponent('Printed score')}">write to me</a>. All score cover photography is my own, shot on 35mm film.</p>`;
-  const asked = [state.level && state.level + ' scores', state.inst && 'with ' + state.inst, state.q && `matching “${state.q}”`].filter(Boolean).join(' ');
-  L.innerHTML = groups.length ? lead + groups.map(([g, ss]) => `<section class="group"><h2>${g}</h2>${ss.map(row).join('')}</section>`).join('')
-    : `<div class="none"><p>No ${esc(state.level ? asked : 'scores ' + asked)} right now.</p><button id="clear">Show every score</button></div>`;
-  lit();
-  L.style.scrollBehavior = 'auto'; L.scrollTop = 0; L.style.scrollBehavior = '';
+  let html = '';
+  if (open && state.sort === 'newest') {
+    const star = scores.filter(s => s.Featured === 'TRUE').sort(byYear);
+    html = lead + section('Featured', star, ' front') + section('Newest', scores.filter(s => !star.includes(s)).sort(byYear).slice(0, 3)) + section('All scores', hits);
+  } else if (open) html = lead + section('All scores', hits);
+  else if (n && state.inst.length) {
+    const just = hits.filter(s => only(s, state.inst)), name = esc(cap(join(state.inst)));
+    html = just.length && just.length < n ? section(name + ' only', just) + section('With other instruments', hits.filter(s => !just.includes(s))) : section(just.length ? name + ' only' : `${name}, with other instruments`, hits);
+  } else if (n) html = section('Matching scores', hits);
+  else if (state.inst.length > 1) {
+    // No piece for that exact group: say so, then show what each player could use.
+    const team = join(state.inst), solo = state.inst.map(i => [i, sorted(scores.filter(s => fits(s, { ...state, inst: [i] })))]);
+    html = `<div class="nope"><h2>Nothing for ${esc(team)} together yet</h2><p>If that’s your group, <a href="mailto:${EMAIL}?subject=${encodeURIComponent('Music for ' + team)}">write to me</a>.${solo.some(x => x[1].length) ? ' In the meantime, here’s what there is for each of you.' : ''}</p></div>`
+      + solo.map(([i, l]) => section('With ' + esc(i), l)).join('');
+  } else html = `<div class="nope"><h2>Nothing matches all of that</h2><p>Try removing one of the filters above.</p></div>`;
+  L.innerHTML = html; lit();
+  if (!stay) { L.style.scrollBehavior = 'auto'; L.scrollTop = 0; L.style.scrollBehavior = ''; }
 }
 
 // ---------- events ----------
+$('sort').innerHTML = Object.entries(SORTS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
+$('sort').onchange = e => { state.sort = e.target.value; draw(); };
 $('q').oninput = e => { state.q = e.target.value; draw(); };
-$('levels').onclick = e => {
+const flip = (k, v) => { state[k] = state[k].includes(v) ? state[k].filter(x => x !== v) : [...state[k], v]; draw(); };
+$('panel').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
-  state.level = b.dataset.level; draw(); document.querySelector(`[data-level="${state.level}"]`).focus({ preventScroll: true });
+  const { kind, value } = b.dataset; flip(kind, value);
+  [...document.querySelectorAll('#panel button')].find(x => x.dataset.kind === kind && x.dataset.value === value).focus({ preventScroll: true });
 };
-$('rail').onclick = e => {
+$('on').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
-  const r = $('rail'), x = r.scrollLeft, y = r.scrollTop;
-  state.inst = b.dataset.inst; draw(); r.scrollLeft = x; r.scrollTop = y;
-  const now = r.querySelector('[aria-current]'); if (now) now.focus({ preventScroll: true });
+  if (b.dataset.kind) flip(b.dataset.kind, b.dataset.value);
+  else { state = { ...blank(), sort: state.sort }; $('q').value = ''; draw(); }
+  $('list').focus({ preventScroll: true });
 };
+$('open').onclick = () => { $('main').classList.add('filtering'); $('panel').scrollTop = 0; };
+$('done').onclick = () => { $('main').classList.remove('filtering'); $('open').focus({ preventScroll: true }); };
 $('list').addEventListener('click', e => {
-  if (e.target.id === 'clear') { state.q = state.inst = state.level = ''; $('q').value = ''; draw(); return; }
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.play) play(b.dataset.play === playing ? null : scores.find(s => s.WixSlug === b.dataset.play));
   else if (b.dataset.look) { shots = scores.find(s => s.WixSlug === b.dataset.look).pages; show(0); }
   else if (b.dataset.slug) addToCart(b);
 });
-// Landscape covers keep their own shape.
-$('list').addEventListener('load', e => { const i = e.target; if (i.naturalWidth > i.naturalHeight && i.closest('.thumb')) i.closest('.thumb').classList.add('flat'); }, true);
 // The player sits outside the list, so music keeps going while people scroll, search or filter.
 let playing = '';
 function play(s) {
@@ -462,13 +559,16 @@ $('dock').onclick = e => { if (e.target.closest('[data-stop]')) play(null); };
 
 // Coming back from a score, the list opens where the visitor left it.
 let before = null, keeping = 0;
-try { if (sessionStorage.getItem('tk-last') === 'piece') before = JSON.parse(sessionStorage.getItem('tk-store')); sessionStorage.setItem('tk-last', 'store'); } catch (e) {}
-function keep() { try { sessionStorage.setItem('tk-store', JSON.stringify({ ...state, at: $('list').scrollTop })); } catch (e) {} }
+try { if (sessionStorage.getItem('tk-last') === 'piece') before = JSON.parse(sessionStorage.getItem('tk-shop')); sessionStorage.setItem('tk-last', 'store'); } catch (e) {}
+function keep() { try { sessionStorage.setItem('tk-shop', JSON.stringify({ ...state, at: $('list').scrollTop })); } catch (e) {} }
 $('list').addEventListener('scroll', () => { clearTimeout(keeping); keeping = setTimeout(keep, 150); }, { passive: true });
 document.addEventListener('click', e => { if (e.target.closest('a')) keep(); }, true);
 load().then(d => {
   works = prepare(d); scores = stock(d);
-  if (before) { Object.assign(state, { inst: String(before.inst || ''), level: String(before.level || ''), q: String(before.q || '') }); $('q').value = state.q; }
+  if (before) {
+    for (const k of ['inst', 'players', 'level', 'length']) if (Array.isArray(before[k])) state[k] = before[k].map(String);
+    state.q = String(before.q || ''); if (before.sort in SORTS) state.sort = before.sort; $('q').value = state.q;
+  }
   draw();
   if (before && before.at) { const go = () => $('list').scrollTo({ top: before.at, behavior: 'instant' }); go(); document.fonts.ready.then(go); }
 })
