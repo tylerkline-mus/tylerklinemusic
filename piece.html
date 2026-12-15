@@ -117,6 +117,7 @@ dialog div button{min-width:56px;min-height:48px;font-weight:500}
   .more ul{grid-template-columns:minmax(0,1fr)}
   .gigs li{grid-template-columns:minmax(0,1fr)}
 }
+.top figure{margin:0}.top figcaption{margin-top:8px;font-size:15px;color:var(--soft)}
 </style>
 </head>
 <body>
@@ -352,7 +353,7 @@ function draw() {
     const home = IN_SITE && !/compositions\.html/.test(document.referrer) ? top(SITE + '/compositions') : 'href="compositions.html"';
     $('page').innerHTML = (BELOW ? '' : `
     <a class="back" ${home}>&larr;&nbsp; All compositions</a>
-    <header class="top${w.Photo ? ' pic' : ''}"><div><h1>${esc(w.Work)}</h1><p class="facts">${facts}</p>${w.ShortText ? `<p class="lede">${rich(w.ShortText)}</p>` : ''}</div>${w.Photo ? `<img src="${esc(w.Photo)}" alt="">` : ''}</header>`) + `
+    <header class="top${w.Photo ? ' pic' : ''}"><div><h1>${esc(w.Work)}</h1><p class="facts">${facts}</p>${w.ShortText ? `<p class="lede">${rich(w.ShortText)}</p>` : ''}</div>${w.Photo ? (w.PhotoCredit ? `<figure><img src="${esc(w.Photo)}" alt=""><figcaption>Photo: ${esc(w.PhotoCredit)}</figcaption></figure>` : `<img src="${esc(w.Photo)}" alt="">`) : ''}</header>`) + `
     <div class="cols"><div class="left">
       ${player()}
       ${samples()}
