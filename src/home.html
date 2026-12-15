@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Homepage music, Tyler Kline</title>
+<meta name="claude:search" content="A composer's homepage section. It opens with a large black panel showing the notation of a solo piano piece, which plays a recording with the score. Two more pieces follow with photographs and short first-person texts. Below, visitors choose the instrument they play and see matching pieces to hear, look inside and buy.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jost:ital,wght@0,200;0,300;0,400;0,500;1,300;1,400&display=swap" rel="stylesheet">
+<style>
+/* Tyler Kline: the music section that opens the homepage.
+   Which pieces lead, their texts and pictures come from the "Home" tab of the store sheet; everything else from Works and Sheet1. */
+html{color-scheme:light only;background:#fff!important}
+:root{--ink:#1A1A1A;--body:#2E2E2E;--soft:#4F4F4F;--accent:#4C6C7C;--brand:#6B8A9A;--tint:#F0F5F7;--rule:#DEDEDE}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff!important;color:var(--ink)!important;font:400 17px/1.55 Jost,Futura,'Century Gothic',sans-serif}
+button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;padding:0;text-align:left}
+a{color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+h1,h2,h3,p{margin:0}
+.page{max-width:1040px;margin:0 auto;padding:20px 20px 56px}
+.page>h1{font-weight:300;font-size:clamp(24px,3.4vw,32px);line-height:1.2;margin-bottom:18px}
+
+/* a picture that plays */
+.screen{position:relative;display:block;width:100%;overflow:hidden;border-radius:2px;background:#151515;color:#fff;text-decoration:none}
+.screen iframe,.row iframe{display:block;width:100%;border:0}
+.screen .yt,.row .yt{aspect-ratio:16/9}
+.go{display:inline-flex;align-items:center;gap:12px;min-height:52px;padding:0 24px 0 20px;background:#fff;color:var(--ink);border-radius:3px;font-weight:500}
+.go::before{content:"";border-left:13px solid currentColor;border-block:8px solid transparent}
+.screen:hover .go{background:var(--tint);color:var(--accent)}
+.screen:focus-visible{outline-offset:4px}
+
+.lead .poster{display:flex;flex-direction:column;justify-content:space-between;gap:34px;padding:44px 0 34px}
+.lead .poster img{display:block;width:100%;height:clamp(130px,19vw,200px);object-fit:cover;object-position:left center}
+.lead .cap{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:18px 30px;padding:0 36px}
+.lead .cap b{display:block;font-weight:200;font-size:clamp(46px,9vw,92px);line-height:.95;letter-spacing:.06em}
+.lead .cap span span{display:block;margin-top:14px;font-size:18px}
+.lead .words{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:20px 56px;padding:26px 0 0;align-items:start}
+.words .say{font-size:19px;line-height:1.55;max-width:62ch}
+.say{color:var(--body)}.say p+p{margin-top:.9em}
+.say [hidden]{display:none}
+.more{min-height:44px;font-weight:500;color:var(--accent)}
+.more:hover,.acts a:hover,.acts button:hover,.ends a:hover{text-decoration:underline;text-underline-offset:4px}
+.acts{display:flex;flex-direction:column;align-items:flex-start}
+.acts a,.acts button{display:inline-flex;align-items:center;min-height:44px;font-weight:500;color:var(--accent);text-decoration:none}
+.acts .cart{justify-content:center;width:100%;min-height:50px;margin-bottom:6px;background:var(--ink);color:#fff;border-radius:3px}
+.acts .cart:hover{background:var(--accent);text-decoration:none}
+
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:48px 40px;margin-top:56px}
+.pair .poster img{display:block;width:100%;aspect-ratio:900/482;object-fit:cover}
+.pair .poster .go{position:absolute;left:16px;bottom:16px;min-height:46px;padding:0 20px 0 16px}
+.pair h2{margin-top:18px;font-style:italic;font-weight:400;font-size:28px;line-height:1.2}
+.facts{margin-top:4px;color:var(--soft)}
+.pair .say{margin-top:12px}
+.pair .acts{flex-direction:row;flex-wrap:wrap;gap:0 24px}
+.pair .acts .cart{width:auto;min-height:44px;margin:0;background:none;color:var(--accent)}
+.pair .acts .cart:hover{background:none;text-decoration:underline}
+
+.find{margin-top:64px;border-top:1px solid var(--ink);padding-top:30px}
+.find h2{font-weight:200;font-size:clamp(32px,5.4vw,48px);line-height:1.1}
+.pick{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 12px}
+.pick button{min-height:44px;padding:0 16px;border:1px solid #8A8A8A;border-radius:3px}
+.pick button:hover{border-color:var(--accent);color:var(--accent)}
+.pick button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 28px;align-items:center;padding:14px 0;border-bottom:1px solid var(--rule)}
+.row h3{font-style:italic;font-weight:400;font-size:22px;line-height:1.25}
+.row h3 a{color:inherit;text-decoration:none}
+.row h3 a:hover{color:var(--accent);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
+.row .facts{margin-top:2px}
+.row .acts{flex-direction:row;flex-wrap:wrap;gap:0 22px}
+.row .acts .cart{width:auto;min-height:44px;margin:0;background:none;color:var(--accent)}
+.row .acts .cart:hover{background:none}
+.play{gap:8px}.play::before{content:"";border-left:10px solid currentColor;border-block:6px solid transparent}
+.play.on::before{border:0;width:10px;height:10px;background:currentColor}
+.row iframe{grid-column:1/-1;margin-top:10px}
+.ends{display:flex;flex-wrap:wrap;gap:4px 30px;margin-top:20px}
+.ends a,.ends button{display:inline-flex;align-items:center;min-height:44px;font-weight:500;color:var(--accent);text-decoration:none}
+
+/*SHARED*/
+@media(max-width:760px){
+  .page{padding:16px 16px 44px}
+  .lead .poster{padding:28px 0 22px;gap:22px}
+  .lead .poster img{height:118px}
+  .lead .cap{padding:0 18px}
+  .lead .words{grid-template-columns:minmax(0,1fr);padding-top:20px}.words .say{font-size:18px}
+  .pair{grid-template-columns:minmax(0,1fr);margin-top:44px}
+  .find{margin-top:48px}
+  .row{grid-template-columns:minmax(0,1fr)}
+}
+</style>
+</head>
+<body>
+<main class="page" id="page"><p>Loading…</p></main>
+<dialog id="box" aria-label="Score preview"><div><button data-step="-1">Previous</button><span id="num"></span><button data-step="1">Next</button><button data-close>Close</button></div><img id="big" alt="Score page"></dialog>
+<script>
+{
+/*CORE*/
+const ORDER = ['piano','clarinet','flute','oboe','bassoon','saxophone','trombone','euphonium','tuba','French horn','violin','viola','cello','double bass','harp','percussion'];
+const FEW = 6;
+let home = [], inst = 'piano', every = false, playing = '';
+
+const about = s => String(s).replace('~', 'about ');
+const facts = (w, plus) => [w.Instrumentation, about(w.Duration), plus].filter(Boolean).map(esc).join(' &nbsp;·&nbsp; ');
+const first = w => recordings(w)[0];
+const label = r => r.score ? 'Listen with the score' : 'Listen';
+const sales = w => versions(w).filter(v => v.item && v.note !== 'in progress');
+
+function screen(h) {
+  const r = first(h.w), tag = r && !CAN_EMBED ? `a href="${url(r.u)}" target="_blank" rel="noopener"` : `button data-screen="${h.w.slug}"`;
+  const big = h === home[0], pict = h.Image ? `<img src="${esc(h.Image)}" alt="">` : '';
+  const name = `aria-label="${esc((r ? label(r) + ': ' : '') + h.w.Work)}"`;
+  return `<${tag} class="screen poster" ${name}>${pict}${big
+    ? `<span class="cap"><span><b>${esc(h.w.Work)}</b><span>${facts(h.w, h.w.Year)}</span></span>${r ? `<span class="go">${label(r)}</span>` : ''}</span>`
+    : r ? `<span class="go">${label(r)}</span>` : ''}</${tag.split(' ')[0]}>`;
+}
+// The first paragraph shows; the rest opens in place.
+function say(h) {
+  const p = split(h.Text || h.w.ShortText, /\n\s*\n/).map(rich);
+  return `<div class="say"><p>${p[0] || ''}</p>${p.length > 1 ? `<div class="rest" hidden>${p.slice(1).map(x => `<p>${x}</p>`).join('')}</div><button class="more" aria-expanded="false">Keep reading</button>` : ''}</div>`;
+}
+function acts(w, cls) {
+  const s = sales(w), out = [];
+  if (s.length === 1) out.push(cartButton(s[0].item, 'cart', `Add to cart, ${money(s[0].item.Price)}`));
+  if (s.length > 1) out.push(`<a ${top(pageOf(w))}>Choose from ${s.length} editions</a>`);
+  if (pagesOf(w.scores).length) out.push(`<button data-look="${w.slug}">Sample pages</button>`);
+  if (cls) out.push(`<a ${top(pageOf(w))}>More about this piece</a>`);
+  return `<div class="acts">${out.join('')}</div>`;
+}
+function row(w) {
+  const r = first(w), s = sales(w), out = [], alt = !plain(w.Instrumentation).includes(plain(inst)) && w.also.find(v => plain(v.name).includes(plain(inst)));
+  if (r) out.push(CAN_EMBED ? `<button class="play${playing === w.slug ? ' on' : ''}" data-play="${w.slug}">${playing === w.slug ? 'Stop' : 'Listen'}</button>` : `<a class="play" href="${url(r.u)}" target="_blank" rel="noopener">Listen</a>`);
+  if (pagesOf(w.scores).length) out.push(`<button data-look="${w.slug}">Sample pages</button>`);
+  if (s.length === 1) out.push(cartButton(s[0].item, 'cart', `Add to cart, ${money(s[0].item.Price)}`));
+  if (s.length > 1) out.push(`<a ${top(pageOf(w))}>${s.length} editions</a>`);
+  return `<article class="row"><div><h3><a ${top(pageOf(w))}>${esc(w.Work)}</a></h3><p class="facts">${facts(w, alt && `also for ${alt.name}`)}</p></div><div class="acts">${out.join('')}</div>${playing === w.slug && r ? embed(r.u) : ''}</article>`;
+}
+function rowsFor() {
+  const ready = w => (sales(w).length ? 2 : 0) + (first(w) ? 1 : 0);   // pieces people can buy and hear come first, newest first within that
+  const hits = works.filter(w => w.inst.includes(inst)).sort((a, b) => ready(b) - ready(a));
+  const shown = every ? hits : hits.slice(0, FEW);
+  $('rows').innerHTML = shown.map(row).join('');
+  $('ends').innerHTML = `${hits.length > shown.length ? `<button data-every>Show all ${hits.length} for ${esc(inst)}</button>` : ''}<a ${place('compositions', 'compositions.html')}>Browse all ${works.length} pieces</a><a ${place('sheet-music-store', SITE + '/sheet-music-store')}>Sheet music store</a>`;
+  document.querySelectorAll('.pick button').forEach(b => b.setAttribute('aria-pressed', b.dataset.inst === inst));
+  size();
+}
+const place = (path, out) => IN_SITE ? `href="${SITE}/${path}" target="_top"` : `href="${out}"${/^http/.test(out) ? ' target="_blank" rel="noopener"' : ''}`;
+
+function draw() {
+  const [lead, ...rest] = home;
+  const has = ORDER.filter(i => works.some(w => w.inst.includes(i)));
+  $('page').innerHTML = `<h1>A few pieces you should know about</h1>
+    <section class="lead">${screen(lead)}<div class="words">${say(lead)}${acts(lead.w, 1)}</div></section>
+    ${rest.length ? `<section class="pair">${rest.map(h => `<article>${screen(h)}<h2>${esc(h.w.Work)}</h2><p class="facts">${facts(h.w, h.w.Year)}</p>${say(h)}${acts(h.w, 1)}</article>`).join('')}</section>` : ''}
+    <section class="find"><h2 id="ask">What do you play?</h2>
+      <div class="pick" role="group" aria-labelledby="ask">${has.map(i => `<button data-inst="${i}">${esc(cap(i))}</button>`).join('')}</div>
+      <div id="rows" aria-live="polite"></div><div class="ends" id="ends"></div></section>`;
+  rowsFor();
+}
+const size = () => { if (window.parent !== window) window.parent.postMessage({ type: 'resize', height: document.documentElement.scrollHeight }, '*'); };
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('#page button'); if (!b) return;
+  const d = b.dataset, w = works.find(x => x.slug === (d.screen || d.look || d.play));
+  if (d.screen) {
+    const r = first(w); if (!r) return;
+    playing = ''; rowsFor();
+    document.querySelectorAll('div.screen').forEach(x => x.replaceWith(Object.assign(document.createElement('template'), { innerHTML: screen(home.find(h => h.w.slug === x.dataset.on)) }).content));
+    b.outerHTML = `<div class="screen" data-on="${w.slug}">${embed(r.u)}</div>`; size();
+  } else if (b.classList.contains('more')) {
+    const open = b.getAttribute('aria-expanded') === 'true', rest = b.previousElementSibling;
+    rest.hidden = open; b.setAttribute('aria-expanded', !open); b.textContent = open ? 'Keep reading' : 'Show less'; size();
+  } else if (d.look) { shots = pagesOf(w.scores); show(0); }
+  else if (d.play) { playing = playing === d.play ? '' : d.play; rowsFor(); }
+  else if (d.inst) { inst = d.inst; every = false; playing = ''; rowsFor(); }
+  else if ('every' in d) { every = true; rowsFor(); }
+  else if (d.slug) addToCart(b);
+});
+addEventListener('resize', size);
+
+load().then(async d => {
+  works = prepare(d);
+  let picks = d.home;
+  if (!picks) {
+    try { picks = await sheet(STORE_SHEET, 'Home'); } catch (err) { picks = []; }
+    if (!picks.length || !('Text' in picks[0])) picks = (await (await fetch('catalog-snapshot.json')).json()).home;
+  }
+  home = picks.filter(h => h.Show !== 'FALSE').map(h => ({ ...h, w: works.find(w => w.Work === h.Work) })).filter(h => h.w).sort((a, b) => a.Order - b.Order);
+  draw();
+}).catch(() => { $('page').innerHTML = `<p>The music couldn’t load. <a href="${SITE}/compositions" target="_top">See all compositions</a></p>`; });
+}
+</script>
+</body>
+</html>
