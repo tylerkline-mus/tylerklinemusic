@@ -78,7 +78,7 @@ const EMAIL = ['tylerklinemusic', 'gmail.com'].join('@');
 const params = new URLSearchParams(location.search), BELOW = params.get('parts') === 'below';
 let works = [], shots = [], at = 0;
 const md = s => esc(String(s || '').replace(/​/g, ''))
-  .replace(/\*\*\*(.+?)\*\*\*/gs, '<strong><em>$1</em></strong>').replace(/\*(.+?)\*/gs, '<em>$1</em>').replace(/__(.+?)__/gs, '$1')
+  .replace(/\*\*\*(.+?)\*\*\*/gs, '<strong><em>$1</em></strong>').replace(/\*\*(.+?)\*\*/gs, '<strong>$1</strong>').replace(/\*(.+?)\*/gs, '<em>$1</em>').replace(/__(.+?)__/gs, '$1')
   .split(/\n\s*\n/).map(p => p.trim()).filter(Boolean).map(p => `<p>${p.replace(/\n/g, '<br>')}</p>`).join('');
 // Score images have small web copies; the full PNG is the fallback.
 const web = u => { const m = u.match(/assets\/(covers|previews)\/(.+?)\.png/); return m ? `assets/web/${m[1]}/${m[2]}.webp` : u.replace(/^https:\/\/tylerkline-mus\.github\.io\/tylerklinemusic\//, ''); };
