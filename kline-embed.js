@@ -6,6 +6,7 @@
   const pick = path => {
     const [, a = '', b = ''] = decodeURIComponent(path).replace(/\/+$/, '').split('/');
     if (a === 'works' && b) return 'piece.html?site=1&parts=below&work=' + encodeURIComponent(b);
+    if (a === 'product-page' && b) return 'piece.html?site=1&score=' + encodeURIComponent(b);
     if (a === 'compositions') return 'compositions.html?site=1';
     if (a === '' || a === 'home') return 'home.html?site=1';
     return '';
@@ -75,7 +76,9 @@
       if (!live) return;
       this.frame = live;
       const d = e.data;
-      if (d.type === 'resize' && !this.list && d.height > 0) { this.frame.style.height = Math.ceil(d.height) + 'px'; this.view(); }
+      if (d.type === 'resize' && !this.list && !this.empty && d.height > 0) { this.frame.style.height = Math.ceil(d.height) + 'px'; this.view(); }
+      if (d.type === 'noScore') { this.empty = true; this.frame.style.height = '0'; }       // not in the sheet: Wix's own product details stay
+      if (d.type === 'scoreShown') { this.shown = true; this.announce(); }
       if (d.type === 'notes') {                                                // "Program notes" link: go to that heading in the Wix text below
         const h = [...document.querySelectorAll('h1,h2,h3,h4,h5,h6')].find(x => /^program notes$/i.test(x.textContent.trim()) && x.offsetParent);
         if (h) scrollTo({ top: h.getBoundingClientRect().top + scrollY - 32, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
@@ -85,7 +88,9 @@
         this.dispatchEvent(new CustomEvent('add-to-cart', { detail: { productId: d.productId, slug: d.slug } }));
       }
     }
+    announce() { if (this.shown && this.getAttribute('cart')) { this.shown = false; this.dispatchEvent(new CustomEvent('score-shown')); } }   // the page code then removes Wix's own product details
     attributeChangedCallback(name, was, now) {                                  // the page code sets cart to "ready", then "added ..." or "failed ..."
+      this.announce();
       if (/^added/.test(now)) this.tell({ type: 'cartReceived' });
       if (/^failed/.test(now)) this.tell({ type: 'cartFailed' });
     }

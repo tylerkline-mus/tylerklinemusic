@@ -449,7 +449,23 @@ function play(w) {
 }
 function lit() { document.querySelectorAll('[data-play]').forEach(x => { const on = x.dataset.play === playing; x.classList.toggle('on', on); x.textContent = on ? 'Stop' : x.dataset.label; }); }
 $('dock').onclick = e => { if (e.target.closest('[data-stop]')) play(null); };
-load().then(d => { works = prepare(d); draw(); window.WORKS = works; })
+// Coming back from a piece, the list opens where the visitor left it: same view, search and place.
+let before = null;
+try { if (sessionStorage.getItem('tk-last') === 'piece') before = JSON.parse(sessionStorage.getItem('tk-list')); sessionStorage.setItem('tk-last', 'list'); } catch (e) {}
+let keeping = 0;
+function keep() { try { sessionStorage.setItem('tk-list', JSON.stringify({ ...state, at: $('list').scrollTop })); } catch (e) {} }
+$('list').addEventListener('scroll', () => { clearTimeout(keeping); keeping = setTimeout(keep, 150); }, { passive: true });
+document.addEventListener('click', e => { if (e.target.closest('a')) keep(); }, true);
+function reopen() {
+  if (!before) return;
+  const L = $('list'), go = () => { L.scrollTo({ top: before.at || 0, behavior: 'instant' }); };
+  go(); document.fonts.ready.then(() => { if (L.scrollTop < 5 || Math.abs(L.scrollTop - before.at) < 400) go(); });
+}
+load().then(d => {
+  works = prepare(d);
+  if (before) { Object.assign(state, { mode: before.mode === 'inst' ? 'inst' : 'year', inst: String(before.inst || ''), q: String(before.q || '') }); $('q').value = state.q; }
+  draw(); reopen(); window.WORKS = works;
+})
   .catch(() => { $('list').innerHTML = '<p class="none">The catalog couldn’t load. Please refresh the page.</p>'; });
 }
 </script>

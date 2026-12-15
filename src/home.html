@@ -100,6 +100,7 @@ h1,h2,h3,p{margin:0}
 <script>
 {
 /*CORE*/
+try { sessionStorage.setItem('tk-last', 'home'); } catch (e) {}
 const ORDER = ['piano','clarinet','flute','oboe','bassoon','saxophone','trombone','euphonium','tuba','French horn','violin','viola','cello','double bass','harp','percussion'];
 const FEW = 6;
 let home = [], shows = [], inst = 'piano', every = false, playing = '';
