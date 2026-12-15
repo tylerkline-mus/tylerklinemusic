@@ -52,8 +52,13 @@
     lock(on) {
       if (on === !!this.locked) return;
       this.locked = on;
-      const s = document.documentElement.style;
-      if (on) { scrollTo(0, 0); this.was = s.overflow; s.overflow = 'hidden'; } else s.overflow = this.was || '';
+      // Wix sets its own scrolling on the page, so this has to outrank it. Removing the style puts everything back.
+      if (on) {
+        scrollTo(0, 0);
+        this.still = document.createElement('style');
+        this.still.textContent = 'html,body{overflow:hidden!important}';
+        document.head.append(this.still);
+      } else if (this.still) { this.still.remove(); this.still = null; }
     }
     wheel(e) {                                                                 // scrolling with the pointer over the menu still moves the list
       if (this.locked && !e.ctrlKey && !e.target.closest('dialog,[role=dialog]')) this.tell({ type: 'wheel', by: e.deltaY * (e.deltaMode === 1 ? 18 : 1) });
