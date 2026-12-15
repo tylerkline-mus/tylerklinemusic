@@ -1,11 +1,19 @@
 <link rel="preconnect" href="https://tylerkline-mus.github.io">
 <script>
-/* Score pages: keeps Wix's own product details out of sight while the new design loads.
-   If the new design hasn't loaded after 10 seconds, Wix's version appears instead. */
 (function () {
+  var path = location.pathname.toLowerCase();
+
+  /* Old store pages: send everyone to the new store before anything is drawn. */
+  if (/^\/(old-store|purchase-sheet-music|sheet-music-catalog)(\/|$)/.test(path)) {
+    location.replace('/sheet-music-store');
+    return;
+  }
+
+  /* Score pages: keep Wix's own product details out of sight while the new design loads.
+     If the new design hasn't loaded after 10 seconds, Wix's version appears instead. */
   var old = document.getElementById('kline-hold');
   if (old) old.remove();
-  if (location.pathname.indexOf('/product-page/') !== 0) return;
+  if (path.indexOf('/product-page/') !== 0) return;
   var hold = document.createElement('style');
   hold.id = 'kline-hold';
   hold.textContent = '@keyframes kline-back{to{opacity:1;visibility:visible}}' +
