@@ -92,6 +92,9 @@ dl{margin:0}dt{font-weight:500}dd{margin:2px 0 16px;color:var(--body)}
 .more a:hover{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
 .more span{display:block;font-size:16px;color:var(--soft)}
 
+html.fills{scrollbar-width:thin;scrollbar-color:#B9C4CA transparent}
+.fills .score .buy{position:sticky;top:var(--hold,12px)}
+.fills .leaf img{height:max(300px,min(calc(100vh - 130px),680px))}
 .ver{padding:16px 0 18px;border-bottom:1px solid var(--rule)}
 .ver:last-child{border-bottom:0}
 .ver h3{font-weight:500;font-size:18px;line-height:1.35}
@@ -316,9 +319,27 @@ const size = () => { if (window.parent !== window) window.parent.postMessage({ t
 new ResizeObserver(size).observe(document.body);
 // If the frame still isn't the height of its content a moment later, ask again. (The works list scrolls inside its own box, so it is left out.)
 if (window.parent !== window && !document.querySelector('.app')) {
-  setInterval(() => { if (Math.abs(innerHeight - document.body.getBoundingClientRect().height) > 1) size(); }, 700);
-  // Once the Wix element is answering, the frame never needs a scroll bar of its own.
-  addEventListener('message', e => { if (e.source === window.parent && e.data && e.data.type === 'view') document.documentElement.style.overflow = 'hidden'; });
+  let fills = false;
+  setInterval(() => { if (!fills && Math.abs(innerHeight - document.body.getBoundingClientRect().height) > 1) size(); }, 700);
+  // Once the Wix element is answering, the frame never needs a scroll bar of its own, except on a score page that fills the window.
+  addEventListener('message', e => {
+    if (e.source !== window.parent || !e.data) return;
+    if (e.data.type === 'view') {
+      fills = !!e.data.fills;
+      document.documentElement.style.overflow = fills ? 'auto' : 'hidden';
+      document.documentElement.classList.toggle('fills', fills);
+      hold();
+    } else if (e.data.type === 'wheel' && fills && !$('box').open) scrollBy(0, +e.data.by || 0);   // the pointer is over the site's menu
+  });
+  // On a score page, the price and cart button stay put while the notes scroll. If that column is taller than the window,
+  // it slides up just enough to show its end, but never so far that the cart button leaves.
+  const hold = () => {
+    const side = document.querySelector('.score .buy'), cart = side && side.querySelector('.cart');
+    if (!side) return;
+    const least = cart ? 12 - (cart.getBoundingClientRect().top - side.getBoundingClientRect().top) : 12;
+    side.style.setProperty('--hold', Math.round(Math.min(12, Math.max(least, innerHeight - side.offsetHeight - 16))) + 'px');
+  };
+  new ResizeObserver(hold).observe(document.body);
 }
 
 function gig(p) {
@@ -382,9 +403,9 @@ function draw() {
         <ul class="get">${split(item.FileDescription, '·').map(x => `<li>${esc(x)}</li>`).join('')}</ul>
         ${leaf && !film ? player() : ''}
         ${page ? `<a class="line" ${top(page)}>About this piece</a>` : ''}${ON_SITE ? `<a class="line" ${top(SITE + '/sheet-music-store')}>&larr;&nbsp; All scores</a>` : ''}${ask(w)}</aside>
-      <div class="left">${leaf || player() || cover}${tabBox(tabs)}</div></div>
+      <div class="left">${leaf || player() || cover}${tabBox(tabs)}
       ${others.length ? `<section class="more"><h2>Other versions</h2><div class="others">${others.map(v => buy(v, w)).join('')}</div></section>` : ''}
-      ${ON_SITE ? `<nav class="trail end" aria-label="Keep browsing"><a ${top(SITE + '/sheet-music-store')}>&larr;&nbsp; Back to all scores</a><a ${top(SITE + '/compositions')}>All ${works.length} compositions</a></nav>` : ''}`;
+      ${ON_SITE ? `<nav class="trail end" aria-label="Keep browsing"><a ${top(SITE + '/sheet-music-store')}>&larr;&nbsp; Back to all scores</a><a ${top(SITE + '/compositions')}>All ${works.length} compositions</a></nav>` : ''}</div></div>`;
   } else {
     const facts = dot([w.Instrumentation, long, w.Year + (w.first ? `, first written in ${w.first}` : '')]);
     const home = IN_SITE && !/compositions\.html/.test(document.referrer) ? top(SITE + '/compositions') : 'href="compositions.html"';

@@ -6,7 +6,7 @@
   const pick = path => {
     const [, a = '', b = ''] = decodeURIComponent(path).replace(/\/+$/, '').split('/');
     if (a === 'works' && b) return 'piece.html?site=1&parts=below&work=' + encodeURIComponent(b);
-    if (a === 'product-page' && b) return 'piece.html?site=1&score=' + encodeURIComponent(b);
+    if (a === 'product-page' && b) return 'piece.html?site=1&v=2&score=' + encodeURIComponent(b);
     if (a === 'compositions') return 'compositions.html?site=1';
     if (a === '' || a === 'home') return 'home.html?site=1';
     return '';
@@ -21,8 +21,8 @@
         this.innerHTML = '<p style="margin:0;padding:24px;background:#F0F5F7;color:#1A1A1A;font:16px/1.5 sans-serif">This space fills in on the published page.</p>';
         return;
       }
-      this.list = page.startsWith('compositions');
-      if (/[?&]score=/.test(page)) { this.hideWix(true); this.late = setTimeout(() => this.hideWix(false), 10000); }   // if the new page never loads, Wix's comes back
+      this.list = page.startsWith('compositions'); this.score = /[?&]score=/.test(page);
+      if (this.score) { this.hideWix(true); this.late = setTimeout(() => this.hideWix(false), 10000); }   // if the new page never loads, Wix's comes back
       const f = this.frame = document.createElement('iframe');
       f.src = BASE + page; f.title = this.list ? 'Compositions' : 'Music and scores'; f.allow = 'autoplay; encrypted-media; fullscreen'; f.allowFullscreen = true;
       f.style.cssText = 'display:block;width:100%;border:0;background:#fff;height:' + (this.list ? this.tall() : 900) + 'px';
@@ -30,7 +30,7 @@
       this.onmsg = e => this.hear(e); this.onview = () => this.view();
       addEventListener('message', this.onmsg); addEventListener('scroll', this.onview, { passive: true }); addEventListener('resize', this.onview);
       f.addEventListener('load', this.onview);
-      if (this.list) {
+      if (this.list || this.score) {
         this.onfit = () => this.fit(); this.onwheel = e => this.wheel(e);
         addEventListener('resize', this.onfit); addEventListener('wheel', this.onwheel, { passive: true });
         this.watch = new ResizeObserver(this.onfit); this.watch.observe(document.body); this.fit();
@@ -44,13 +44,14 @@
       this.frame = null;
     }
     tall() { return Math.max(560, Math.min(940, innerHeight - 40)); }          // the works list scrolls inside its own box
-    // On a computer, the works list fills the space under the menu exactly and only the list scrolls.
+    // On a computer, the works list and the score pages fill the space under the menu exactly and scroll inside it.
+    // That's what lets the price and cart button stay put on a score page while the notes scroll.
     // On phones and very short windows there isn't room for that, so the page scrolls as usual.
     fit() {
-      if (!this.frame) return;
+      if (!this.frame || this.empty || (this.score && !this.ready)) return;
       const room = Math.floor(innerHeight - (this.frame.getBoundingClientRect().top + scrollY)), fits = innerWidth > 700 && room >= 420;
-      this.frame.style.height = (fits ? room : this.tall()) + 'px';
-      this.lock(fits);
+      if (fits || this.list) this.frame.style.height = (fits ? room : this.tall()) + 'px';
+      this.lock(fits); this.view();
     }
     lock(on) {
       if (on === !!this.locked) return;
@@ -70,7 +71,7 @@
     view() {                                                                   // lets an enlarged score page open where the visitor is looking
       if (!this.frame) return;
       const r = this.frame.getBoundingClientRect(), top = Math.max(0, -r.top);
-      this.tell({ type: 'view', top, height: Math.max(240, Math.min(innerHeight, r.bottom) - Math.max(0, r.top)) });
+      this.tell({ type: 'view', fills: !!this.locked, top, height: Math.max(240, Math.min(innerHeight, r.bottom) - Math.max(0, r.top)) });
     }
     hear(e) {
       if (e.origin !== FROM || !e.data) return;
@@ -78,9 +79,9 @@
       if (!live) return;
       this.frame = live;
       const d = e.data;
-      if (d.type === 'resize' && !this.list && !this.empty && d.height > 0) { this.frame.style.height = Math.ceil(d.height) + 'px'; this.view(); }
+      if (d.type === 'resize' && !this.list && !this.locked && !this.empty && d.height > 0) { this.frame.style.height = Math.ceil(d.height) + 'px'; this.view(); }
       if (d.type === 'noScore') { this.empty = true; this.frame.style.height = '0'; clearTimeout(this.late); this.hideWix(false); }   // not in the sheet: Wix's own product details stay
-      if (d.type === 'scoreShown') { clearTimeout(this.late); this.hideWix(true); }
+      if (d.type === 'scoreShown') { clearTimeout(this.late); this.hideWix(true); this.ready = true; this.fit(); }
       if (d.type === 'notes') {                                                // "Program notes" link: go to that heading in the Wix text below
         const h = [...document.querySelectorAll('h1,h2,h3,h4,h5,h6')].find(x => /^program notes$/i.test(x.textContent.trim()) && x.offsetParent);
         if (h) scrollTo({ top: h.getBoundingClientRect().top + scrollY - 32, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
