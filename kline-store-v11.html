@@ -397,6 +397,7 @@
   }
 
   .card-cover img { width: 100%; display: block; }
+  .card-cover img.from-score { aspect-ratio: 8.5 / 11; object-fit: cover; object-position: top; background: #fff; }
 
   .card-cover-placeholder {
     width: 100%;
@@ -877,6 +878,8 @@
   }
 
   .btn-purchase:hover { background: #6B8A9A; }
+
+  .btn-purchase.buy-link { display: block; text-align: center; text-decoration: none; box-sizing: border-box; }
 
   .btn-purchase.request-score {
     background: #fff;
@@ -1495,9 +1498,25 @@ function previewClass(format) {
 
 // ── CARD BUILDER ─────────────────────────────
 
+// Cover image, or the first sample page, or the title on a plain card
+function cardCover(score) {
+  const firstPage = (score.PreviewImages || '').split(',')[0].trim();
+  if (score.CoverImage) return `<img src="${score.CoverImage}" alt="${score.Title} cover" loading="lazy">`;
+  if (firstPage) return `<img class="from-score" src="${firstPage}" alt="${score.Title}, page from the score" loading="lazy">`;
+  return `<div class="card-cover-placeholder">
+      <div class="placeholder-title">${score.Title}</div>
+      ${score.Subtitle ? `<div class="placeholder-subtitle">${score.Subtitle}</div>` : ''}
+    </div>`;
+}
+
+// A score can be bought with a Wix product ID (adds to the cart here)
+// or with only a WixSlug (opens its Wix product page)
+function hasCartId(score) { return (score.WixProductID || '').length > 5; }
+function canBuy(score) { return hasCartId(score) || !!(score.WixSlug || '').trim(); }
+
 function buildCard(score, onclick) {
   const price = parsePrice(score.Price);
-  const hasProduct = score.WixProductID && score.WixProductID.length > 5;
+  const hasProduct = canBuy(score);
   const isFeatured = score.Featured === 'TRUE';
   const isComingSoon = !hasProduct;
 
@@ -1507,12 +1526,7 @@ function buildCard(score, onclick) {
   card.dataset.instruments = (score.Instruments || '').toLowerCase();
   card.onclick = onclick;
 
-  const coverHTML = score.CoverImage
-    ? `<img src="${score.CoverImage}" alt="${score.Title} cover" loading="lazy">`
-    : `<div class="card-cover-placeholder">
-        <div class="placeholder-title">${score.Title}</div>
-        ${score.Subtitle ? `<div class="placeholder-subtitle">${score.Subtitle}</div>` : ''}
-      </div>`;
+  const coverHTML = cardCover(score);
 
   card.innerHTML = `
     <div class="card-cover">
@@ -1954,7 +1968,7 @@ function renderDetail(score) {
   const primaryMediaURL = (score.PrimaryMedia || '').trim();
   const fileItems = score.FileDescription
     ? score.FileDescription.split('·').map(s => s.trim()).filter(Boolean) : [];
-  const hasProduct = score.WixProductID && score.WixProductID.length > 5;
+  const hasProduct = hasCartId(score);
   const hasProgramNotes = cleanText(score.ProgramNotes).length > 0;
   const format = (score.ScoreFormat || '').trim();
 
@@ -2031,6 +2045,8 @@ function renderDetail(score) {
   }
   if (hasProduct) {
     html += `<button class="btn-purchase" onclick="handlePurchase('${score.WixProductID}')">Add to Cart</button>`;
+  } else if (canBuy(score)) {
+    html += `<a class="btn-purchase buy-link" target="_top" href="https://www.tylerklinemusic.com/product-page/${encodeURIComponent(score.WixSlug.trim())}">Buy This Score</a>`;
   } else {
     const requestSubject = encodeURIComponent(`Score Request — ${score.Title}`);
     const requestBody = encodeURIComponent(`Hi Tyler,\n\nI'd like to be notified when the score for ${score.Title}${score.Subtitle ? ' (' + score.Subtitle + ')' : ''} becomes available for purchase.\n\nThank you!`);
@@ -2101,13 +2117,8 @@ function renderDetail(score) {
       <div class="scores-grid">`;
     related.forEach(r => {
       const rPrice = parsePrice(r.Price);
-      const rHasProduct = r.WixProductID && r.WixProductID.length > 5;
-      const rCover = r.CoverImage
-        ? `<img src="${r.CoverImage}" alt="${r.Title} cover" loading="lazy">`
-        : `<div class="card-cover-placeholder">
-            <div class="placeholder-title">${r.Title}</div>
-            ${r.Subtitle ? `<div class="placeholder-subtitle">${r.Subtitle}</div>` : ''}
-          </div>`;
+      const rHasProduct = canBuy(r);
+      const rCover = cardCover(r);
       html += `<div class="score-card" onclick="showDetail('${r.Title.replace(/'/g, "\\'")}', 'detail')">
         <div class="card-cover">
           ${rCover}
