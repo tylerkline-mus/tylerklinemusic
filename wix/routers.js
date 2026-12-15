@@ -79,7 +79,7 @@ function makePieces(works, editions) {
       facts,
       text: (w.ShortText || '').replace(/\*/g, ''),
       notes: noted ? '<h2 class="font_2">Program notes</h2>' + toHtml(noted.ProgramNotes) : '',
-      image: w.Photo || '',
+      image: /^https:/.test(w.Photo) ? w.Photo : '',
       description: `${w.Work}${w.Instrumentation ? ' for ' + w.Instrumentation : ''} by composer Tyler Kline${w.Year ? ` (${w.Year})` : ''}. `
         + (forSale ? 'Listen, look inside the score, and buy the sheet music.' : 'Recordings, program notes, and performances.')
     };
