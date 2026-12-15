@@ -180,7 +180,6 @@ function stage() {
   return next.length + past.length ? `<section class="find">${block('Upcoming performances', next)}${next.length && past.length ? '<br>' : ''}${block('Recent performances', past)}
     <div class="ends"><a ${place('performances', SITE + '/performances')}>See all performances</a></div></section>` : '';
 }
-const size = () => { if (window.parent !== window) window.parent.postMessage({ type: 'resize', height: document.documentElement.scrollHeight }, '*'); };
 
 document.addEventListener('click', e => {
   const b = e.target.closest('#page button'); if (!b) return;

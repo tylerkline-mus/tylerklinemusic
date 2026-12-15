@@ -103,6 +103,7 @@ dl{margin:0}dt{font-weight:500}dd{margin:2px 0 16px;color:var(--body)}
   .gigs li{grid-template-columns:minmax(0,1fr)}
 }
 .top figure{margin:0}.top figcaption{margin-top:8px;font-size:15px;color:var(--soft)}
+.shot{margin:28px 0 0}.shot img{display:block;width:100%;border-radius:2px}.shot figcaption{margin-top:8px;font-size:15px;color:var(--soft)}
 </style>
 </head>
 <body>
@@ -159,7 +160,7 @@ function draw() {
   if (item) {
     // Score-first: the pages and the price lead, with the music right beside them.
     const others = vs.filter(v => v.item !== item && v.note !== 'in progress' && (v.item || v.outside));
-    const page = IN_SITE ? url(w.PageURL) : 'piece.html?work=' + w.slug;
+    const page = ON_SITE ? pageOf(w) : IN_SITE ? url(w.PageURL) : 'piece.html?work=' + w.slug;
     const film = !!recs.length && recs[0].score;   // a score-follower video takes the lead, with the sample pages under it
     const leaf = film ? player() + samples() : shots.length ? `<div class="viewer"><button class="leaf" data-shot="0" aria-label="Enlarge this page"><img src="${esc(pic(shots[0]))}" data-full="${esc(shots[0])}" alt="Score page"></button>
       ${shots.length > 1 ? `<div class="turn"><button data-turn="-1">Previous</button><span>Page 1 of ${shots.length} in this preview</span><button data-turn="1">Next</button></div>` : ''}</div>` : '';
@@ -181,6 +182,7 @@ function draw() {
     <div class="cols"><div class="left">
       ${player()}
       ${samples()}
+      ${BELOW && w.Photo ? `<figure class="shot"><img src="${esc(w.Photo)}" alt="">${w.PhotoCredit ? `<figcaption>Photo: ${esc(w.PhotoCredit)}</figcaption>` : ''}</figure>` : ''}
       ${tabBox(tabs)}
     </div>
     <aside class="buy"><h2>${vs.length > 1 ? 'Versions and scores' : 'Score'}</h2>${vs.map(v => buy(v, w)).join('')}${ask(w)}</aside></div>
@@ -190,7 +192,6 @@ function draw() {
   if (all) all.onclick = () => { document.querySelector('.gigs').innerHTML = gigs.map(gig).join(''); all.remove(); size(); };
   scrollTo(0, 0); size();
 }
-const size = () => { if (window.parent !== window) window.parent.postMessage({ type: 'resize', height: document.documentElement.scrollHeight }, '*'); };
 document.addEventListener('click', e => {
   const b = e.target.closest('#page button'); if (!b) return;
   if (b.getAttribute('role') === 'tab') {

@@ -5,6 +5,8 @@ const SITE = 'https://www.tylerklinemusic.com';
 const CAN_EMBED = /github\.io$|tylerklinemusic\.com$|^localhost$|^127\./.test(location.hostname);
 // Inside the Wix site, titles open each piece's Wix page; outside it, they open the piece preview.
 const IN_SITE = window.parent !== window && /github\.io$/.test(location.hostname);
+// Inside the site's own Wix element (kline-embed.js), every piece links to its page under /works.
+const ON_SITE = IN_SITE && new URLSearchParams(location.search).has('site');
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const rich = s => esc(s).replace(/\*(.+?)\*/g, '<em>$1</em>');
@@ -84,7 +86,7 @@ const md = s => esc(String(s || '').replace(/​/g, ''))
 // Score images have small web copies; the full PNG is the fallback.
 const web = u => { const m = u.match(/assets\/(covers|previews)\/(.+?)\.png/); return m ? `assets/web/${m[1]}/${m[2]}.webp` : u.replace(/^https:\/\/tylerkline-mus\.github\.io\/tylerklinemusic\//, ''); };
 const top = h => `href="${h}"${IN_SITE && /^http/.test(h) ? ' target="_top"' : ''}`;
-const pageOf = w => IN_SITE && url(w.PageURL) || 'piece.html#' + w.slug;
+const pageOf = w => ON_SITE ? `${SITE}/works/${w.slug}` : IN_SITE && url(w.PageURL) || 'piece.html#' + w.slug;
 const day = d => d.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
 const list = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a.at(-1);
 const money = p => { const n = parseFloat(String(p).replace(/[^\d.]/g, '')); return !n ? '' : '$' + (n % 1 ? n.toFixed(2) : n); };
@@ -124,8 +126,14 @@ function cartButton(s, cls, label) {
 function addToCart(b) {
   const was = b.innerHTML; b.textContent = 'Adding…'; b.disabled = true;
   const done = t => { clearTimeout(timer); removeEventListener('message', heard); b.textContent = t; setTimeout(() => { b.innerHTML = was; b.disabled = false; }, 2200); };
-  const heard = e => { if (e.data && e.data.type === 'cartReceived') done('Added'); };
-  const timer = setTimeout(() => { done('Opening…'); window.open(`${SITE}/product-page/${encodeURIComponent(b.dataset.slug)}`, '_top'); }, 2500);
+  const open = () => { done('Opening…'); window.open(`${SITE}/product-page/${encodeURIComponent(b.dataset.slug)}`, '_top'); };
+  let timer = setTimeout(open, 2500);
+  const heard = e => {
+    const t = e.source === window.parent && e.data && e.data.type;
+    if (t === 'cartReceived') done('Added');
+    else if (t === 'cartWorking') { clearTimeout(timer); timer = setTimeout(open, 12000); }
+    else if (t === 'cartFailed') open();
+  };
   addEventListener('message', heard);
   window.parent.postMessage({ type: 'addToCart', productId: b.dataset.id, slug: b.dataset.slug }, '*');
 }
@@ -152,9 +160,18 @@ const pagesFor = w => pagesOf(w.scores.length ? w.scores : w.papers);
 const pagesOf = list => [...new Set((list.length > 4 ? list.slice(0, 1) : list).flatMap(s => split(s.PreviewImages, ',')).filter(url))];
 // Any score image that has no small copy falls back to the original.
 document.addEventListener('error', e => { const i = e.target; if (i.dataset && i.dataset.full && i.src !== i.dataset.full) i.src = i.dataset.full; }, true);
+// In the Wix page this frame is as tall as its content, so the enlarged page has to be placed where the visitor is.
+let VIEW = null;
+addEventListener('message', e => { if (e.source === window.parent && e.data && e.data.type === 'view') { VIEW = e.data; if ($('box').open) seat(); } });
+function seat() {
+  if (!VIEW) return;
+  $('box').style.cssText = `margin:0 auto;top:${VIEW.top + 6}px;bottom:auto;max-height:none`;
+  $('big').style.maxHeight = Math.max(180, VIEW.height - 70) + 'px';
+}
 function show(i) {
   at = (i + shots.length) % shots.length;
   $('big').dataset.full = shots[at]; $('big').src = pic(shots[at]); $('num').textContent = `${at + 1} of ${shots.length}`;
+  seat();
   if (!$('box').open) $('box').showModal();
 }
 $('box').addEventListener('click', e => {
@@ -163,3 +180,7 @@ $('box').addEventListener('click', e => {
   else if (b) show(at + +b.dataset.step);
 });
 addEventListener('keydown', e => { if ($('box').open && /^Arrow(Left|Right)$/.test(e.key)) show(at + (e.key === 'ArrowRight' ? 1 : -1)); });
+
+// Tells the Wix page how tall the content is, whenever that changes.
+const size = () => { if (window.parent !== window) window.parent.postMessage({ type: 'resize', height: Math.ceil(document.body.getBoundingClientRect().height) }, '*'); };
+new ResizeObserver(size).observe(document.body);
