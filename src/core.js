@@ -127,6 +127,22 @@ function addToCart(b) {
   window.parent.postMessage({ type: 'addToCart', productId: b.dataset.id, slug: b.dataset.slug }, '*');
 }
 
+// ---------- recordings ----------
+// ScoreVideo (a score-follower video) can be set on a product row, or on the Works tab for pieces with no product.
+// It is the perusal score, so it always comes first.
+const same = u => (u.match(/(?:youtu\.be\/|[?&]v=)([\w-]{11})/) || [0, u.split('?')[0]])[1];
+function recordings(w, item) {
+  const out = [], add = (u, score, label) => { if (url(u) && !out.some(r => same(r.u) === same(u))) out.push({ u, score, label }); };
+  const films = (item ? [item] : w.scores).filter(s => url(s.ScoreVideo));
+  films.forEach(s => add(s.ScoreVideo, true, films.length > 1 ? 'Perusal score: ' + s.Instrumentation : 'Perusal score'));
+  if (!item || w.scores.length === 1) add(w.ScoreVideo, true, 'Perusal score');
+  const n = out.length;
+  [w.ListenURL, ...w.scores.flatMap(s => split(s.AdditionalMedia, ','))].forEach(u => add(u, false, ''));
+  const plays = out.slice(n);
+  plays.forEach((r, i) => r.label = plays.length > 1 ? 'Recording ' + (i + 1) : 'Recording');
+  return out;
+}
+
 // ---------- score pages ----------
 const pic = u => (window.PRE || {})[web(u)] || web(u);
 const pagesOf = list => [...new Set(list.flatMap(s => split(s.PreviewImages, ',')).filter(url))];

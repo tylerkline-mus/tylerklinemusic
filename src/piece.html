@@ -43,9 +43,10 @@ h1{font-style:italic;font-weight:300;font-size:clamp(34px,6vw,54px);line-height:
 .buy h2,.more h2{font-weight:300;font-size:26px;line-height:1.2}
 .ver .cart,.score .cart{display:flex}
 .recs{display:flex;flex-wrap:wrap;gap:4px 22px;margin-top:6px}
+.film .recs{margin:0 0 12px}
 .recs button{min-height:44px;font-weight:500;color:var(--accent);border-bottom:3px solid transparent}
 .recs button[aria-pressed=true]{color:var(--ink);border-bottom-color:var(--accent)}
-.inside{margin-top:28px}.inside h2{font-weight:300;font-size:26px;line-height:1.2;margin-bottom:12px}
+.inside{margin-top:28px}.inside h2,.film h2{font-weight:300;font-size:26px;line-height:1.2;margin-bottom:12px}
 .media+.info,.inside+.info{margin-top:30px}
 .ask{margin-top:18px;font-size:16px;color:var(--soft)}
 .score{grid-template-columns:minmax(0,1fr) 380px;border-top:0;padding-top:8px}
@@ -70,7 +71,7 @@ h1{font-style:italic;font-weight:300;font-size:clamp(34px,6vw,54px);line-height:
 .panel{padding-top:20px;color:var(--body)}
 .notes{max-width:66ch}
 .notes p+p{margin-top:1em}
-.shots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.shots{display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));gap:12px}
 .shots button{border:1px solid var(--rule);border-radius:2px;overflow:hidden}
 .shots button:hover{border-color:var(--accent)}
 .shots img{display:block;width:100%}
@@ -120,11 +121,14 @@ function related(w) {
 let recs = [], sheetAt = 0;
 function player() {
   if (!recs.length) return '';
-  if (!CAN_EMBED) return `<div class="media">${recs.map((u, i) => `<a class="out" href="${url(u)}" target="_blank" rel="noopener">${i ? 'Another recording' : 'Listen'}</a>`).join('')}</div>`;
-  return `<div class="media"><div id="player">${still(embed(recs[0]))}</div>${recs.length > 1 ? `<div class="recs" role="group" aria-label="Recordings">${recs.map((u, i) => `<button data-rec="${i}" aria-pressed="${!i}">Recording ${i + 1}</button>`).join('')}</div>` : ''}</div>`;
+  const score = recs[0].score, lone = recs.length < 2;
+  if (!CAN_EMBED) return `<div class="media">${recs.map(r => `<a class="out" href="${url(r.u)}" target="_blank" rel="noopener">${esc(r.label)}</a>`).join('')}</div>`;
+  const pick = lone ? (score ? '<h2>Perusal score</h2>' : '') : `<div class="recs" role="group" aria-label="Recordings">${recs.map((r, i) => `<button data-rec="${i}" aria-pressed="${!i}">${esc(r.label)}</button>`).join('')}</div>`;
+  return `<div class="media${score ? ' film' : ''}">${score ? pick : ''}<div id="player">${still(embed(recs[0].u))}</div>${score ? '' : pick}</div>`;
 }
 const still = h => h.replace('autoplay=1', 'rel=0').replace('auto_play=true', 'auto_play=false');   // no sound until someone presses play
 const thumb = (u, i, act) => `<button data-${act}="${i}" aria-label="Score page ${i + 1}"><img src="${esc(pic(u))}" data-full="${esc(u)}" alt="" loading="lazy"></button>`;
+const samples = () => shots.length ? `<div class="inside"><h2>Sample pages</h2><div class="shots" style="--n:${Math.max(4, Math.min(5, shots.length))}">${shots.slice(0, 5).map((u, i) => thumb(u, i, 'shot')).join('')}</div></div>` : '';
 function tabBox(tabs) {
   return !tabs.length ? '' : `<div class="info"><div class="tabs" role="tablist">${tabs.map((t, i) => `<button role="tab" id="t${i}" aria-controls="p${i}" aria-selected="${!i}">${t[0]}</button>`).join('')}</div>${tabs.map((t, i) => `<div class="panel" role="tabpanel" id="p${i}" aria-labelledby="t${i}"${i ? ' hidden' : ''}>${t[1]}</div>`).join('')}</div>`;
 }
@@ -139,7 +143,7 @@ function draw() {
   if (!w) { $('page').innerHTML = `<a class="back" href="compositions.html">All compositions</a><p>I couldn’t find that piece.</p>`; return; }
   document.title = (item ? item.Title : w.Work) + ', Tyler Kline';
   const info = [item, ...w.scores].find(s => s && s.ProgramNotes) || ALL.find(s => s.Work === w.Work && s.ProgramNotes) || {};
-  recs = [...new Set([w.ListenURL, ...w.scores.flatMap(s => split(s.AdditionalMedia, ','))].filter(url))];
+  recs = recordings(w, item);
   shots = pagesOf(item ? [item] : w.scores); sheetAt = 0;
   const gigs = w.shows.sort((a, b) => b.date - a.date), past = gigs.filter(g => !g.upcoming);
   const lands = [...new Set(past.map(g => g.Country).filter(Boolean))];
@@ -155,14 +159,15 @@ function draw() {
     // Score-first: the pages and the price lead, with the music right beside them.
     const others = vs.filter(v => v.item !== item && v.note !== 'in progress' && (v.item || v.outside));
     const page = IN_SITE ? url(w.PageURL) : 'piece.html?work=' + w.slug;
-    const leaf = shots.length ? `<div class="viewer"><button class="leaf" data-shot="0" aria-label="Enlarge this page"><img src="${esc(pic(shots[0]))}" data-full="${esc(shots[0])}" alt="Score page"></button>
+    const film = !!recs.length && recs[0].score;   // a score-follower video takes the lead, with the sample pages under it
+    const leaf = film ? player() + samples() : shots.length ? `<div class="viewer"><button class="leaf" data-shot="0" aria-label="Enlarge this page"><img src="${esc(pic(shots[0]))}" data-full="${esc(shots[0])}" alt="Score page"></button>
       ${shots.length > 1 ? `<div class="turn"><button data-turn="-1">Previous</button><span>Page 1 of ${shots.length} in this preview</span><button data-turn="1">Next</button></div>` : ''}</div>` : '';
     const cover = !leaf && !recs.length && url(item.CoverImage) ? `<img class="cover" src="${esc(pic(item.CoverImage))}" data-full="${esc(item.CoverImage)}" alt="Cover">` : '';
     $('page').innerHTML = `<div class="cols score${leaf || recs.length || cover ? '' : ' bare'}">
       <aside class="buy"><h1>${esc(item.Title)}</h1><p class="facts">${esc(item.Instrumentation)}</p><p class="facts">${dot([item.Duration.replace('~', 'about ') || (w.scores.length === 1 ? long : ''), item.Difficulty, item.Pages && item.Pages + ' pages'])}</p>
         ${cartButton(item, 'cart', `Add to cart &nbsp;${money(item.Price)}`)}
         <ul class="get">${split(item.FileDescription, '·').map(x => `<li>${esc(x)}</li>`).join('')}</ul>
-        ${leaf ? player() : ''}
+        ${leaf && !film ? player() : ''}
         ${page ? `<a class="line" ${top(page)}>About this piece</a>` : ''}${ask(w)}</aside>
       <div class="left">${leaf || player() || cover}${tabBox(tabs)}</div></div>
       ${others.length ? `<section class="more"><h2>Other versions</h2><div class="others">${others.map(v => buy(v, w)).join('')}</div></section>` : ''}`;
@@ -174,7 +179,7 @@ function draw() {
     <header class="top${w.Photo ? ' pic' : ''}"><div><h1>${esc(w.Work)}</h1><p class="facts">${facts}</p>${w.ShortText ? `<p class="lede">${rich(w.ShortText)}</p>` : ''}</div>${w.Photo ? `<img src="${esc(w.Photo)}" alt="">` : ''}</header>`) + `
     <div class="cols"><div class="left">
       ${player()}
-      ${shots.length ? `<div class="inside"><h2>Look inside the score</h2><div class="shots">${shots.slice(0, 4).map((u, i) => thumb(u, i, 'shot')).join('')}</div></div>` : ''}
+      ${samples()}
       ${tabBox(tabs)}
     </div>
     <aside class="buy"><h2>${vs.length > 1 ? 'Versions and scores' : 'Score'}</h2>${vs.map(v => buy(v, w)).join('')}${ask(w)}</aside></div>
@@ -192,7 +197,7 @@ document.addEventListener('click', e => {
   } else if (b.dataset.shot) show(+b.dataset.shot);
   else if (b.dataset.rec) {
     document.querySelectorAll('[data-rec]').forEach(x => x.setAttribute('aria-pressed', x === b));
-    $('player').innerHTML = embed(recs[+b.dataset.rec]); size();
+    $('player').innerHTML = embed(recs[+b.dataset.rec].u); size();
   } else if (b.dataset.turn) turn(sheetAt + +b.dataset.turn);
   else if (b.dataset.page) turn(+b.dataset.page);
   else if (b.dataset.slug) addToCart(b);

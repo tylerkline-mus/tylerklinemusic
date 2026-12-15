@@ -60,6 +60,7 @@ header h1{margin:0;font-weight:200;font-size:clamp(32px,6vw,48px);line-height:1.
 .play::before{content:"";border-left:10px solid currentColor;border-block:6px solid transparent}
 .play.on::before{border:0;width:10px;height:10px;background:currentColor}
 .dock{position:absolute;right:20px;bottom:20px;width:360px;background:#fff;border:1px solid var(--ink);border-radius:3px;overflow:hidden}
+.dock.wide{width:min(600px,calc(100% - 40px))}
 .dock[hidden]{display:none}
 .dock div{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:0 14px;min-height:46px}
 .dock a{font-style:italic;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -102,7 +103,7 @@ dialog div button{min-width:56px;min-height:48px;font-weight:500}
   .rail button{width:auto;flex:none;min-height:46px;padding:0 10px;border-right:0;border-bottom:3px solid transparent;white-space:nowrap}
   .rail button[aria-current=true]{border-bottom-color:var(--accent)}
   .list{flex:1;padding:0 0 48px}
-  .dock{position:static;width:auto;flex:none;margin:0 -16px;border-width:1px 0 0;border-radius:0}.dock .yt{aspect-ratio:auto;height:200px}
+  .dock,.dock.wide{position:static;width:auto;flex:none;margin:0 -16px;border-width:1px 0 0;border-radius:0}.dock .yt{aspect-ratio:auto;height:200px}
   .photo{float:none;width:100%;margin:0 0 14px}
   .group h2{font-size:36px;padding-top:22px}
 }
@@ -258,6 +259,22 @@ function addToCart(b) {
   window.parent.postMessage({ type: 'addToCart', productId: b.dataset.id, slug: b.dataset.slug }, '*');
 }
 
+// ---------- recordings ----------
+// ScoreVideo (a score-follower video) can be set on a product row, or on the Works tab for pieces with no product.
+// It is the perusal score, so it always comes first.
+const same = u => (u.match(/(?:youtu\.be\/|[?&]v=)([\w-]{11})/) || [0, u.split('?')[0]])[1];
+function recordings(w, item) {
+  const out = [], add = (u, score, label) => { if (url(u) && !out.some(r => same(r.u) === same(u))) out.push({ u, score, label }); };
+  const films = (item ? [item] : w.scores).filter(s => url(s.ScoreVideo));
+  films.forEach(s => add(s.ScoreVideo, true, films.length > 1 ? 'Perusal score: ' + s.Instrumentation : 'Perusal score'));
+  if (!item || w.scores.length === 1) add(w.ScoreVideo, true, 'Perusal score');
+  const n = out.length;
+  [w.ListenURL, ...w.scores.flatMap(s => split(s.AdditionalMedia, ','))].forEach(u => add(u, false, ''));
+  const plays = out.slice(n);
+  plays.forEach((r, i) => r.label = plays.length > 1 ? 'Recording ' + (i + 1) : 'Recording');
+  return out;
+}
+
 // ---------- score pages ----------
 const pic = u => (window.PRE || {})[web(u)] || web(u);
 const pagesOf = list => [...new Set(list.flatMap(s => split(s.PreviewImages, ',')).filter(url))];
@@ -287,12 +304,12 @@ const state = { mode: 'year', inst: '', q: '' };
 
 // ---------- drawing ----------
 function card(w, compact) {
-  const page = pageOf(w), listen = url(w.ListenURL), outside = url(w.OutsideScoreURL);
+  const page = pageOf(w), first = recordings(w)[0], listen = first && url(first.u), outside = url(w.OutsideScoreURL);
   const acts = [], sale = versions(w).filter(v => v.item && v.note !== 'in progress'), n = pagesOf(w.scores).length;
   if (listen) acts.push(CAN_EMBED
-    ? `<button class="play" data-play="${w.slug}">Listen</button>`
-    : `<a class="play" href="${listen}" target="_blank" rel="noopener">Listen</a>`);
-  if (n) acts.push(`<button data-look="${w.slug}">Look inside</button>`);
+    ? `<button class="play" data-play="${w.slug}" data-label="${first.score ? 'Listen with the score' : 'Listen'}"></button>`
+    : `<a class="play" href="${listen}" target="_blank" rel="noopener">${first.score ? 'Listen with the score' : 'Listen'}</a>`);
+  if (n) acts.push(`<button data-look="${w.slug}">Sample pages</button>`);
   if (sale.length === 1) acts.push(cartButton(sale[0].item, '', `Add score to cart, ${money(sale[0].item.Price)}`));
   if (sale.length > 1) acts.push(`<button data-buy="${w.slug}" aria-expanded="false">Choose from ${sale.length} editions</button>`);
   if (!sale.length && outside) acts.push(`<a href="${outside}" target="_blank" rel="noopener">Get the score</a>`);
@@ -390,11 +407,12 @@ $('list').addEventListener('click', e => {
 let playing = '';
 function play(w) {
   playing = w ? w.slug : '';
-  $('dock').hidden = !w;
-  $('dock').innerHTML = w ? `<div><a ${top(pageOf(w))}>${esc(w.Work)}</a><button data-stop>Close</button></div>${embed(w.ListenURL)}` : '';
+  const r = w && recordings(w)[0];
+  $('dock').hidden = !w; $('dock').classList.toggle('wide', !!r && r.score);
+  $('dock').innerHTML = w ? `<div><a ${top(pageOf(w))}>${esc(w.Work)}</a><button data-stop>Close</button></div>${embed(r.u)}` : '';
   lit();
 }
-function lit() { document.querySelectorAll('[data-play]').forEach(x => { const on = x.dataset.play === playing; x.classList.toggle('on', on); x.textContent = on ? 'Stop' : 'Listen'; }); }
+function lit() { document.querySelectorAll('[data-play]').forEach(x => { const on = x.dataset.play === playing; x.classList.toggle('on', on); x.textContent = on ? 'Stop' : x.dataset.label; }); }
 $('dock').onclick = e => { if (e.target.closest('[data-stop]')) play(null); };
 load().then(d => { works = prepare(d); draw(); window.WORKS = works; })
   .catch(() => { $('list').innerHTML = '<p class="none">The catalog couldn’t load. Please refresh the page.</p>'; });
