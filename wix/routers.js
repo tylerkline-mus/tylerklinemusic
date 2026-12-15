@@ -1,0 +1,103 @@
+import { ok, notFound, redirect, WixRouterSitemapEntry } from 'wix-router';
+import { fetch } from 'wix-fetch';
+
+// Builds one page per piece, at /works/<piece>, straight from the Google Sheet.
+// Nothing here needs editing when you add or change a piece in the sheet.
+const SHEET = '1BKBjoczBkt8uX2Xc___e_ZFErJyj1fyj_X7VioIz3aY';
+const BACKUP = 'https://tylerkline-mus.github.io/tylerklinemusic/catalog-snapshot.json';
+const PAGE = 'works-page';
+const KEEP = 5 * 60 * 1000; // re-read the sheet at most every five minutes
+let saved = null, savedAt = 0;
+
+export async function works_Router(request) {
+  const slug = (request.path && request.path[0]) || '';
+  if (!slug) return redirect('/compositions', '302');
+  const piece = (await getPieces()).find(p => p.slug === slug.toLowerCase());
+  if (!piece) return notFound();
+  const metaTags = { 'og:title': piece.title, 'og:description': piece.description };
+  if (piece.image) metaTags['og:image'] = piece.image;
+  return ok(PAGE, piece, {
+    title: `${piece.title} | Tyler Kline`,
+    description: piece.description,
+    noIndex: false,
+    metaTags
+  });
+}
+
+export async function works_SiteMap(sitemapRequest) {
+  return (await getPieces()).map(p => {
+    const entry = new WixRouterSitemapEntry(p.slug);
+    entry.pageName = PAGE;
+    entry.url = `/works/${p.slug}`;
+    entry.title = p.title;
+    return entry;
+  });
+}
+
+async function getPieces() {
+  if (saved && Date.now() - savedAt < KEEP) return saved;
+  try {
+    const [works, editions] = await Promise.all([readTab('Works'), readTab('Sheet1')]);
+    if (!works.length || !('Work' in works[0])) throw new Error('Works tab not found');
+    saved = makePieces(works, editions);
+  } catch (error) {
+    console.error('Could not read the sheet', error);
+    if (!saved) {
+      const copy = await (await fetch(BACKUP, { method: 'get' })).json();
+      saved = makePieces(copy.works, copy.editions);
+    }
+  }
+  savedAt = Date.now();
+  return saved;
+}
+
+async function readTab(tab) {
+  const address = `https://docs.google.com/spreadsheets/d/${SHEET}/gviz/tq?tqx=out:json&headers=1&sheet=${encodeURIComponent(tab)}`;
+  const text = await (await fetch(address, { method: 'get' })).text();
+  const table = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1)).table;
+  return table.rows.map(row => {
+    const item = {};
+    table.cols.forEach((col, i) => {
+      const value = row.c[i] ? row.c[i].v : null;
+      item[col.label] = value === null || value === undefined ? ''
+        : typeof value === 'boolean' ? (value ? 'TRUE' : 'FALSE') : String(value).trim();
+    });
+    return item;
+  });
+}
+
+function makePieces(works, editions) {
+  return works.filter(w => w.Work && w.Show === 'TRUE').map(w => {
+    const scores = editions.filter(e => e.Work === w.Work);
+    const noted = scores.find(e => e.WixSlug && e.ProgramNotes) || scores.find(e => e.ProgramNotes);
+    const year = w.Year + (w.OriginalYear && w.OriginalYear !== w.Year ? `, first written in ${w.OriginalYear}` : '');
+    const facts = [w.Instrumentation, (w.Duration || '').replace('~', 'about '), year].filter(Boolean).join(' · ');
+    const forSale = scores.some(e => e.WixSlug);
+    return {
+      slug: slugify(w.Work),
+      title: w.Work,
+      facts,
+      text: (w.ShortText || '').replace(/\*/g, ''),
+      notes: noted ? '<h2 class="font_2">Program notes</h2>' + toHtml(noted.ProgramNotes) : '',
+      image: w.Photo || '',
+      description: `${w.Work}${w.Instrumentation ? ' for ' + w.Instrumentation : ''} by composer Tyler Kline${w.Year ? ` (${w.Year})` : ''}. `
+        + (forSale ? 'Listen, look inside the score, and buy the sheet music.' : 'Recordings, program notes, and performances.')
+    };
+  });
+}
+
+// Must match the web addresses used by the pieces on GitHub.
+function slugify(s) {
+  return String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
+    .replace(/['"‘’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+}
+
+function toHtml(s) {
+  return String(s).replace(/​/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/\*\*\*([\s\S]+?)\*\*\*/g, '<strong><em>$1</em></strong>')
+    .replace(/\*\*([\s\S]+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*([\s\S]+?)\*/g, '<em>$1</em>')
+    .replace(/__([\s\S]+?)__/g, '$1')
+    .split(/\n\s*\n/).map(p => p.trim()).filter(Boolean)
+    .map(p => `<p class="font_8">${p.replace(/\n/g, '<br>')}</p><p class="font_8">&nbsp;</p>`).join('');
+}
