@@ -22,6 +22,7 @@
         return;
       }
       this.list = page.startsWith('compositions');
+      if (/[?&]score=/.test(page)) { this.hideWix(true); this.late = setTimeout(() => this.hideWix(false), 10000); }   // if the new page never loads, Wix's comes back
       const f = this.frame = document.createElement('iframe');
       f.src = BASE + page; f.title = this.list ? 'Compositions' : 'Music and scores'; f.allow = 'autoplay; encrypted-media; fullscreen'; f.allowFullscreen = true;
       f.style.cssText = 'display:block;width:100%;border:0;background:#fff;height:' + (this.list ? this.tall() : 900) + 'px';
@@ -36,6 +37,7 @@
       }
     }
     disconnectedCallback() {
+      clearTimeout(this.late); this.hideWix(false);
       if (!this.frame) return;
       removeEventListener('message', this.onmsg); removeEventListener('scroll', this.onview); removeEventListener('resize', this.onview);
       if (this.watch) { this.watch.disconnect(); this.watch = null; removeEventListener('resize', this.onfit); removeEventListener('wheel', this.onwheel); this.lock(false); }
@@ -77,8 +79,8 @@
       this.frame = live;
       const d = e.data;
       if (d.type === 'resize' && !this.list && !this.empty && d.height > 0) { this.frame.style.height = Math.ceil(d.height) + 'px'; this.view(); }
-      if (d.type === 'noScore') { this.empty = true; this.frame.style.height = '0'; }       // not in the sheet: Wix's own product details stay
-      if (d.type === 'scoreShown') { this.shown = true; this.announce(); }
+      if (d.type === 'noScore') { this.empty = true; this.frame.style.height = '0'; clearTimeout(this.late); this.hideWix(false); }   // not in the sheet: Wix's own product details stay
+      if (d.type === 'scoreShown') { clearTimeout(this.late); this.hideWix(true); }
       if (d.type === 'notes') {                                                // "Program notes" link: go to that heading in the Wix text below
         const h = [...document.querySelectorAll('h1,h2,h3,h4,h5,h6')].find(x => /^program notes$/i.test(x.textContent.trim()) && x.offsetParent);
         if (h) scrollTo({ top: h.getBoundingClientRect().top + scrollY - 32, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
@@ -88,9 +90,27 @@
         this.dispatchEvent(new CustomEvent('add-to-cart', { detail: { productId: d.productId, slug: d.slug } }));
       }
     }
-    announce() { if (this.shown && this.getAttribute('cart')) { this.shown = false; this.dispatchEvent(new CustomEvent('score-shown')); } }   // the page code then removes Wix's own product details
+    // On a product page, Wix's own product details sit below this element and can't be deleted in the Editor.
+    // This hides them, with the strip they're in: the largest box around them that doesn't also hold this element.
+    hideWix(on) {
+      clearInterval(this.seek);
+      if (this.gone) { this.gone.remove(); this.gone = null; }
+      document.querySelectorAll('[data-kline-hidden]').forEach(x => x.removeAttribute('data-kline-hidden'));
+      if (!on) return;
+      this.gone = document.createElement('style');
+      this.gone.textContent = '[data-kline-hidden]{display:none!important}';
+      document.head.append(this.gone);
+      const mark = () => {                                                     // Wix can redraw its part while the page starts, so keep looking for a while
+        let box = document.querySelector('[data-hook="product-page"]') || document.querySelector('main article');
+        if (!box || box.contains(this)) return;
+        while (box.parentElement && !box.parentElement.contains(this)) box = box.parentElement;
+        if (!box.hasAttribute('data-kline-hidden')) box.setAttribute('data-kline-hidden', '');
+      };
+      mark();
+      const until = Date.now() + 30000;
+      this.seek = setInterval(() => { mark(); if (Date.now() > until) clearInterval(this.seek); }, 250);
+    }
     attributeChangedCallback(name, was, now) {                                  // the page code sets cart to "ready", then "added ..." or "failed ..."
-      this.announce();
       if (/^added/.test(now)) this.tell({ type: 'cartReceived' });
       if (/^failed/.test(now)) this.tell({ type: 'cartFailed' });
     }
