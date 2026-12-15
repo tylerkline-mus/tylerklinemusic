@@ -96,7 +96,7 @@
       clearInterval(this.seek);
       if (this.gone) { this.gone.remove(); this.gone = null; }
       document.querySelectorAll('[data-kline-hidden]').forEach(x => x.removeAttribute('data-kline-hidden'));
-      if (!on) return;
+      if (!on) { const hold = document.getElementById('kline-hold'); if (hold) hold.remove(); return; }   // from wix/head-code.html
       this.gone = document.createElement('style');
       this.gone.textContent = '[data-kline-hidden]{display:none!important}';
       document.head.append(this.gone);

@@ -1,0 +1,15 @@
+<link rel="preconnect" href="https://tylerkline-mus.github.io">
+<script>
+/* Score pages: keeps Wix's own product details out of sight while the new design loads.
+   If the new design hasn't loaded after 10 seconds, Wix's version appears instead. */
+(function () {
+  var old = document.getElementById('kline-hold');
+  if (old) old.remove();
+  if (location.pathname.indexOf('/product-page/') !== 0) return;
+  var hold = document.createElement('style');
+  hold.id = 'kline-hold';
+  hold.textContent = '@keyframes kline-back{to{opacity:1;visibility:visible}}' +
+    '[data-hook="product-page"],main article{opacity:0;visibility:hidden;animation:kline-back 0s 10s forwards}';
+  document.head.appendChild(hold);
+})();
+</script>
