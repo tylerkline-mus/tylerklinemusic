@@ -14,8 +14,11 @@ export async function works_Router(request) {
   if (!slug) return redirect('/compositions', '302');
   const piece = (await getPieces()).find(p => p.slug === slug.toLowerCase());
   if (!piece) return notFound();
-  const metaTags = { 'og:title': piece.title, 'og:description': piece.description };
-  if (piece.image) metaTags['og:image'] = piece.image;
+  const metaTags = [
+    { property: 'og:title', content: piece.title },
+    { property: 'og:description', content: piece.description }
+  ];
+  if (piece.image) metaTags.push({ property: 'og:image', content: piece.image });
   return ok(PAGE, piece, {
     title: `${piece.title} | Tyler Kline`,
     description: piece.description,
