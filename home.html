@@ -167,7 +167,7 @@ function prepare(d) {
     const first = w.OriginalYear && w.OriginalYear !== w.Year ? w.OriginalYear : '';
     return { ...w, also, first, slug: slugify(w.Work), inst: split(w.Instruments, ','), shows: [], count: 0,
       year: w.Status === 'In Progress' ? 'In progress' : (w.Year.match(/\d{4}/) || ['Undated'])[0],
-      scores: d.editions.filter(e => e.Work === w.Work && e.WixSlug && +String(e.Price).replace('$', '') > 0),
+      scores: d.editions.filter(e => e.Work === w.Work && e.WixSlug && e.Instruments),
       hay: plain([w.Work, w.Instrumentation, w.Instruments, w.OtherVersions, w.Year, first, w.EnsembleType, w.ShortText].join(' ')) };
   });
   const keys = list.flatMap(w => split(w.PerformanceMatch, '|').map(k => [plain(k), w])).sort((a, b) => b[0].length - a[0].length);
@@ -212,8 +212,8 @@ function versions(w) {
   const take = name => { const i = rest.findIndex(s => same(s.Instrumentation, name)); return i < 0 ? null : rest.splice(i, 1)[0]; };
   const extra = w.also.map(v => ({ name: v.name, note: v.note, item: take(v.name) }));
   const main = { name: w.Instrumentation, note: w.Status === 'In Progress' ? 'in progress' : '', year: w.first || w.Year, item: take(w.Instrumentation) || rest.shift() || null, outside: url(w.OutsideScoreURL) };
-  // A piece sold in many sizes (Orchard) lists every edition by its own title, smallest price first; recordings come last.
-  if (rest.length > 3) return w.scores.map(s => ({ name: s.Title, note: '', item: s })).sort((a, b) => !a.item.Instruments - !b.item.Instruments || a.item.Price - b.item.Price);
+  // A piece sold in many sizes (Orchard) lists every edition by its own title, smallest price first.
+  if (rest.length > 3) return w.scores.map(s => ({ name: s.Title, note: '', item: s })).sort((a, b) => a.item.Price - b.item.Price);
   out.push(main, ...extra, ...rest.map(s => ({ name: s.Title, note: '', item: s })));
   return out;
 }
