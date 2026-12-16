@@ -26,7 +26,7 @@ nav a{min-height:44px;display:flex;align-items:center;text-decoration:none;font-
 nav a span{border-bottom:2px solid transparent;padding-bottom:2px}
 nav a[aria-current] {color:var(--ink)}nav a[aria-current] span{border-color:var(--ink)}
 </style>
-<header><h1>Photography</h1><nav aria-label="Photography"><a href="#portfolios"><span>Portfolios</span></a><a href="#collections"><span>Collections</span></a><a href="#rolls"><span>Rolls</span></a><a href="#threads"><span>Threads</span></a></nav></header>
+<header><h1>Photography</h1><nav aria-label="Photography"><a href="#collections"><span>Collections</span></a><a href="#portfolios"><span>Portfolios</span></a><a href="#rolls"><span>Rolls</span></a><a href="#threads"><span>Threads</span></a></nav></header>
 
 <style>
 #indexview{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(36px,5vw,72px) clamp(20px,3vw,44px)}
@@ -70,7 +70,7 @@ nav a[aria-current] {color:var(--ink)}nav a[aria-current] span{border-color:var(
 #entry .neg .ph{margin:0}.neg .blank{background:#000;cursor:default!important}.rl .neg{--n:13;--g:3px}.rl .neg>*{cursor:pointer}
 .sw{display:flex;gap:22px;margin:0 0 12px}.sw button{min-height:44px;color:var(--soft)}.sw [aria-pressed=true]{color:var(--ink);font-weight:500;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:6px}
 @media(max-width:600px){.neg{--n:4}.rl .neg{--n:8;--g:2px}#entry .neg,.rl .neg{margin-inline:calc(-1*max(16px,4vw))}}
-#entry .full{margin-top:clamp(44px,6vw,84px)}.full h3{font-weight:500;font-size:clamp(24px,2.6vw,34px);line-height:1.15;margin:0 0 14px}.full .rl{padding-bottom:20px}#entry .full .rl h2{font-size:22px}#entry .full+.next{margin-top:24px}
+#entry .full{margin-top:clamp(44px,6vw,84px)}#indexview .full{grid-column:1/-1}.full h3{font-weight:500;font-size:clamp(24px,2.6vw,34px);line-height:1.15;margin:0 0 14px}.full .rl{padding-bottom:20px}.full .rl h2{font-size:22px}#entry .full+.next{margin-top:24px}
 .say{color:var(--soft);max-width:38em;margin:calc(-1*clamp(8px,1.2vw,18px)) 0 clamp(18px,2.4vw,30px)}
 </style>
 <section id="rolls-view" hidden aria-label="Rolls"></section>
@@ -126,12 +126,13 @@ const M='January February March April May June July August September October Nov
 const when=p=>+p.year*12+M.indexOf(p.month)||0,date=p=>[p.month,p.year].filter(Boolean).join(' ');
 const R=D.rolls.map(r=>({...r,t:r.name,m:[r.place||r.country,date(r),r.film&&!/^color$/i.test(r.film)?r.film:'',r.camera].filter(Boolean).join(', ')})).sort((a,b)=>when(b)-when(a)||a.t.localeCompare(b.t,undefined,{numeric:true}));
 const frames=id=>ALL.filter(p=>p.roll==id).sort((a,b)=>a.n-b.n);
-const C=D.groups.map(g=>{const l=P.filter(p=>p.in.includes(g.id)),pl=[...new Set(l.map(p=>p.country||p.place).filter(Boolean))];return{id:g.id,k:g.kind,t:g.name,text:g.text,cover:l.some(p=>p.id==g.cover)?g.cover:l[0]?.id,m:g.kind=='c'&&pl.length<3?pl.join(', '):''}}).filter(c=>c.cover);
+const C=D.groups.map(g=>{const l=P.filter(p=>p.in.includes(g.id)),ps=[...new Set(l.map(p=>p.place||p.country).filter(Boolean))],pl=ps.length==1?ps:[...new Set(l.map(p=>p.country||p.place).filter(Boolean))];return{id:g.id,k:g.kind,t:g.name,text:g.text,cover:l.some(p=>p.id==g.cover)?g.cover:l[0]?.id,m:g.kind=='c'&&pl.length<3?pl.join(', '):''}}).filter(c=>c.cover);
 const KIND={p:['portfolios','All portfolios','Next portfolio'],c:['collections','All collections','Next collection']};
 const by=id=>PB.get(id),of=c=>P.filter(p=>p.in.includes(c)),n=x=>x+(x==1?' photo':' photos');
 const img=(p,big)=>`<img src="${E(src(p,big?'l':'m'))}" ${big?'':`srcset="${E(src(p,'m'))} 900w, ${E(src(p,'l'))} 2000w" sizes="${big===false?'(max-width:600px) 34vw, 25vw':'(max-width:600px) 100vw, 60vw'}"`} width="2000" height="${Math.round(2000/p.r)}" loading="lazy" decoding="async" alt="${E(p.alt)}">`;
 const ph=(p,num,sm)=>`<button class="ph" data-p="${E(p.id)}" style="--r:${+p.r}">${img(p,sm?false:undefined)}${num?`<span>${num===true?+p.n:E(num)}</span>`:''}</button>`;
 const index=k=>$('#indexview').innerHTML=C.filter(c=>c.k==k).map(c=>`<a class="c" href="#${E(c.id)}">${img(by(c.cover))}<div><h2>${E(c.t)}</h2><p>${c.m?E(c.m)+', ':''}${n(of(c.id).length)}</p></div></a>`).join('')||'<p style="grid-column:1/-1">Nothing here yet.</p>';
+const front=()=>{if(R.length)$('#indexview').insertAdjacentHTML('beforeend',`<section class="full"><h3>Latest roll</h3>${rollCard(R[0])}</section>`)}; // under the collections
 
 let list=P,opener;const ri=p=>R.findIndex(r=>r.id==p.roll);
 function entry(c){
@@ -151,6 +152,8 @@ function rollPage(r){
   $('#entry .sw').onclick=e=>{const b=e.target.closest('button');if(!b)return;big=!!b.dataset.big;rollPage(r);$('#entry .sw [aria-pressed=true]').focus({preventScroll:true})};
 }
 function rollCard(r){const l=frames(r.id);return`<a class="rl" href="#roll-${E(r.id)}"><h2>${E(r.t)}</h2><p>${r.m?E(r.m)+', ':''}${l.length} frames</p>${neg(l,'span')}</a>`}
+// a tab only shows once there is something in it
+$('nav a[href="#portfolios"]').hidden=!C.some(c=>c.k=='p');
 $('#rolls-view').innerHTML=R.map(rollCard).join('')||'<p>Nothing here yet.</p>';
 // Threads: month, year and place run across every pick
 const slug=x=>x.normalize('NFD').replace(/[^\w -]/g,'').trim().toLowerCase().replace(/[ _-]+/g,'-');
@@ -175,11 +178,11 @@ function route(){
   const h=location.hash.slice(1),c=C.find(c=>c.id==h),ro=R.find(r=>'roll-'+r.id==h),v=c||ro?'entry':h=='rolls'?'rolls-view':h=='threads'||h.startsWith('t-')?'threads-view':'indexview';
   if($('#view').open)$('#view').close();
   for(const s of['indexview','entry','rolls-view','threads-view'])$('#'+s).hidden=s!=v;
-  const k=c?c.k:h=='collections'?'c':'p';if(v=='indexview'){index(k);$('#indexview').setAttribute('aria-label',KIND[k][0])}if(c)entry(c);if(ro)rollPage(ro);if(v=='threads-view')threads(h);
+  const k=c?c.k:h=='portfolios'?'p':'c';if(v=='indexview'){index(k);if(k=='c')front();$('#indexview').setAttribute('aria-label',KIND[k][0])}if(c)entry(c);if(ro)rollPage(ro);if(v=='threads-view')threads(h);
   // Draft wording for Tyler to edit
-  $('#say').textContent={indexview:k=='p'?'Subjects I keep coming back to, wherever I am.':'One trip or residency at a time.','rolls-view':'Every frame from a single roll of film, in the order I shot them, misfires included.','threads-view':'Follow one month, place, continent or film across my photos.'}[v]||'';$('#say').hidden=v=='entry';
-  const on=v=='threads-view'?3:ro||v=='rolls-view'?2:k=='c'?1:0;
-  document.querySelectorAll('nav a').forEach((a,i)=>i==on?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+  $('#say').textContent={indexview:k=='p'?'Subjects I keep coming back to, wherever I am.':'A trip, a residency, or a stretch of time.','rolls-view':'Every frame from a single roll of film, in the order I shot them, misfires included.','threads-view':'Follow one month, place, continent or film across my photos.'}[v]||'';$('#say').hidden=v=='entry';
+  const on=v=='threads-view'?'#threads':ro||v=='rolls-view'?'#rolls':k=='c'?'#collections':'#portfolios';
+  document.querySelectorAll('nav a').forEach(a=>a.hash==on?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
   scrollTo(0,keep?keep.y:0);if(keep?.k)[...$('#filters').querySelectorAll('button')].find(b=>b.dataset.k==keep.k&&b.dataset.v==keep.v)?.focus({preventScroll:true});keep=null;
 }
 addEventListener('hashchange',route);route();
