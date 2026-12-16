@@ -586,7 +586,7 @@ function titleHtml(p) {
   return hit ? `<a class="to-piece" href="https://www.tylerklinemusic.com/works/${hit[1]}" target="_top">${esc(p.composition)}</a>` : esc(p.composition);
 }
 // Line breaks inside a sheet cell become punctuation
-const oneLine = (s, by) => String(s || '').split('\n').map(x => x.trim().replace(/\s*[,;|]$/, '')).filter(Boolean).join(by);
+const oneLine = (s, by) => String(s || '').split('\n').map(x => x.trim().replace(/\s*[,;|]$/, '')).filter(Boolean).join(by).replace(/@[,;] /g, '@ ');
 
 function formatDate(d) {
   const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
