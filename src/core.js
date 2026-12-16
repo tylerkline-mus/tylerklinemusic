@@ -181,6 +181,26 @@ $('box').addEventListener('click', e => {
 });
 addEventListener('keydown', e => { if ($('box').open && /^Arrow(Left|Right)$/.test(e.key)) show(at + (e.key === 'ArrowRight' ? 1 : -1)); });
 
+// On phones, the two lists (works and store) are as tall as their content and the visitor scrolls the site's own page,
+// so there's only ever one scroll. The Wix element says so with flow: true. Everywhere else the list scrolls in its own box.
+let FLOW = false;
+const flowing = [];                                                          // what to do when that changes
+const spot = () => FLOW ? VIEW.top : $('list').scrollTop;                     // how far down the list the visitor is
+const goTo = (y, now) => {
+  if (FLOW) { size(); window.parent.postMessage({ type: 'goto', top: y, now: !!now }, '*'); }
+  else $('list').scrollTo(now ? { top: y, behavior: 'instant' } : { top: y });
+};
+const yOf = el => FLOW ? el.getBoundingClientRect().top : el.offsetTop;
+if (document.querySelector('.app')) addEventListener('message', e => {
+  if (e.source !== window.parent || !e.data || e.data.type !== 'view') return;
+  const on = !!e.data.flow; if (on === FLOW) return;
+  FLOW = on; document.documentElement.classList.toggle('flow', on); flowing.forEach(f => f()); size();
+});
+// The player. On phones it opens under the piece that was pressed; everywhere else it stays in view beside the list.
+function seatDock(card) {
+  const d = $('dock'); if (FLOW && card) card.after(d); else if (d.parentElement !== document.querySelector('.app')) document.querySelector('.app').append(d);
+}
+
 // Tells the Wix page how tall the content is, whenever that changes.
 const size = () => { if (window.parent !== window) window.parent.postMessage({ type: 'resize', height: Math.ceil(document.body.getBoundingClientRect().height) }, '*'); };
 new ResizeObserver(size).observe(document.body);

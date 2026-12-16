@@ -55,18 +55,20 @@ select.set{border-color:var(--ink);background:var(--ink);color:#fff}select.set o
   .head{gap:10px;padding-bottom:12px}
   .main{display:block;position:relative;overflow:hidden}
   .side{display:flex;flex-direction:column;height:100%;min-height:0}.side .list{flex:1;padding:0 0 48px}
-  .bar{justify-content:flex-start;padding:10px 0}.on:empty{display:none}.on{order:3;flex:1 1 100%}
+  .bar{justify-content:flex-start;gap:8px 10px;padding:10px 0}.bar strong{order:3;margin-right:8px}.on:empty{display:none}.on{order:4;flex:1 1 auto}
   .on button:not(.wipe){display:block;min-height:40px;padding:0 10px;background:var(--tint);border-radius:3px}.on button:not(.wipe)::after{content:" \00d7";color:var(--soft)}.on .wipe{min-height:40px;padding:0 6px}
-  .bar label{margin-left:auto}.bar label span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.bar select{margin:0;min-height:44px;max-width:150px}
+  .bar label{flex:1 1 40%}.bar label span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.bar select{margin:0;min-height:44px;width:100%}
   #open,#done{align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-radius:3px;font-weight:500;background:var(--ink);color:#fff}
-  #open{display:inline-flex}
+  #open{display:inline-flex;flex:1 1 40%;padding:0 8px;white-space:nowrap}
   .panel{display:none;position:absolute;inset:0 0 68px;z-index:2;background:#fff;padding:16px 0;overflow-y:auto}
   .filtering .panel{display:block}.filtering .side{visibility:hidden}
   .filtering #done{display:flex;position:absolute;left:0;right:0;bottom:12px;z-index:3}
-  .who{padding:0 0 20px;gap:8px}.who strong,.who span.end{flex:1 1 100%;margin:0}.who button{min-height:44px;padding:0 13px}
+  .who{padding:0 0 20px;gap:8px}.who strong,.who span.end{display:block;flex:1 1 100%;margin:0}.who button{min-height:44px;padding:0 13px}
   .opts{display:grid;gap:10px;padding:0}.opts select{min-height:46px;width:100%}
-  .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 16px}.card h3{font-size:19px}.go .cart,.go .more-info{font-size:16px;min-height:46px}
+  .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 16px;grid-auto-flow:row dense}.card h3{font-size:19px}.go .cart,.go .more-info{font-size:16px;min-height:46px}
+  .flow .panel{position:static;padding:16px 0}.flow .side{height:auto}.flow .filtering .side{display:none}.flow .filtering #done{position:static;width:100%;margin-bottom:24px}
 }
+.flow .dock{grid-column:1/-1}
 </style>
 </head>
 <body>
@@ -170,6 +172,7 @@ const label = (kind, v) => kind === 'inst' ? cap(v) : kind === 'level' ? v : (ki
 function draw(stay) {
   const hits = sorted(scores.filter(s => fits(s, state))), picked = ['inst', 'players', 'level', 'length'].flatMap(k => state[k].map(v => [k, v]));
   const open = !picked.length && !state.q.trim(), L = $('list');
+  if (L.contains($('dock'))) play(null);
   panel();
   const n = hits.length, many = n === 1 ? '1 score' : n + ' scores';
   $('tally').textContent = many; $('done').textContent = n ? 'Show ' + many : 'Show results'; $('open').textContent = picked.length ? `Filters (${picked.length})` : 'Filters';
@@ -187,7 +190,7 @@ function draw(stay) {
   } else if (n) html = section('Matching scores', hits);
   else html = `<div class="nope"><h2>Nothing matches all of that</h2><p>Try a different search, or clear the filters. If you’re after something for a particular group, <a href="mailto:${EMAIL}?subject=${encodeURIComponent('Music for my group')}">write to me</a>.</p></div>`;
   L.innerHTML = html; lit();
-  if (!stay) { L.style.scrollBehavior = 'auto'; L.scrollTop = 0; L.style.scrollBehavior = ''; }
+  if (!stay && !FLOW) { L.style.scrollBehavior = 'auto'; L.scrollTop = 0; L.style.scrollBehavior = ''; }
 }
 
 // ---------- events ----------
@@ -208,19 +211,19 @@ $('on').onclick = e => {
   else { state = { ...blank(), sort: state.sort }; $('q').value = ''; draw(); }
   $('list').focus({ preventScroll: true });
 };
-$('open').onclick = () => { $('main').classList.add('filtering'); $('panel').scrollTop = 0; };
-$('done').onclick = () => { $('main').classList.remove('filtering'); $('open').focus({ preventScroll: true }); };
+$('open').onclick = () => { $('main').classList.add('filtering'); $('panel').scrollTop = 0; if (FLOW && spot() > 80) goTo(0); };
+$('done').onclick = () => { $('main').classList.remove('filtering'); if (FLOW) goTo(0, true); $('open').focus({ preventScroll: true }); };
 $('list').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
-  if (b.dataset.play) play(b.dataset.play === playing ? null : scores.find(s => s.WixSlug === b.dataset.play));
+  if (b.dataset.play) play(b.dataset.play === playing ? null : scores.find(s => s.WixSlug === b.dataset.play), b.closest('.card'));
   else if (b.dataset.look) { shots = scores.find(s => s.WixSlug === b.dataset.look).pages; show(0); }
   else if (b.dataset.slug) addToCart(b);
 });
 // The player sits outside the list, so music keeps going while people scroll, search or filter.
 let playing = '';
-function play(s) {
+function play(s, card) {
   playing = s ? s.WixSlug : '';
-  $('dock').hidden = !s; $('dock').classList.toggle('wide', !!s && s.rec.score);
+  seatDock(card); $('dock').hidden = !s; $('dock').classList.toggle('wide', !!s && s.rec.score);
   $('dock').innerHTML = s ? `<div><span><em>${esc(s.Title)}</em></span><button data-stop>Close</button></div>${embed(s.rec.u)}` : '';
   lit();
 }
@@ -230,8 +233,11 @@ $('dock').onclick = e => { if (e.target.closest('[data-stop]')) play(null); };
 // Coming back from a score, the list opens where the visitor left it.
 let before = null, keeping = 0;
 try { if (sessionStorage.getItem('tk-last') === 'piece') before = JSON.parse(sessionStorage.getItem('tk-shop')); sessionStorage.setItem('tk-last', 'store'); } catch (e) {}
-function keep() { try { sessionStorage.setItem('tk-shop', JSON.stringify({ ...state, at: $('list').scrollTop })); } catch (e) {} }
-$('list').addEventListener('scroll', () => { clearTimeout(keeping); keeping = setTimeout(keep, 150); }, { passive: true });
+function keep() { try { sessionStorage.setItem('tk-shop', JSON.stringify({ ...state, at: spot() })); } catch (e) {} }
+const later = () => { clearTimeout(keeping); keeping = setTimeout(keep, 150); };
+$('list').addEventListener('scroll', later, { passive: true });
+addEventListener('message', e => { if (FLOW && scores.length && e.source === window.parent && e.data && e.data.type === 'view') later(); });
+flowing.push(() => play(null));
 document.addEventListener('click', e => { if (e.target.closest('a')) keep(); }, true);
 load().then(d => {
   works = prepare(d); scores = stock(d);
@@ -240,7 +246,7 @@ load().then(d => {
     state.q = String(before.q || ''); if (before.sort in SORTS) state.sort = before.sort; $('q').value = state.q;
   }
   draw();
-  if (before && before.at) { const go = () => $('list').scrollTo({ top: before.at, behavior: 'instant' }); go(); document.fonts.ready.then(go); }
+  if (before && before.at) { const at = before.at, go = () => { if (spot() < 5 || Math.abs(spot() - at) < 400) goTo(at, true); }; go(); document.fonts.ready.then(go); if (IN_SITE) setTimeout(go, 600); }
 })
   .catch(() => { $('list').innerHTML = '<p class="none">The scores couldn’t load. Please refresh the page.</p>'; });
 }

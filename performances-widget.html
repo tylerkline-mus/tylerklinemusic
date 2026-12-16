@@ -624,6 +624,9 @@ function render(performances) {
     section.className = 'year-section';
     list.appendChild(section);
   });
+
+  // With nothing coming up, open on the latest year instead of an empty list
+  if (!upcoming.length && years.length) showYear(String(years[0]));
 }
 
 function buildUpcomingSection(perfs) {

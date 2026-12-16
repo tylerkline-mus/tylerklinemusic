@@ -97,6 +97,7 @@ dialog div button{min-width:56px;min-height:48px;font-weight:500}
 .none button{color:var(--accent);font-weight:500;text-decoration:underline;text-underline-offset:4px;min-height:44px}
 
 @media(max-width:700px){
+  header h1{font-size:min(36px,9.6vw);letter-spacing:.1em}
   .app{padding:18px 16px 0}
   .tools{margin-top:12px;padding-bottom:12px}
   .modes{width:100%}.modes button{flex:1;padding:0 8px}
@@ -108,6 +109,12 @@ dialog div button{min-width:56px;min-height:48px;font-weight:500}
   .photo{float:none;width:100%;margin:0 0 14px}
   .group h2{font-size:36px;padding-top:22px}
 }
+/* On phones inside the site: no box of its own, the page does the scrolling (see FLOW in core.js). */
+.flow,.flow body{height:auto;overflow:hidden}
+.flow .app{height:auto;padding:4px 2px 0}
+.flow .main{display:block;min-height:0;overflow:visible}
+.flow .list{overflow:visible;padding:0 0 32px}
+.flow .dock,.flow .dock.wide{position:static;width:auto;margin:0 0 18px;border:1px solid var(--ink);border-radius:3px}
 </style>
 </head>
 <body>
@@ -314,6 +321,26 @@ $('box').addEventListener('click', e => {
 });
 addEventListener('keydown', e => { if ($('box').open && /^Arrow(Left|Right)$/.test(e.key)) show(at + (e.key === 'ArrowRight' ? 1 : -1)); });
 
+// On phones, the two lists (works and store) are as tall as their content and the visitor scrolls the site's own page,
+// so there's only ever one scroll. The Wix element says so with flow: true. Everywhere else the list scrolls in its own box.
+let FLOW = false;
+const flowing = [];                                                          // what to do when that changes
+const spot = () => FLOW ? VIEW.top : $('list').scrollTop;                     // how far down the list the visitor is
+const goTo = (y, now) => {
+  if (FLOW) { size(); window.parent.postMessage({ type: 'goto', top: y, now: !!now }, '*'); }
+  else $('list').scrollTo(now ? { top: y, behavior: 'instant' } : { top: y });
+};
+const yOf = el => FLOW ? el.getBoundingClientRect().top : el.offsetTop;
+if (document.querySelector('.app')) addEventListener('message', e => {
+  if (e.source !== window.parent || !e.data || e.data.type !== 'view') return;
+  const on = !!e.data.flow; if (on === FLOW) return;
+  FLOW = on; document.documentElement.classList.toggle('flow', on); flowing.forEach(f => f()); size();
+});
+// The player. On phones it opens under the piece that was pressed; everywhere else it stays in view beside the list.
+function seatDock(card) {
+  const d = $('dock'); if (FLOW && card) card.after(d); else if (d.parentElement !== document.querySelector('.app')) document.querySelector('.app').append(d);
+}
+
 // Tells the Wix page how tall the content is, whenever that changes.
 const size = () => { if (window.parent !== window) window.parent.postMessage({ type: 'resize', height: Math.ceil(document.body.getBoundingClientRect().height) }, '*'); };
 new ResizeObserver(size).observe(document.body);
@@ -398,6 +425,7 @@ function card(w, compact) {
   if (sale.length === 1) acts.push(cartButton(sale[0].item, '', `Add score to cart, ${money(sale[0].item.Price)}`));
   if (sale.length > 1) acts.push(`<button data-buy="${w.slug}" aria-expanded="false">Choose from ${sale.length} editions</button>`);
   if (!sale.length && outside) acts.push(`<a href="${outside}" target="_blank" rel="noopener">Get the score</a>`);
+  else if (!sale.length && w.Status !== 'In Progress') acts.push(`<a href="mailto:${EMAIL}?subject=${encodeURIComponent('Score inquiry: ' + w.Work)}">Ask for the score</a>`);
   if (w.count > 1) acts.push(`<span>Performed ${w.count} times</span>`);
   const photo = !compact && w.Photo ? `<img class="photo" src="${esc(w.Photo)}" alt="" loading="lazy">` : '';
   const facts = [w.Instrumentation, w.Duration.replace('~', 'about '), compact ? w.Year + (w.first ? ` (first written ${w.first})` : '') : ''].filter(Boolean).map(esc).join(' &nbsp;·&nbsp; ');
@@ -443,6 +471,7 @@ function draw() {
     }
   }
   const L = $('list');
+  if (L.contains($('dock'))) play(null);
   L.classList.toggle('compact', !byYear); $('rail').classList.toggle('who', !byYear); $('rail').setAttribute('aria-label', byYear ? 'Jump to a year' : 'Who’s playing?');
   L.innerHTML = groups.length
     ? groups.map(([h, ws, old]) => `<section class="group"><h2>${esc(h)}</h2>${ws.map(w => card(w, !byYear)).join('')}${(old || []).map(w => `<p class="work older"><em>${esc(w.Work)}</em> <button data-go="${w.slug}">See the ${esc(w.year)} version</button></p>`).join('')}</section>`).join('')
@@ -470,7 +499,7 @@ $('rail').onclick = e => {
   if ('year' in b.dataset) {
     const i = +b.dataset.year, s = document.querySelectorAll('.group')[i];
     jumping = Date.now() + 900; mark(i);
-    $('list').scrollTo({ top: s.offsetTop });
+    goTo(yOf(s));
   } else {
     const v = b.dataset.inst; state.inst = state.inst.includes(v) ? state.inst.filter(x => x !== v) : [...state.inst, v];
     draw(); $('rail').scrollTo(0, 0);
@@ -488,7 +517,7 @@ $('list').addEventListener('scroll', () => {
 $('list').addEventListener('click', e => {
   if (e.target.id === 'clear') { state.q = ''; state.inst = []; $('q').value = ''; draw(); return; }
   const go = e.target.closest('[data-go]');
-  if (go) { $('list').scrollTo({ top: $('w-' + go.dataset.go).offsetTop }); return; }
+  if (go) { goTo(yOf($('w-' + go.dataset.go))); return; }
   const b = e.target.closest('button'); if (!b) return;
   const w = works.find(x => x.slug === (b.dataset.play || b.dataset.look || b.dataset.buy));
   if (b.dataset.play) play(b.dataset.play === playing ? null : w);
@@ -505,7 +534,7 @@ let playing = '';
 function play(w) {
   playing = w ? w.slug : '';
   const r = w && recordings(w)[0];
-  $('dock').hidden = !w; $('dock').classList.toggle('wide', !!r && r.score);
+  seatDock(w && $('w-' + w.slug)); $('dock').hidden = !w; $('dock').classList.toggle('wide', !!r && r.score);
   $('dock').innerHTML = w ? `<div><a ${top(pageOf(w))}>${esc(w.Work)}</a><button data-stop>Close</button></div>${embed(r.u)}` : '';
   lit();
 }
@@ -515,13 +544,16 @@ $('dock').onclick = e => { if (e.target.closest('[data-stop]')) play(null); };
 let before = null;
 try { if (sessionStorage.getItem('tk-last') === 'piece') before = JSON.parse(sessionStorage.getItem('tk-list')); sessionStorage.setItem('tk-last', 'list'); } catch (e) {}
 let keeping = 0;
-function keep() { try { sessionStorage.setItem('tk-list', JSON.stringify({ ...state, at: $('list').scrollTop })); } catch (e) {} }
-$('list').addEventListener('scroll', () => { clearTimeout(keeping); keeping = setTimeout(keep, 150); }, { passive: true });
+function keep() { try { sessionStorage.setItem('tk-list', JSON.stringify({ ...state, at: spot() })); } catch (e) {} }
+const later = () => { clearTimeout(keeping); keeping = setTimeout(keep, 150); };
+$('list').addEventListener('scroll', later, { passive: true });
+addEventListener('message', e => { if (FLOW && works.length && e.source === window.parent && e.data && e.data.type === 'view') later(); });
+flowing.push(() => play(null));
 document.addEventListener('click', e => { if (e.target.closest('a')) keep(); }, true);
 function reopen() {
   if (!before) return;
-  const L = $('list'), go = () => { L.scrollTo({ top: before.at || 0, behavior: 'instant' }); };
-  go(); document.fonts.ready.then(() => { if (L.scrollTop < 5 || Math.abs(L.scrollTop - before.at) < 400) go(); });
+  const at = before.at || 0, go = () => { if (at && (spot() < 5 || Math.abs(spot() - at) < 400)) goTo(at, true); };
+  go(); document.fonts.ready.then(go); if (IN_SITE) setTimeout(go, 600);
 }
 load().then(d => {
   works = prepare(d); works.forEach(w => { w.ways = parties(w); });
