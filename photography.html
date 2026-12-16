@@ -139,7 +139,8 @@ const by=id=>PB.get(id),of=c=>P.filter(p=>p.in.includes(c)),n=x=>x+(x==1?' photo
 const img=(p,big)=>`<img src="${E(src(p,big?'l':'m'))}" ${big?'':`srcset="${E(src(p,'m'))} 900w, ${E(src(p,'l'))} 2000w" sizes="${big===false?'(max-width:600px) 34vw, 25vw':'(max-width:600px) 100vw, 60vw'}"`} width="2000" height="${Math.round(2000/p.r)}" loading="lazy" decoding="async" alt="${E(p.alt)}">`;
 const ph=(p,num,sm)=>`<button class="ph" data-p="${E(p.id)}" style="--r:${+p.r}">${img(p,sm?false:undefined)}${num?`<span>${num===true?+p.n:E(num)}</span>`:''}</button>`;
 const index=k=>$('#indexview').innerHTML=C.filter(c=>c.k==k).map(c=>`<a class="c" href="#${E(c.id)}">${img(by(c.cover))}<div><h2>${E(c.t)}</h2><p>${c.m?E(c.m)+', ':''}${n(of(c.id).length)}</p></div></a>`).join('')||'<p style="grid-column:1/-1">Nothing here yet.</p>';
-const front=()=>{if(R.length)$('#indexview').insertAdjacentHTML('beforeend',`<section class="full"><h3>Latest roll</h3>${rollCard(R[0])}</section>`)}; // under the collections
+const newest=R.find(r=>r.id==D.rolls.find(x=>when(x)==when(R[0]))?.id)||R[0]; // newest month; within it, the last one uploaded
+const front=()=>{if(R.length)$('#indexview').insertAdjacentHTML('beforeend',`<section class="full"><h3>Latest roll</h3>${rollCard(newest)}</section>`)}; // under the collections
 
 let list=P,opener;const ri=p=>R.findIndex(r=>r.id==p.roll);
 function entry(c){
