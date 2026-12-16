@@ -24,6 +24,7 @@ header h1{font-weight:200;font-size:clamp(32px,6vw,48px);line-height:1.1;letter-
 nav{display:flex;gap:clamp(16px,2vw,26px)}
 nav a{min-height:44px;display:flex;align-items:center;text-decoration:none;font-weight:500;color:var(--soft)}
 nav a span{border-bottom:2px solid transparent;padding-bottom:2px}
+main>header{position:sticky;top:0;z-index:5;background:#fff;padding-block:6px}@media(max-width:600px){main>header{top:-46px}}
 nav a[aria-current] {color:var(--ink)}nav a[aria-current] span{border-color:var(--ink)}
 </style>
 <header><h1>Photography</h1><nav aria-label="Photography"><a href="#collections"><span>Collections</span></a><a href="#portfolios"><span>Portfolios</span></a><a href="#rolls"><span>Rolls</span></a><a href="#threads"><span>Threads</span></a></nav></header>
@@ -183,6 +184,8 @@ function threads(h){
 $('#filters').onclick=e=>{const b=e.target.closest('button');if(!b)return;const{k,v}=b.dataset,y=scrollY;keep={k,v,y};location.hash=link({...sel,[k]:sel[k]==v?null:v})};
 $('#clear').onclick=()=>{keep={y:scrollY};location.hash='#threads'};
 let keep=null,routed=false;
+// the Wix page shows a copy of these tabs once this header has scrolled away
+const tabs=()=>{if(!FRAMED)return;const a=[...document.querySelectorAll('main>header nav a')].filter(x=>!x.hidden);up({type:'tabs',hash:location.hash,on:a.find(x=>x.hasAttribute('aria-current'))?.hash,tabs:a.map(x=>({hash:x.hash,text:x.textContent})),bottom:$('main>header').getBoundingClientRect().bottom})};
 let cur='';
 function route(h=location.hash.slice(1)){
   cur=h;const c=C.find(c=>c.id==h),ro=R.find(r=>'roll-'+r.id==h),v=c||ro?'entry':h=='rolls'?'rolls-view':h=='threads'||h.startsWith('t-')?'threads-view':'indexview';
@@ -193,7 +196,7 @@ function route(h=location.hash.slice(1)){
   $('#say').textContent={indexview:k=='p'?'Subjects I keep coming back to, wherever I am.':'A trip, a residency, or a stretch of time.','rolls-view':'Every frame from a single roll of film, in the order I shot them, misfires included.','threads-view':'Follow one month, place, continent or film across my photos.'}[v]||'';$('#say').hidden=v=='entry';
   const on=v=='threads-view'?'#threads':ro||v=='rolls-view'?'#rolls':k=='c'?'#collections':'#portfolios';
   document.querySelectorAll('nav a').forEach(a=>a.hash==on?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
-  scrollTo(0,keep?keep.y:0);if(FRAMED)up({type:'where',hash:h,top:!keep&&routed});routed=true;if(keep?.k)[...$('#filters').querySelectorAll('button')].find(b=>b.dataset.k==keep.k&&b.dataset.v==keep.v)?.focus({preventScroll:true});keep=null;
+  tabs();scrollTo(0,keep?keep.y:0);if(FRAMED)up({type:'where',hash:h,top:!keep&&routed});routed=true;if(keep?.k)[...$('#filters').querySelectorAll('button')].find(b=>b.dataset.k==keep.k&&b.dataset.v==keep.v)?.focus({preventScroll:true});keep=null;
 }
 addEventListener('hashchange',()=>route());route();
 
@@ -216,7 +219,7 @@ addEventListener('message',e=>{if(e.source!==parent||!e.data)return;const d=e.da
   if(FRAMED&&d.type=='photoClosed'){if(d.hash)location.hash=d.hash;else if(opener?.isConnected)opener.focus({preventScroll:true})}
   if(FRAMED&&d.type=='view'){const end=d.top+d.height+1600;document.querySelectorAll('main img[loading=lazy]').forEach(x=>{const t=x.getBoundingClientRect().top;if(x.offsetParent&&t<end&&t>d.top-1600)x.loading='eager'})}
   if(ONLY&&d.type=='photo'){route(String(d.hash||''));requestAnimationFrame(()=>requestAnimationFrame(()=>show(d.id)))}});
-if(FRAMED){const m=$('main');new ResizeObserver(()=>up({type:'resize',height:Math.ceil(m.getBoundingClientRect().height)+1})).observe(m)}
+if(FRAMED){const m=$('main');new ResizeObserver(()=>{up({type:'resize',height:Math.ceil(m.getBoundingClientRect().height)+1});tabs()}).observe(m)}
 const dark=on=>{$('#view').classList.toggle('dark',on);$('#theatre').textContent=on?'White view':'Theatre view';try{localStorage.setItem('kline-theatre',on?1:'')}catch{}};
 let was;try{was=localStorage.getItem('kline-theatre')}catch{}dark(!!was);
 $('#theatre').onclick=()=>dark(!$('#view').classList.contains('dark'));

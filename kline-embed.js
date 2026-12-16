@@ -9,7 +9,7 @@
     if (a === 'product-page' && b) return 'piece.html?site=1&v=3&score=' + encodeURIComponent(b);
     if (a === 'compositions') return 'compositions.html?site=1&v=5';
     if (a === 'sheet-music-store') return 'store.html?site=1&v=5';
-    if (a === 'film-photography' || a === 'photography') return 'photography.html?site=1&v=2';
+    if (a === 'film-photography' || a === 'photography') return 'photography.html?site=1&v=3';
     if (a === '' || a === 'home') return 'home.html?site=1';
     return '';
   };
@@ -50,6 +50,7 @@
       removeEventListener('message', this.onmsg); removeEventListener('scroll', this.onview); removeEventListener('resize', this.onview); if (this.onhash) removeEventListener('hashchange', this.onhash);
       if (this.watch) { this.watch.disconnect(); this.watch = null; removeEventListener('resize', this.onfit); removeEventListener('wheel', this.onwheel); this.lock(false); }
       this.lift(false); this.frame = null; this.over(false); if (this.big) { this.big.remove(); this.big = null; }
+      if (this.pin) { this.pin.remove(); this.pin = null; }
     }
     tall() { return Math.max(560, Math.min(940, innerHeight - 40)); }          // until the list has reported its height
     // On a computer, the works list and the score pages fill the space under the menu exactly and scroll inside it.
@@ -81,6 +82,7 @@
       if (!this.frame) return;
       const r = this.frame.getBoundingClientRect(), top = Math.max(0, -r.top);
       this.tell({ type: 'view', fills: !!this.locked, flow: !!this.flow, top, height: Math.max(240, Math.min(innerHeight, r.bottom) - Math.max(0, r.top)) });
+      this.stick(r);
       this.lift((!!this.flow || (this.photos && !this.shade)) && -r.top > innerHeight * 1.5 && r.bottom > innerHeight);
     }
     lift(on) {                                                                 // on a phone, a way back up to the filters from far down a list
@@ -99,9 +101,52 @@
     // Photography: the full-screen viewer is a second frame laid over the whole page, so nothing in Wix can cut it off.
     viewer() {
       const b = this.big = document.createElement('iframe');
-      b.src = BASE + 'photography.html?viewer=1&v=2'; b.title = 'Photo viewer'; b.setAttribute('aria-hidden', 'true');
+      b.src = BASE + 'photography.html?viewer=1&v=3'; b.title = 'Photo viewer'; b.setAttribute('aria-hidden', 'true');
       b.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;background:#fff;z-index:2147483647;display:none';
       document.body.append(b);
+    }
+    // Photography: once the gallery's own header has scrolled away, a slim copy of its tabs stays at the top of the window.
+    // It lives here, not in the frame, because only the Wix page scrolls.
+    tabs(d) {
+      if (!Array.isArray(d.tabs)) return;
+      if (!this.pin) {
+        const font = document.createElement('link');
+        font.rel = 'stylesheet'; font.href = 'https://fonts.googleapis.com/css2?family=Jost:wght@200;500&display=swap';
+        document.head.append(font);
+        const n = this.pin = document.createElement('nav');
+        n.setAttribute('aria-label', 'Photography, always in view'); n.hidden = true; n.className = 'kline-pin';
+        n.innerHTML = '<style>.kline-pin{position:fixed;left:0;right:0;top:0;z-index:49;background:#fff;border-bottom:1px solid #dedede;box-sizing:border-box;font:500 17px/1.2 Jost,Futura,futura-lt-w01-book,sans-serif}.kline-pin[hidden]{display:none}'
+          + '.kline-pin>div{display:flex;justify-content:space-between;align-items:center;box-sizing:border-box;padding:0 20px;margin:0}'
+          + '.kline-pin button{font:inherit;color:#444;background:none;border:0;padding:0;margin:0;height:52px;min-width:44px;cursor:pointer}.kline-pin button:focus-visible{outline:2px solid #4d6b7a;outline-offset:-2px}'
+          + '.kline-pin span{display:inline-block;border-bottom:2px solid transparent;padding-bottom:2px}.kline-pin [aria-current]{color:#1a1a1a}.kline-pin [aria-current] span{border-color:#1a1a1a}'
+          + '.kline-pin .name{font-weight:200;font-size:24px;letter-spacing:.16em;text-transform:uppercase;color:#1a1a1a}.kline-pin .set{display:flex;gap:clamp(16px,2vw,26px)}'
+          + '@media(max-width:700px){.kline-pin .name{display:none}.kline-pin .set{flex:1;justify-content:space-between;max-width:360px;gap:8px}}</style><div><button type="button" class="name">Photography</button><div class="set"></div></div>';
+        n.querySelector('.name').onclick = () => this.go(0);
+        document.body.append(n);
+      }
+      this.headEnd = +d.bottom || 0;
+      const key = JSON.stringify([d.tabs, d.on, d.hash]);
+      if (key !== this.pinKey) {
+        this.pinKey = key;
+        this.pin.querySelector('.set').replaceChildren(...d.tabs.map(t => {
+          const b = document.createElement('button'), s = document.createElement('span');
+          b.type = 'button'; s.textContent = t.text; b.append(s);
+          if (t.hash === d.on) b.setAttribute('aria-current', 'page');
+          b.onclick = () => t.hash === (d.hash || '#collections') ? this.go(0) : this.tell({ type: 'route', hash: t.hash });   // already there: back to the top
+          return b;
+        }));
+      }
+      this.view();
+    }
+    stick(r) {
+      if (!this.pin) return;
+      const menu = document.querySelector('header'), m = menu && menu.getBoundingClientRect();
+      const under = m && scrollY > m.height && m.top >= -1 && m.top < 40 ? Math.max(0, m.bottom) : 0;   // if the Wix menu is ever set to stay put, sit just below it
+      const on = !this.shade && r.top + this.headEnd < under + 48 && r.bottom > under + 160;
+      this.pin.hidden = !on;
+      if (!on) return;
+      const wide = Math.min(1320, r.width), box = this.pin.lastElementChild;
+      this.pin.style.top = under + 'px'; box.style.width = wide + 'px'; box.style.marginLeft = r.left + (r.width - wide) / 2 + 'px';
     }
     over(on) {
       if (on === !!this.shade) return;
@@ -131,6 +176,7 @@
       if (!live) return;
       this.frame = live;
       const d = e.data;
+      if (this.photos && d.type === 'tabs') this.tabs(d);
       if (this.photos && d.type === 'photo') { this.tell({ type: 'photoOpening' }); this.openPhoto(d); }
       if (this.photos && d.type === 'where') {                                 // keeps the page's address in step, so a link to one collection can be shared
         const hash = /^[a-z0-9-]+$/i.test(d.hash || '') ? '#' + d.hash : '';
