@@ -58,6 +58,7 @@ h1{font-style:italic;font-weight:300;font-size:clamp(34px,6vw,54px);line-height:
 .score .buy>.cart:hover{background:var(--accent)}
 .get{margin:14px 0 22px;padding-left:20px;color:var(--body)}.get li{padding:1px 0}
 .score .line{display:inline-flex;min-height:44px;align-items:center;margin-top:12px;font-weight:500}
+.whofor{margin:26px 0 30px;max-width:66ch}.whofor:first-child{margin-top:0}.whofor h2{font-weight:300;font-size:26px;line-height:1.2;margin-bottom:8px}.whofor p{color:var(--body)}.viewer+.whofor{margin-top:18px}
 .leaf{display:block;width:100%;background:var(--tint);border-radius:3px;padding:20px}
 .leaf img{display:block;margin:auto;max-width:100%;height:min(74vh,640px);object-fit:contain}
 .turn{display:flex;justify-content:space-between;align-items:center;gap:12px;color:var(--soft)}
@@ -115,7 +116,7 @@ dialog div button{min-width:56px;min-height:48px;font-weight:500}
   .page{padding:14px 16px 44px}.trail.up{justify-content:flex-start;margin:-12px 0 0}
   .top.pic{grid-template-columns:minmax(0,1fr)}.top.pic img,.top.pic figure{order:-1}
   .cols{display:flex;flex-direction:column;align-items:stretch;gap:28px}
-  .cols:not(.score) .left,.side{display:contents}.shot{order:-1;margin:0}.media{order:0}.inside{order:1;margin-top:0}.cols:not(.score) .buy{order:2}.info{order:3}
+  .cols:not(.score) .left,.side{display:contents}.shot{order:-1;margin:0}.media{order:0}.inside{order:1;margin-top:0}.cols:not(.score) .buy{order:2}.info{order:3}.score .whofor{order:2}.score .more{order:4}.score .trail{order:5}
   .cols .info,.cols .media+.info,.cols .inside+.info{margin-top:0}.score{gap:24px}.score .left{display:flex;flex-direction:column;gap:24px}
   .leaf{padding:8px}.leaf img{height:auto;max-height:70vh}.score h1{font-size:32px}
   .shots{display:flex;overflow-x:auto}.shots button{flex:0 0 44%}
@@ -446,7 +447,7 @@ function draw() {
         <ul class="get">${split(item.FileDescription, '·').map(x => `<li>${esc(x)}</li>`).join('')}</ul>
         ${leaf && !film ? player() : ''}
         ${page ? `<a class="line" ${top(page)}>About this piece</a>` : ''}${ON_SITE ? `<a class="line" ${top(SITE + '/sheet-music-store')}>&larr;&nbsp; All scores</a>` : ''}${ask(w)}</aside>
-      <div class="left">${leaf || player() || cover}${tabBox(tabs)}
+      <div class="left">${leaf || player() || cover}${item.WhoItsFor ? `<div class="whofor"><h2>Who it’s for</h2><p>${rich(item.WhoItsFor)}</p></div>` : ''}${tabBox(tabs)}
       ${others.length ? `<section class="more"><h2>Other versions</h2><div class="others">${others.map(v => buy(v, w)).join('')}</div></section>` : ''}
       ${ON_SITE ? `<nav class="trail end" aria-label="Keep browsing"><a ${top(SITE + '/sheet-music-store')}>&larr;&nbsp; Back to all scores</a><a ${top(SITE + '/compositions')}>All ${works.length} compositions</a></nav>` : ''}</div></div>`;
   } else {

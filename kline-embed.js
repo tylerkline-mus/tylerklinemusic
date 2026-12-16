@@ -6,7 +6,7 @@
   const pick = path => {
     const [, a = '', b = ''] = decodeURIComponent(path).replace(/\/+$/, '').split('/');
     if (a === 'works' && b) return 'piece.html?site=1&parts=below&work=' + encodeURIComponent(b);
-    if (a === 'product-page' && b) return 'piece.html?site=1&v=2&score=' + encodeURIComponent(b);
+    if (a === 'product-page' && b) return 'piece.html?site=1&v=3&score=' + encodeURIComponent(b);
     if (a === 'compositions') return 'compositions.html?site=1&v=5';
     if (a === 'sheet-music-store') return 'store.html?site=1&v=5';
     if (a === '' || a === 'home') return 'home.html?site=1';
