@@ -352,6 +352,19 @@ const FAMILIES = [
 ];
 const SIZES = [['solo','Solo'],['duo','Duos'],['small chamber','Small chamber'],['large chamber','Large chamber'],['orchestral','Orchestra']];
 
+// ---------- who can play it ----------
+const WORDS = { percussion: /percussion|marimba|vibraphone|xylophone|timpani|drum/, flute: /flute|piccolo/, 'French horn': /horn/, 'double bass': /double bass|contrabass(?!oon)/, electronics: /electronic|media/, voice: /voice|soprano|mezzo|tenor(?! (trom|sax))|baritone|choir/ };
+const says = (text, i) => (WORDS[i] || new RegExp(plain(i))).test(text);
+const GROUPS = { duo: 2, trio: 3, quartet: 4, quintet: 5, sextet: 6, septet: 7, octet: 8 };
+// Everyone picked needs a chair of their own.
+function seats(s, want) {
+  if (!want.length) return true;
+  if (!s.chairs.length) return want.every(i => s.inst.includes(i));
+  const go = (k, used) => k === want.length || s.chairs.some((c, j) => !used.includes(j) && c.includes(want[k]) && go(k + 1, [...used, j]));
+  return go(0, []);
+}
+const only = (s, want) => s.chairs.length ? s.chairs.every(c => c.some(i => want.includes(i))) : s.inst.every(i => want.includes(i));
+
 function gig(p) {
   const who = split(p['Performer(s)/Ensembles'], '\n').join('; '), where = [split(p['Venue/Event'], '\n').map(x => x.replace(/\s*\|$/, '')).join(', '), p.City, p.State, p.Country === 'United States' ? '' : p.Country].filter(x => /[^\s-]/.test(x || ''));
   return `<li><time>${day(p.date)}</time><div>${p.upcoming ? '<b>Upcoming</b> &nbsp;' : ''}${esc(who)}<small>${esc([...new Set(where)].join(', '))}${/\*/.test(p.Composition) ? ' &nbsp;·&nbsp; <b>Premiere</b>' : ''}</small></div></li>`;

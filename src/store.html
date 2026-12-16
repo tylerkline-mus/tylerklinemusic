@@ -108,9 +108,6 @@ function minutes(s) {   // "~20-25 minutes", "~8 minutes 30 seconds", "~45 secon
   const t = String(s).split(/ to /).pop(), m = t.match(/([\d.]+)(?:\s*[-–]\s*[\d.]+)?\s*min/i), sec = t.match(/([\d.]+)\s*sec/i);
   return m || sec ? (m ? +m[1] : 0) + (sec ? +sec[1] / 60 : 0) : null;
 }
-const WORDS = { percussion: /percussion|marimba|vibraphone|xylophone|timpani|drum/, flute: /flute|piccolo/, 'French horn': /horn/, 'double bass': /double bass|contrabass(?!oon)/, voice: /voice|soprano|mezzo|tenor(?! (trom|sax))|baritone|choir/ };
-const says = (text, i) => (WORDS[i] || new RegExp(plain(i))).test(text);
-const GROUPS = { duo: 2, trio: 3, quartet: 4, quintet: 5, sextet: 6, septet: 7, octet: 8 };
 // Each chair in the piece, with the instruments that can sit in it: "tenor trombone or euphonium + piano" is [[trombone, euphonium], [piano]].
 function chairs(e, inst) {
   const text = plain(e.Instrumentation), group = Object.keys(GROUPS).find(g => new RegExp('\\b' + g + '\\b').test(text));
@@ -128,14 +125,6 @@ function stock(d) {
 }
 
 // ---------- matching ----------
-// Everyone picked needs a chair of their own.
-function seats(s, want) {
-  if (!want.length) return true;
-  if (!s.chairs.length) return want.every(i => s.inst.includes(i));
-  const go = (k, used) => k === want.length || s.chairs.some((c, j) => !used.includes(j) && c.includes(want[k]) && go(k + 1, [...used, j]));
-  return go(0, []);
-}
-const only = (s, want) => s.chairs.length ? s.chairs.every(c => c.some(i => want.includes(i))) : s.inst.every(i => want.includes(i));
 function words(s, q) {
   const phrase = plain(q).trim(); if (!phrase) return true;
   return s.hay.includes(phrase) || phrase.split(/[\s,+&]+/).filter(t => t && t !== 'and' && t !== 'for').every(t => s.hay.includes(t));

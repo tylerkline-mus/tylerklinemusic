@@ -218,3 +218,16 @@ const FAMILIES = [
   ['More', ['voice','electronics','orchestra']]
 ];
 const SIZES = [['solo','Solo'],['duo','Duos'],['small chamber','Small chamber'],['large chamber','Large chamber'],['orchestral','Orchestra']];
+
+// ---------- who can play it ----------
+const WORDS = { percussion: /percussion|marimba|vibraphone|xylophone|timpani|drum/, flute: /flute|piccolo/, 'French horn': /horn/, 'double bass': /double bass|contrabass(?!oon)/, electronics: /electronic|media/, voice: /voice|soprano|mezzo|tenor(?! (trom|sax))|baritone|choir/ };
+const says = (text, i) => (WORDS[i] || new RegExp(plain(i))).test(text);
+const GROUPS = { duo: 2, trio: 3, quartet: 4, quintet: 5, sextet: 6, septet: 7, octet: 8 };
+// Everyone picked needs a chair of their own.
+function seats(s, want) {
+  if (!want.length) return true;
+  if (!s.chairs.length) return want.every(i => s.inst.includes(i));
+  const go = (k, used) => k === want.length || s.chairs.some((c, j) => !used.includes(j) && c.includes(want[k]) && go(k + 1, [...used, j]));
+  return go(0, []);
+}
+const only = (s, want) => s.chairs.length ? s.chairs.every(c => c.some(i => want.includes(i))) : s.inst.every(i => want.includes(i));

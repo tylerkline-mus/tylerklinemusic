@@ -32,15 +32,19 @@ header h1{margin:0;font-weight:200;font-size:clamp(32px,6vw,48px);line-height:1.
 .find input{width:100%;min-height:44px;padding:0 14px;border:1px solid #8A8A8A;border-radius:3px;background:#fff}
 .find input::placeholder{color:#666;opacity:1}
 
-.main{flex:1;display:grid;grid-template-columns:150px minmax(0,1fr);min-height:0}
-.rail{scrollbar-width:thin;scrollbar-color:var(--rule) transparent;overflow-y:auto;padding:20px 0 28px;border-right:1px solid var(--rule)}
-.rail button{display:flex;justify-content:space-between;gap:8px;width:100%;min-height:38px;align-items:center;text-align:left;padding:0 14px 0 4px;color:var(--soft);border-right:3px solid transparent}
+.list{flex:1}.main{flex:1;display:flex;flex-direction:column;min-height:0}
+.rail{flex:none;display:flex;flex-wrap:wrap;border-bottom:1px solid var(--rule)}
+.rail button{min-height:46px;padding:0 9px;color:var(--soft);border-bottom:3px solid transparent;white-space:nowrap}
 .rail button:hover{color:var(--ink);background:var(--tint)}
-.rail button[aria-current=true]{color:var(--ink);font-weight:500;border-right-color:var(--accent)}
-.rail b{font-weight:400;color:var(--soft);font-size:15px}
-.rail h3{margin:18px 4px 4px;font-size:14px;font-weight:500;color:var(--accent)}
-.rail h3:first-child{margin-top:0}
-.list{overflow-y:auto;scroll-behavior:smooth;padding:0 8px 60px 36px;position:relative}
+.rail button[aria-current=true]{color:var(--ink);font-weight:500;border-bottom-color:var(--accent)}
+.rail.who{gap:6px;align-items:center;padding:12px 0}
+.who strong{font-weight:500;font-size:18px;margin-right:8px}
+.who span{color:var(--soft);font-size:16px;margin:0 4px}.who span a{color:var(--accent)}
+.who button{min-height:36px;padding:0 11px;border:1px solid #8A8A8A;border-radius:3px;font-size:16px;line-height:1.2;color:var(--ink);background:#fff}
+.who button b{font-weight:400;font-size:14px;color:var(--soft);margin-left:3px}
+.who button:hover{border-color:var(--ink)}
+.who button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}.who button[aria-pressed=true]::after{content:" \00d7"}
+.list{overflow-y:auto;scroll-behavior:smooth;padding:0 14px 60px 0;position:relative}
 
 .group h2{margin:0;padding:30px 0 6px;font-weight:200;font-size:44px;line-height:1;letter-spacing:.04em}
 .compact .group h2{font-size:26px;font-weight:300;padding-top:26px;letter-spacing:.02em}
@@ -97,11 +101,8 @@ dialog div button{min-width:56px;min-height:48px;font-weight:500}
   .tools{margin-top:12px;padding-bottom:12px}
   .modes{width:100%}.modes button{flex:1;padding:0 8px}
   .find{flex:1 1 100%}
-  .main{display:flex;flex-direction:column}
-  .rail{display:flex;flex:none;overflow-x:auto;overflow-y:hidden;padding:0;border-right:0;border-bottom:1px solid var(--rule);gap:4px}
-  .rail h3{display:none}
-  .rail button{width:auto;flex:none;min-height:46px;padding:0 10px;border-right:0;border-bottom:3px solid transparent;white-space:nowrap}
-  .rail button[aria-current=true]{border-bottom-color:var(--accent)}
+  .rail:not(.who){flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.rail:not(.who) button{flex:none}
+  .rail.who{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:8px 0}.who>*{flex:none}.who strong{display:none}.who button{min-height:44px;padding:0 13px}
   .list{flex:1;padding:0 0 48px}
   .dock,.dock.wide{position:static;width:auto;flex:none;margin:0 -16px;border-width:1px 0 0;border-radius:0}.dock .yt{aspect-ratio:auto;height:200px}
   .photo{float:none;width:100%;margin:0 0 14px}
@@ -122,7 +123,7 @@ dialog div button{min-width:56px;min-height:48px;font-weight:500}
     </div>
   </header>
   <div class="main">
-    <nav class="rail" id="rail" aria-label="Jump to"></nav>
+    <nav class="rail" id="rail" aria-label="Jump to a year"></nav>
     <div class="list" id="list" tabindex="-1"><p class="none">Loading the catalog…</p></div>
   </div>
   <aside class="dock" id="dock" aria-label="Now playing" hidden></aside>
@@ -351,11 +352,39 @@ const FAMILIES = [
 ];
 const SIZES = [['solo','Solo'],['duo','Duos'],['small chamber','Small chamber'],['large chamber','Large chamber'],['orchestral','Orchestra']];
 
+// ---------- who can play it ----------
+const WORDS = { percussion: /percussion|marimba|vibraphone|xylophone|timpani|drum/, flute: /flute|piccolo/, 'French horn': /horn/, 'double bass': /double bass|contrabass(?!oon)/, electronics: /electronic|media/, voice: /voice|soprano|mezzo|tenor(?! (trom|sax))|baritone|choir/ };
+const says = (text, i) => (WORDS[i] || new RegExp(plain(i))).test(text);
+const GROUPS = { duo: 2, trio: 3, quartet: 4, quintet: 5, sextet: 6, septet: 7, octet: 8 };
+// Everyone picked needs a chair of their own.
+function seats(s, want) {
+  if (!want.length) return true;
+  if (!s.chairs.length) return want.every(i => s.inst.includes(i));
+  const go = (k, used) => k === want.length || s.chairs.some((c, j) => !used.includes(j) && c.includes(want[k]) && go(k + 1, [...used, j]));
+  return go(0, []);
+}
+const only = (s, want) => s.chairs.length ? s.chairs.every(c => c.some(i => want.includes(i))) : s.inst.every(i => want.includes(i));
+
 // With the pointer over the title, search, or the site's menu, the wheel still scrolls the list.
 const roll = by => $('list').scrollBy({ top: by, behavior: 'instant' });
 addEventListener('message', e => { if (e.source === window.parent && e.data && e.data.type === 'wheel') roll(+e.data.by || 0); });
 document.querySelector('.app > header').addEventListener('wheel', e => { if (!e.ctrlKey) roll(e.deltaY * (e.deltaMode === 1 ? 18 : 1)); }, { passive: true });
-const state = { mode: 'year', inst: '', q: '' };
+const state = { mode: 'year', inst: [], q: '' };
+// Every way a piece can be played (its own scoring and its other versions), each as a list of chairs and the instruments that can sit in them.
+function parties(w) {
+  const texts = [w.Instrumentation, ...w.also.map(v => v.name), ...w.scores.map(s => s.Instrumentation)].filter(Boolean).map(plain);
+  const rest = w.inst.filter(i => !texts.some(t => says(t, i)) && !(texts.some(t => /string quartet/.test(t)) && ['violin', 'viola', 'cello'].includes(i)));
+  const ways = texts.map(t => {
+    if (/string quartet/.test(t)) return { big: true, chairs: [['violin'], ['violin'], ['viola'], ['cello']] };
+    if (new RegExp('\\b(choir|' + Object.keys(GROUPS).join('|') + ')\\b').test(t)) return { big: !/\bduo\b/.test(t), chairs: w.inst.filter(i => says(t, i)).map(i => [i]) };
+    // "low brass soloist" names nobody, so the instruments the sheet lists and no scoring names sit there
+    return { chairs: t.split(/[+,]/).map(p => { const who = w.inst.filter(i => says(p, i)); return who.length || !/\w/.test(p) ? who : rest; }).filter(c => c.length) };
+  }).filter(v => v.chairs.length);
+  const left = rest.filter(i => !ways.some(v => v.chairs.some(x => x.includes(i))));
+  if (left.length) ways.push({ chairs: w.inst.map(i => [i]) });
+  return ways.map((v, at) => ({ ...v, inst: v.chairs.flat(), at }));
+}
+const way = (w, want) => w.ways.find(p => only(p, want) && seats(p, want)) || w.ways.find(p => seats(p, want));
 
 // ---------- drawing ----------
 function card(w, compact) {
@@ -397,20 +426,27 @@ function draw() {
     groups = years.map(y => [y, hits.filter(w => w.year === y), refreshed.filter(w => w.first === y)]);
     $('rail').innerHTML = years.map((y, i) => `<button data-year="${i}"${i ? '' : ' aria-current="true"'}>${esc(y)}</button>`).join('');
   } else {
-    const n = i => hits.filter(w => w.inst.includes(i)).length;
-    $('rail').innerHTML = `<button data-inst=""${state.inst ? '' : ' aria-current="true"'}>All <b>${hits.length}</b></button>` +
-      FAMILIES.map(([f, list]) => {
-        const some = list.filter(i => n(i) || i === state.inst);
-        return some.length ? `<h3>${f}</h3>` + some.map(i => `<button data-inst="${i}"${i === state.inst ? ' aria-current="true"' : ''}>${cap(i)} <b>${n(i)}</b></button>`).join('') : '';
-      }).join('');
-    if (state.inst) hits = hits.filter(w => w.inst.includes(state.inst));
-    groups = SIZES.map(([k, label]) => [label, hits.filter(w => w.EnsembleType === k)]).filter(g => g[1].length);
+    // Layers: once someone is picked, only the instruments that share a piece with everyone picked so far stay on offer.
+    const me = state.inst, all = FAMILIES.flatMap(f => f[1]), more = [...all, ...new Set(works.flatMap(w => w.inst).filter(i => !all.includes(i)))];
+    const next = more.filter(i => !me.includes(i)).map(i => [i, hits.filter(w => way(w, [...me, i])).length]).filter(x => x[1]);
+    $('rail').innerHTML = '<strong>Who’s playing?</strong>' + me.map(i => `<button data-inst="${esc(i)}" aria-pressed="true">${esc(cap(i))}</button>`).join('')
+      + (me.length && next.length ? '<span>with</span>' : '') + next.map(([i, n]) => `<button data-inst="${esc(i)}" aria-pressed="false">${esc(cap(i))} <b>${n}</b></button>`).join('')
+      + (me.length ? `<span>Playing with someone else? <a href="mailto:${EMAIL}?subject=${encodeURIComponent('Music for ' + me.join(' + ') + ' + …')}">Write to me</a></span>` : '');
+    if (me.length) hits = hits.filter(w => way(w, me));
+    if (me.length > 1) {
+      const just = hits.filter(w => only(way(w, me), me)), name = cap(me.join(' + '));
+      groups = [[name + ' only', just], [just.length ? 'With other instruments' : name + ', with other instruments', hits.filter(w => !just.includes(w))]].filter(g => g[1].length);
+    } else {
+      // A piece sits under the size of the version this player would play.
+      const size = w => { const p = me.length && way(w, me); return p && p.at ? (p.big ? 'small chamber' : p.chairs.length === 1 ? 'solo' : p.chairs.length === 2 ? 'duo' : 'small chamber') : w.EnsembleType; };
+      groups = SIZES.map(([k, label]) => [label, hits.filter(w => size(w) === k)]).filter(g => g[1].length);
+    }
   }
   const L = $('list');
-  L.classList.toggle('compact', !byYear);
+  L.classList.toggle('compact', !byYear); $('rail').classList.toggle('who', !byYear); $('rail').setAttribute('aria-label', byYear ? 'Jump to a year' : 'Who’s playing?');
   L.innerHTML = groups.length
     ? groups.map(([h, ws, old]) => `<section class="group"><h2>${esc(h)}</h2>${ws.map(w => card(w, !byYear)).join('')}${(old || []).map(w => `<p class="work older"><em>${esc(w.Work)}</em> <button data-go="${w.slug}">See the ${esc(w.year)} version</button></p>`).join('')}</section>`).join('')
-    : `<div class="none"><p>Nothing matches “${esc(state.q)}”${state.inst ? ' for ' + esc(state.inst) : ''}.</p><button id="clear">Show everything</button></div>`;
+    : `<div class="none"><p>Nothing matches “${esc(state.q)}”${state.inst.length ? ' for ' + esc(state.inst.join(' + ')) : ''}.</p><button id="clear">Show everything</button></div>`;
   lit();
   L.style.scrollBehavior = 'auto'; L.scrollTop = 0; L.style.scrollBehavior = '';
 }
@@ -426,7 +462,7 @@ function mark(i) {
     } else b.removeAttribute('aria-current');
   });
 }
-$('m-year').onclick = () => { state.mode = 'year'; state.inst = ''; draw(); $('rail').scrollTo(0, 0); };
+$('m-year').onclick = () => { state.mode = 'year'; state.inst = []; draw(); $('rail').scrollTo(0, 0); };
 $('m-inst').onclick = () => { state.mode = 'inst'; draw(); $('rail').scrollTo(0, 0); };
 $('q').oninput = e => { state.q = e.target.value; draw(); };
 $('rail').onclick = e => {
@@ -435,7 +471,12 @@ $('rail').onclick = e => {
     const i = +b.dataset.year, s = document.querySelectorAll('.group')[i];
     jumping = Date.now() + 900; mark(i);
     $('list').scrollTo({ top: s.offsetTop });
-  } else { const r = $('rail'), x = r.scrollLeft, y = r.scrollTop; state.inst = b.dataset.inst; draw(); r.scrollLeft = x; r.scrollTop = y; }
+  } else {
+    const v = b.dataset.inst; state.inst = state.inst.includes(v) ? state.inst.filter(x => x !== v) : [...state.inst, v];
+    draw(); $('rail').scrollTo(0, 0);
+    const now = [...document.querySelectorAll('#rail button')].find(x => x.dataset.inst === v) || document.querySelector('#rail button');
+    if (now) now.focus({ preventScroll: true });
+  }
 };
 $('list').addEventListener('scroll', () => {
   if (state.mode !== 'year' || Date.now() < jumping) return;
@@ -445,7 +486,7 @@ $('list').addEventListener('scroll', () => {
   mark(i);
 }, { passive: true });
 $('list').addEventListener('click', e => {
-  if (e.target.id === 'clear') { state.q = state.inst = ''; $('q').value = ''; draw(); return; }
+  if (e.target.id === 'clear') { state.q = ''; state.inst = []; $('q').value = ''; draw(); return; }
   const go = e.target.closest('[data-go]');
   if (go) { $('list').scrollTo({ top: $('w-' + go.dataset.go).offsetTop }); return; }
   const b = e.target.closest('button'); if (!b) return;
@@ -483,8 +524,8 @@ function reopen() {
   go(); document.fonts.ready.then(() => { if (L.scrollTop < 5 || Math.abs(L.scrollTop - before.at) < 400) go(); });
 }
 load().then(d => {
-  works = prepare(d);
-  if (before) { Object.assign(state, { mode: before.mode === 'inst' ? 'inst' : 'year', inst: String(before.inst || ''), q: String(before.q || '') }); $('q').value = state.q; }
+  works = prepare(d); works.forEach(w => { w.ways = parties(w); });
+  if (before) { Object.assign(state, { mode: before.mode === 'inst' ? 'inst' : 'year', inst: [].concat(before.inst || []).map(String), q: String(before.q || '') }); $('q').value = state.q; }
   draw(); reopen(); window.WORKS = works;
 })
   .catch(() => { $('list').innerHTML = '<p class="none">The catalog couldn’t load. Please refresh the page.</p>'; });

@@ -31,15 +31,19 @@ header h1{margin:0;font-weight:200;font-size:clamp(32px,6vw,48px);line-height:1.
 .find input{width:100%;min-height:44px;padding:0 14px;border:1px solid #8A8A8A;border-radius:3px;background:#fff}
 .find input::placeholder{color:#666;opacity:1}
 
-.main{flex:1;display:grid;grid-template-columns:150px minmax(0,1fr);min-height:0}
-.rail{scrollbar-width:thin;scrollbar-color:var(--rule) transparent;overflow-y:auto;padding:20px 0 28px;border-right:1px solid var(--rule)}
-.rail button{display:flex;justify-content:space-between;gap:8px;width:100%;min-height:38px;align-items:center;text-align:left;padding:0 14px 0 4px;color:var(--soft);border-right:3px solid transparent}
+.list{flex:1}.main{flex:1;display:flex;flex-direction:column;min-height:0}
+.rail{flex:none;display:flex;flex-wrap:wrap;border-bottom:1px solid var(--rule)}
+.rail button{min-height:46px;padding:0 9px;color:var(--soft);border-bottom:3px solid transparent;white-space:nowrap}
 .rail button:hover{color:var(--ink);background:var(--tint)}
-.rail button[aria-current=true]{color:var(--ink);font-weight:500;border-right-color:var(--accent)}
-.rail b{font-weight:400;color:var(--soft);font-size:15px}
-.rail h3{margin:18px 4px 4px;font-size:14px;font-weight:500;color:var(--accent)}
-.rail h3:first-child{margin-top:0}
-.list{overflow-y:auto;scroll-behavior:smooth;padding:0 8px 60px 36px;position:relative}
+.rail button[aria-current=true]{color:var(--ink);font-weight:500;border-bottom-color:var(--accent)}
+.rail.who{gap:6px;align-items:center;padding:12px 0}
+.who strong{font-weight:500;font-size:18px;margin-right:8px}
+.who span{color:var(--soft);font-size:16px;margin:0 4px}.who span a{color:var(--accent)}
+.who button{min-height:36px;padding:0 11px;border:1px solid #8A8A8A;border-radius:3px;font-size:16px;line-height:1.2;color:var(--ink);background:#fff}
+.who button b{font-weight:400;font-size:14px;color:var(--soft);margin-left:3px}
+.who button:hover{border-color:var(--ink)}
+.who button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}.who button[aria-pressed=true]::after{content:" \00d7"}
+.list{overflow-y:auto;scroll-behavior:smooth;padding:0 14px 60px 0;position:relative}
 
 .group h2{margin:0;padding:30px 0 6px;font-weight:200;font-size:44px;line-height:1;letter-spacing:.04em}
 .compact .group h2{font-size:26px;font-weight:300;padding-top:26px;letter-spacing:.02em}
@@ -96,11 +100,8 @@ dialog div button{min-width:56px;min-height:48px;font-weight:500}
   .tools{margin-top:12px;padding-bottom:12px}
   .modes{width:100%}.modes button{flex:1;padding:0 8px}
   .find{flex:1 1 100%}
-  .main{display:flex;flex-direction:column}
-  .rail{display:flex;flex:none;overflow-x:auto;overflow-y:hidden;padding:0;border-right:0;border-bottom:1px solid var(--rule);gap:4px}
-  .rail h3{display:none}
-  .rail button{width:auto;flex:none;min-height:46px;padding:0 10px;border-right:0;border-bottom:3px solid transparent;white-space:nowrap}
-  .rail button[aria-current=true]{border-bottom-color:var(--accent)}
+  .rail:not(.who){flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.rail:not(.who) button{flex:none}
+  .rail.who{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:8px 0}.who>*{flex:none}.who strong{display:none}.who button{min-height:44px;padding:0 13px}
   .list{flex:1;padding:0 0 48px}
   .dock,.dock.wide{position:static;width:auto;flex:none;margin:0 -16px;border-width:1px 0 0;border-radius:0}.dock .yt{aspect-ratio:auto;height:200px}
   .photo{float:none;width:100%;margin:0 0 14px}
@@ -408,6 +409,19 @@ const FAMILIES = [
 ];
 const SIZES = [['solo','Solo'],['duo','Duos'],['small chamber','Small chamber'],['large chamber','Large chamber'],['orchestral','Orchestra']];
 
+// ---------- who can play it ----------
+const WORDS = { percussion: /percussion|marimba|vibraphone|xylophone|timpani|drum/, flute: /flute|piccolo/, 'French horn': /horn/, 'double bass': /double bass|contrabass(?!oon)/, electronics: /electronic|media/, voice: /voice|soprano|mezzo|tenor(?! (trom|sax))|baritone|choir/ };
+const says = (text, i) => (WORDS[i] || new RegExp(plain(i))).test(text);
+const GROUPS = { duo: 2, trio: 3, quartet: 4, quintet: 5, sextet: 6, septet: 7, octet: 8 };
+// Everyone picked needs a chair of their own.
+function seats(s, want) {
+  if (!want.length) return true;
+  if (!s.chairs.length) return want.every(i => s.inst.includes(i));
+  const go = (k, used) => k === want.length || s.chairs.some((c, j) => !used.includes(j) && c.includes(want[k]) && go(k + 1, [...used, j]));
+  return go(0, []);
+}
+const only = (s, want) => s.chairs.length ? s.chairs.every(c => c.some(i => want.includes(i))) : s.inst.every(i => want.includes(i));
+
 // With the pointer over the title, search, or the site's menu, the wheel still scrolls the list.
 const roll = by => $('list').scrollBy({ top: by, behavior: 'instant' });
 addEventListener('message', e => { if (e.source === window.parent && e.data && e.data.type === 'wheel') roll(+e.data.by || 0); });
@@ -426,9 +440,6 @@ function minutes(s) {   // "~20-25 minutes", "~8 minutes 30 seconds", "~45 secon
   const t = String(s).split(/ to /).pop(), m = t.match(/([\d.]+)(?:\s*[-–]\s*[\d.]+)?\s*min/i), sec = t.match(/([\d.]+)\s*sec/i);
   return m || sec ? (m ? +m[1] : 0) + (sec ? +sec[1] / 60 : 0) : null;
 }
-const WORDS = { percussion: /percussion|marimba|vibraphone|xylophone|timpani|drum/, flute: /flute|piccolo/, 'French horn': /horn/, 'double bass': /double bass|contrabass(?!oon)/, voice: /voice|soprano|mezzo|tenor(?! (trom|sax))|baritone|choir/ };
-const says = (text, i) => (WORDS[i] || new RegExp(plain(i))).test(text);
-const GROUPS = { duo: 2, trio: 3, quartet: 4, quintet: 5, sextet: 6, septet: 7, octet: 8 };
 // Each chair in the piece, with the instruments that can sit in it: "tenor trombone or euphonium + piano" is [[trombone, euphonium], [piano]].
 function chairs(e, inst) {
   const text = plain(e.Instrumentation), group = Object.keys(GROUPS).find(g => new RegExp('\\b' + g + '\\b').test(text));
@@ -446,14 +457,6 @@ function stock(d) {
 }
 
 // ---------- matching ----------
-// Everyone picked needs a chair of their own.
-function seats(s, want) {
-  if (!want.length) return true;
-  if (!s.chairs.length) return want.every(i => s.inst.includes(i));
-  const go = (k, used) => k === want.length || s.chairs.some((c, j) => !used.includes(j) && c.includes(want[k]) && go(k + 1, [...used, j]));
-  return go(0, []);
-}
-const only = (s, want) => s.chairs.length ? s.chairs.every(c => c.some(i => want.includes(i))) : s.inst.every(i => want.includes(i));
 function words(s, q) {
   const phrase = plain(q).trim(); if (!phrase) return true;
   return s.hay.includes(phrase) || phrase.split(/[\s,+&]+/).filter(t => t && t !== 'and' && t !== 'for').every(t => s.hay.includes(t));
