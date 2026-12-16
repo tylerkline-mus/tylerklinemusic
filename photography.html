@@ -59,6 +59,12 @@ nav a[aria-current] {color:var(--ink)}nav a[aria-current] span{border-color:var(
 .sheet .ph{flex:var(--r) 1 calc(var(--r)*var(--h));max-width:100%}.sheet .ph span{display:block;font-size:14px;line-height:1.3;margin-top:5px;color:var(--soft)}
 .sheet.mid{--h:min(205px,19vw)}#grid .sheet{--h:min(195px,19vw)}
 @media(max-width:600px){.sheet{--h:92px;gap:8px}.sheet.mid,#grid .sheet{--h:28vw}}
+/* the visitor's own choice of photo size: about five, three or two across; on phones three, two or one */
+[data-size=s] .sheet.mid{--h:min(128px,11.5vw)}[data-size=s] #grid .sheet{--h:min(145px,11.5vw)}
+[data-size=s] .sheet.mid .ph span{display:none}[data-size=l] .sheet.mid,[data-size=l] #grid .sheet{--h:min(330px,30vw)}[data-size=s] .sheet.mid,[data-size=s] #grid .sheet{gap:clamp(8px,.8vw,12px)}
+@media(max-width:600px){[data-size=s] .sheet.mid,[data-size=s] #grid .sheet{--h:18vw;gap:6px}[data-size=l] .sheet.mid,[data-size=l] #grid .sheet{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}[data-size=l] .sheet.mid::after,[data-size=l] #grid .sheet::after{display:none}}
+.sz{display:flex;justify-content:flex-end;gap:20px;margin:0 0 8px}.sz button{min-height:44px;color:var(--soft)}.sz [aria-pressed=true]{color:var(--ink);font-weight:500;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:6px}
+#entry .top:has(+.sz){margin-bottom:clamp(8px,1.4vw,18px)}#tsz .sz{margin:10px 0 -14px}@media(max-width:600px){.sz{justify-content:flex-start}}
 .rl{display:block;text-decoration:none;border-top:1px solid var(--rule);padding:20px 0 clamp(32px,4vw,52px)}
 .rl h2{font-size:clamp(26px,3vw,38px);line-height:1.1}.rl:hover h2{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:6px}
 .rl p{color:var(--soft);margin:4px 0 16px}
@@ -86,7 +92,7 @@ nav a[aria-current] {color:var(--ink)}nav a[aria-current] span{border-color:var(
 .when{font-weight:500;font-size:21px;margin:clamp(26px,3.4vw,44px) 0 12px}
 @media(max-width:600px){.f{grid-template-columns:90px minmax(0,1fr)}.f.month div{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0}}
 </style>
-<section id="threads-view" hidden><h2 class="t" id="tt"></h2><div class="sum"><span id="count" aria-live="polite"></span><button id="clear">Show everything</button></div><div id="filters"></div><div id="grid"></div></section>
+<section id="threads-view" hidden><h2 class="t" id="tt"></h2><div class="sum"><span id="count" aria-live="polite"></span><button id="clear">Show everything</button></div><div id="filters"></div><div id="tsz"></div><div id="grid"></div></section>
 </main>
 
 <style>
@@ -135,7 +141,11 @@ const frames=id=>ALL.filter(p=>p.roll==id).sort((a,b)=>a.n-b.n);
 const C=D.groups.map(g=>{const l=P.filter(p=>p.in.includes(g.id)),where=spots(l);return{id:g.id,k:g.kind,t:g.name,text:g.text,cover:l.some(p=>p.id==g.cover)?g.cover:l[0]?.id,m:g.kind=='c'?where:''}}).filter(c=>c.cover);
 const KIND={p:['portfolios','All portfolios','Next portfolio'],c:['collections','All collections','Next collection']};
 const by=id=>PB.get(id),of=c=>P.filter(p=>p.in.includes(c)),n=x=>x+(x==1?' photo':' photos');
-const img=(p,big)=>`<img src="${E(src(p,big?'l':'m'))}" ${big?'':`srcset="${E(src(p,'m'))} 900w, ${E(src(p,'l'))} 2000w" sizes="${big===false?'(max-width:600px) 48vw, 32vw':'(max-width:600px) 100vw, 60vw'}"`} width="2000" height="${Math.round(2000/p.r)}" loading="lazy" decoding="async" alt="${E(p.alt)}">`;
+const SZ={s:['Small','(max-width:600px) 31vw, 235px'],m:['Medium','(max-width:600px) 48vw, 400px'],l:['Large','(max-width:600px) 100vw, 615px']};
+let sized='m';try{const v=localStorage.getItem('kline-size');if(SZ[v])sized=v}catch{}document.documentElement.dataset.size=sized;
+const sizer=()=>`<div class="sz" role="group" aria-label="Photo size">${Object.entries(SZ).map(([k,v])=>`<button data-size-to="${k}" aria-pressed="${k==sized}">${v[0]}</button>`).join('')}</div>`;
+const wide=(p,L)=>Math.round(p.r<1?L*p.r:L),set=p=>[['s',440],['m',900],['l',2000]].map(([z,L])=>`${E(src(p,z))} ${wide(p,L)}w`).join(', ');
+const img=(p,big)=>`<img src="${E(src(p,big?'l':'m'))}" ${big?'':`srcset="${set(p)}" sizes="${big===false?SZ[sized][1]:'(max-width:600px) 100vw, 60vw'}"`} width="2000" height="${Math.round(2000/p.r)}" loading="lazy" decoding="async" alt="${E(p.alt)}">`;
 const ph=(p,num,sm)=>`<button class="ph" data-p="${E(p.id)}" style="--r:${+p.r}">${img(p,sm?false:undefined)}${num?`<span>${num===true?+p.n:E(num)}</span>`:''}</button>`;
 const index=k=>$('#indexview').innerHTML=C.filter(c=>c.k==k).map(c=>`<a class="c" href="#${E(c.id)}">${img(by(c.cover))}<div><h2>${E(c.t)}</h2><p>${c.m?E(c.m)+', ':''}${n(of(c.id).length)}</p></div></a>`).join('')||'<p style="grid-column:1/-1">Nothing here yet.</p>';
 const newest=R.find(r=>r.id==D.rolls.find(x=>when(x)==when(R[0]))?.id)||R[0]; // newest month; within it, the last one uploaded
@@ -146,7 +156,7 @@ function entry(c){
   $('#entry').classList.add('col');list=of(c.id);if(c.k=='p')list.sort((a,b)=>when(b)-when(a));else list.sort((a,b)=>when(a)-when(b)||ri(a)-ri(b)||a.n-b.n);const pf=c.k=='p',kin=C.filter(x=>x.k==c.k),K=KIND[c.k]; // portfolios: place and date under each photo, to compare
   const nx=kin[(kin.indexOf(c)+1)%kin.length];
   $('#entry').innerHTML=`<a class="back" href="#${K[0]}">← ${K[1]}</a><div class="top"><h2>${E(c.t)}</h2><p class="meta">${c.m?E(c.m)+', ':''}${n(list.length)}</p>${String(c.text||'').split(/\n\s*\n/).filter(t=>t.trim()).map(t=>`<p style="white-space:pre-line">${E(t.trim())}</p>`).join('')}</div>`+
-  `<div class="sheet mid">${list.map(p=>ph(p,pf?[p.place||p.country,date(p)].filter(Boolean).join(', '):0,1)).join('')}</div>`+
+  (list.length>2?sizer():'')+`<div class="sheet mid">${list.map(p=>ph(p,pf?[p.place||p.country,date(p)].filter(Boolean).join(', '):0,1)).join('')}</div>`+
   (()=>{const rs=pf?[]:R.filter(r=>list.some(p=>p.roll==r.id));return rs.length?`<section class="full"><h3>${rs.length==1?'The full roll':'The full rolls'}</h3>${rs.map(rollCard).join('')}</section>`:''})()+
   (nx==c?'':`<a class="next" href="#${E(nx.id)}"><span><span class="meta">${K[2]}</span><strong>${E(nx.t)}</strong></span>${img(by(nx.cover))}</a>`);
 }
@@ -175,6 +185,7 @@ function threads(h){
   $('#tt').textContent=[[sel.month,sel.year].filter(Boolean).join(' '),sel.place||sel.cont,sel.film].filter(Boolean).join(', ')||'Everything';
   $('#count').textContent=n(list.length);$('#clear').hidden=!Object.keys(sel).length;
   $('#filters').innerHTML=F.filter(f=>f[2].length).map(([k,l,o])=>`<div class="f ${k}"><b>${l}</b><div>${o.map(v=>`<button data-k="${k}" data-v="${E(v)}" aria-pressed="${sel[k]==v}" ${k=='month'?`aria-label="${v}"`:''} ${sel[k]==v||picks.some(p=>hit(p,{...sel,[k]:v}))?'':'disabled'}>${k=='month'?v.slice(0,3):E(v)}</button>`).join('')}</div></div>`).join('');
+  $('#tsz').innerHTML=list.length>2?sizer():'';
   const g=[...new Set(list.map(date))];
   $('#grid').innerHTML=g.map(x=>`<h3 class="when">${E(x)||'Undated'}</h3><div class="sheet">${list.filter(p=>date(p)==x).map(p=>ph(p,0,1)).join('')}</div>`).join('');
 }
@@ -211,6 +222,10 @@ function cap(){
 }
 const go=(i,smooth)=>{at=Math.max(0,Math.min(list.length-1,i));T.scrollTo({left:at*T.clientWidth,behavior:smooth&&!matchMedia('(prefers-reduced-motion:reduce)').matches?'smooth':'instant'});cap()};
 const show=id=>{T.innerHTML=list.map(p=>`<figure>${img(p,1)}</figure>`).join('');$('#view').showModal();go(list.findIndex(p=>p.id==id));T.focus({preventScroll:true})};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-size-to]');if(!b)return;
+  sized=b.dataset.sizeTo;document.documentElement.dataset.size=sized;try{localStorage.setItem('kline-size',sized)}catch{}
+  document.querySelectorAll('[data-size-to]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.sizeTo==sized));
+  document.querySelectorAll('.sheet.mid img,#grid img').forEach(x=>x.sizes=SZ[sized][1])});
 let asked;
 document.addEventListener('click',e=>{const b=e.target.closest('.ph');if(!b)return;opener=b;const id=b.dataset.p;
   if(!FRAMED)return show(id);up({type:'photo',id,hash:cur});asked=setTimeout(()=>show(id),600)}); // the page around it opens the viewer; if it doesn't answer, open it here
