@@ -16,8 +16,8 @@
   :root {
     --black: #1a1a1a;
     --grey-dark: #444;
-    --grey-mid: #777;
-    --grey-light: #999;
+    --grey-mid: #5a5a5a;
+    --grey-light: #6e6e6e;
     --grey-rule: #dedede;
     --accent: #6B8A9A;
     --accent-light: #f0f5f7;
@@ -538,8 +538,8 @@ async function loadSheet() {
       dateObj = new Date(rawDate);
     }
 
-    const isPremiere = get('Composition').endsWith('*');
-    const composition = get('Composition').replace(/\*$/, '').trim();
+    const isPremiere = get('Composition').includes('*');   // the asterisk can sit mid-title: okra* from Orchard
+    const composition = get('Composition').replace(/\*/g, '').replace(/\s+/g, ' ').trim();
     const venueRaw = get('Venue/Event').split('\n')[0].trim();
     const city = get('City');
     const country = get('Country');
@@ -564,7 +564,7 @@ async function loadSheet() {
       lng,
       hasCoords: lat !== null && lng !== null && !isNaN(lat) && !isNaN(lng),
     };
-  }).filter(r => r.year && r.year > 1950 && r.composition);
+  }).filter(r => r.year && r.year > 1950 && r.composition && !/cancel/i.test(r.composition));
 }
 
 function formatDate(d) {
@@ -649,7 +649,7 @@ function buildMarkers(performances) {
       ? `<div class="popup-more">+ ${extra} more performance${extra !== 1 ? 's' : ''} at this venue</div>`
       : '';
 
-    const venueLocHtml = `<div class="popup-venue-line">${esc(venue)}<br><span style="color:#aaa">${esc(loc)}</span></div>`;
+    const venueLocHtml = `<div class="popup-venue-line">${esc(venue)}<br><span style="color:#6e6e6e">${esc(loc)}</span></div>`;
 
     const popup = `<div class="popup-inner">
       ${perfsHtml}

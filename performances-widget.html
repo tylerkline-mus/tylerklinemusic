@@ -11,10 +11,10 @@
   :root {
     --black: #1a1a1a;
     --grey-dark: #444;
-    --grey-mid: #777;
-    --grey-light: #aaa;
+    --grey-mid: #5a5a5a;
+    --grey-light: #6e6e6e;
     --grey-rule: #dedede;
-    --accent: #6B8A9A;
+    --accent: #4C6C7C;
     --accent-light: #f0f5f7;
     --white: #ffffff;
     --font: 'Jost', 'Futura', sans-serif;
@@ -356,6 +356,9 @@
     font-size: 0.78rem;
   }
 
+  .to-piece { color: inherit; text-decoration: underline; text-decoration-color: #a9bcc6; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+  .to-piece:hover, .to-piece:focus-visible { color: var(--accent); text-decoration-color: currentColor; }
+
   /* ── Mobile ── */
   @media (max-width: 560px) {
     .widget {
@@ -544,8 +547,8 @@ async function loadData() {
       dateObj = new Date(rawDate);
     }
 
-    const isPremiere = get('Composition').endsWith('*');
-    const composition = get('Composition').replace(/\*$/, '').trim();
+    const isPremiere = get('Composition').includes('*');   // the asterisk can sit mid-title: okra* from Orchard
+    const composition = get('Composition').replace(/\*/g, '').replace(/\s+/g, ' ').trim();
 
     return {
       dateObj,
@@ -553,14 +556,37 @@ async function loadData() {
       year: dateObj ? dateObj.getFullYear() : null,
       composition,
       isPremiere,
-      performers: get('Performer(s)/Ensembles'),
-      venue: get('Venue/Event'),
+      performers: oneLine(get('Performer(s)/Ensembles'), '; '),
+      venue: oneLine(get('Venue/Event'), ', '),
       city: get('City'),
       state: get('State'),
       country: get('Country'),
     };
   }).filter(r => r.year && r.year > 1950 && r.composition);
 }
+
+// Titles link to each piece's page, matched the same way as everywhere else on the site
+// (the PerformanceMatch column of the Works tab). If that can't load, titles stay plain text.
+const WORKS_URL = 'https://docs.google.com/spreadsheets/d/1BKBjoczBkt8uX2Xc___e_ZFErJyj1fyj_X7VioIz3aY/gviz/tq?tqx=out:json&headers=1&sheet=Works';
+const plain = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[‘’]/g, "'");
+const slugify = s => plain(s).replace(/['"]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+let pieces = [];
+async function loadPieces() {
+  const text = await (await fetch(WORKS_URL)).text();
+  const { table } = JSON.parse(text.match(/setResponse\(([\s\S]*)\)/)[1]);
+  const at = label => table.cols.findIndex(c => c.label === label);
+  const [w, show, match] = [at('Work'), at('Show'), at('PerformanceMatch')];
+  const val = (row, i) => row.c[i] && row.c[i].v != null ? String(row.c[i].v) : '';
+  pieces = table.rows.filter(r => val(r, w) && /true/i.test(val(r, show)))
+    .flatMap(r => val(r, match).split('|').map(k => k.trim()).filter(Boolean).map(k => [plain(k), slugify(val(r, w))]))
+    .sort((a, b) => b[0].length - a[0].length);
+}
+function titleHtml(p) {
+  const name = plain(p.composition), hit = pieces.find(([k]) => name.includes(k));
+  return hit ? `<a class="to-piece" href="https://www.tylerklinemusic.com/works/${hit[1]}" target="_top">${esc(p.composition)}</a>` : esc(p.composition);
+}
+// Line breaks inside a sheet cell become punctuation
+const oneLine = (s, by) => String(s || '').split('\n').map(x => x.trim().replace(/\s*[,;|]$/, '')).filter(Boolean).join(by);
 
 function formatDate(d) {
   const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -648,7 +674,7 @@ function buildUpcomingSection(perfs) {
     card.className = 'perf-card';
     card.innerHTML = `
       <div class="card-date">${p.dateStr}</div>
-      <div class="card-title">${esc(p.composition)}${p.isPremiere ? '<span class="prem">· world premiere</span>' : ''}</div>
+      <div class="card-title">${titleHtml(p)}${p.isPremiere ? '<span class="prem">· world premiere</span>' : ''}</div>
       <div class="card-performers">${esc(p.performers)}</div>
       <div class="card-venue">${esc(p.venue)}</div>
       <div class="card-location">${esc(locationStr(p))}</div>
@@ -664,7 +690,8 @@ function buildListSection(year, perfs) {
 
   const note = document.createElement('p');
   note.className = 'count-note';
-  note.textContent = `${perfs.length} performance${perfs.length !== 1 ? 's' : ''} in ${year}`;
+  const off = perfs.filter(p => /cancel/i.test(p.composition)).length, on = perfs.length - off;
+  note.textContent = `${on} performance${on !== 1 ? 's' : ''} in ${year}${off ? ` · ${off} cancelled` : ''}`;
   div.appendChild(note);
 
   perfs.forEach(p => {
@@ -682,7 +709,7 @@ function buildListSection(year, perfs) {
       <div class="perf-line-1">
         <span class="pr-date">${esc(p.dateStr)}</span>
         <span class="sep">●</span>
-        <span class="pr-piece">${esc(p.composition)}${premiereTag}</span>
+        <span class="pr-piece">${titleHtml(p)}${premiereTag}</span>
       </div>
       <div class="perf-line-2">
         <span class="pr-performer">${esc(p.performers)}</span>
@@ -711,8 +738,8 @@ function esc(str) {
   return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 }
 
-loadData()
-  .then(data => {
+Promise.all([loadData(), loadPieces().catch(err => console.warn('Titles stay unlinked', err))])
+  .then(([data]) => {
     document.getElementById('statusMsg')?.remove();
     render(data);
   })

@@ -6,6 +6,7 @@ import { fetch } from 'wix-fetch';
 const SHEET = '1BKBjoczBkt8uX2Xc___e_ZFErJyj1fyj_X7VioIz3aY';
 const BACKUP = 'https://tylerkline-mus.github.io/tylerklinemusic/catalog-snapshot.json';
 const PAGE = 'works-page';
+const FILES = 'https://tylerkline-mus.github.io/tylerklinemusic/';
 const KEEP = 5 * 60 * 1000; // re-read the sheet at most every five minutes
 let saved = null, savedAt = 0;
 
@@ -18,7 +19,8 @@ export async function works_Router(request) {
     { property: 'og:title', content: piece.title },
     { property: 'og:description', content: piece.description }
   ];
-  if (piece.image) metaTags.push({ property: 'og:image', content: piece.image });
+  metaTags.push({ property: 'og:image', content: piece.image });
+  metaTags.push({ name: 'twitter:card', content: 'summary_large_image' });
   return ok(PAGE, piece, {
     title: `${piece.title} | Tyler Kline`,
     description: piece.description,
@@ -82,11 +84,20 @@ function makePieces(works, editions) {
       facts,
       text: (w.ShortText || '').replace(/\*/g, ''),
       notes: noted ? '<h2 class="font_2">Program notes</h2>' + toHtml(noted.ProgramNotes) : '',
-      image: /^https:/.test(w.Photo) ? w.Photo : '',
+      image: picture(w, scores),
       description: `${w.Work}${w.Instrumentation ? ' for ' + w.Instrumentation : ''} by composer Tyler Kline${w.Year ? ` (${w.Year})` : ''}. `
         + (forSale ? 'Listen, look inside the score, and buy the sheet music.' : 'Recordings, program notes, and performances.')
     };
   });
+}
+
+// The picture that shows when a page is shared: the piece's photo, else a cover,
+// else its first sample page, else your portrait.
+function picture(work, scores) {
+  const cover = scores.map(e => e.CoverImage).find(Boolean);
+  const sample = scores.map(e => (e.PreviewImages || '').split(',')[0].trim()).find(Boolean);
+  const pick = work.Photo || cover || sample || 'assets/home/tyler-kline.webp';
+  return /^https:/.test(pick) ? pick : FILES + pick;
 }
 
 // Must match the web addresses used by the pieces on GitHub.
