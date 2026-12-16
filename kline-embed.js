@@ -9,7 +9,7 @@
     if (a === 'product-page' && b) return 'piece.html?site=1&v=3&score=' + encodeURIComponent(b);
     if (a === 'compositions') return 'compositions.html?site=1&v=5';
     if (a === 'sheet-music-store') return 'store.html?site=1&v=5';
-    if (a === 'photography') return 'photography.html?site=1&v=1';
+    if (a === 'film-photography' || a === 'photography') return 'photography.html?site=1&v=1';
     if (a === '' || a === 'home') return 'home.html?site=1';
     return '';
   };
