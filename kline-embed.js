@@ -50,7 +50,7 @@
       removeEventListener('message', this.onmsg); removeEventListener('scroll', this.onview); removeEventListener('resize', this.onview); if (this.onhash) removeEventListener('hashchange', this.onhash);
       if (this.watch) { this.watch.disconnect(); this.watch = null; removeEventListener('resize', this.onfit); removeEventListener('wheel', this.onwheel); this.lock(false); }
       this.lift(false); this.frame = null; this.over(false); if (this.big) { this.big.remove(); this.big = null; }
-      if (this.pin) { this.pin.remove(); this.pin = null; }
+      if (this.pin) { this.pin.remove(); this.pin = null; this.pinKey = ''; }
     }
     tall() { return Math.max(560, Math.min(940, innerHeight - 40)); }          // until the list has reported its height
     // On a computer, the works list and the score pages fill the space under the menu exactly and scroll inside it.
