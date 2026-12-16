@@ -3,7 +3,7 @@
 <title>Photography | Tyler Kline</title>
 <meta name="description" content="35mm photography by Tyler Kline.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:ital,wght@0,400;0,500;1,400&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:ital,wght@0,200;0,300;0,400;0,500;1,400&display=swap">
 <style>
 html{color-scheme:light only;background:#fff!important}
 :root{--ink:#1a1a1a;--soft:#444;--accent:#4d6b7a;--rule:#dedede}
@@ -20,7 +20,7 @@ img{display:block;width:100%;height:auto;background:#e9ebea}
 </style></head><body><main>
 <style>
 header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 32px;margin-bottom:clamp(16px,2.4vw,32px)}
-header h1{font-size:clamp(30px,3.4vw,42px);line-height:1.1}
+header h1{font-weight:200;font-size:clamp(32px,6vw,48px);line-height:1.1;letter-spacing:.16em;text-transform:uppercase}h2,.next strong,#entry .full h3,.full h3,.when{font-weight:300!important}@media(max-width:600px){header h1{font-size:min(36px,9.6vw);letter-spacing:.1em}}
 nav{display:flex;gap:clamp(16px,2vw,26px)}
 nav a{min-height:44px;display:flex;align-items:center;text-decoration:none;font-weight:500;color:var(--soft)}
 nav a span{border-bottom:2px solid transparent;padding-bottom:2px}
@@ -116,6 +116,7 @@ const $=s=>document.querySelector(s);
 const Q=new URLSearchParams(location.search),FRAMED=parent!==self&&Q.has('site'),ONLY=parent!==self&&Q.has('viewer'); // FRAMED: in the Wix page. ONLY: just the full-screen viewer, laid over it.
 const up=m=>parent.postMessage(m,'*');
 if(ONLY)document.querySelector('main').hidden=true;
+if(FRAMED)document.querySelector('main').style.cssText='padding:18px 20px 60px';
 const API='https://photos.tylerklinemusic.workers.dev'; // photo storage address
 const E=x=>String(x??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const src=(p,z)=>`${API}/p/${p.id}-${z}.${p.x}`;
