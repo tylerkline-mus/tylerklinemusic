@@ -86,7 +86,7 @@ const M='January February March April May June July August September October Nov
 const K={Europe:'Iceland,United Kingdom,Ireland,France,Germany,Italy,Spain,Portugal,Netherlands,Belgium,Switzerland,Austria,Denmark,Norway,Sweden,Finland,Poland,Czechia,Greece,Hungary,Croatia,Estonia,Latvia,Lithuania',Asia:'Japan,South Korea,China,Taiwan,Thailand,Vietnam,India,Indonesia,Singapore,Malaysia','North America':'United States,Canada,Mexico,Costa Rica,Cuba','South America':'Brazil,Argentina,Chile,Peru,Colombia,Ecuador,Uruguay',Africa:'Morocco,Egypt,South Africa,Kenya,Tanzania,Ghana',Oceania:'Australia,New Zealand'};
 const cont={};for(const k in K)for(const c of K[k].split(','))cont[c.toLowerCase()]=k;
 $('#countries').innerHTML=Object.values(K).join().split(',').sort().map(c=>`<option value="${c}">`).join('');
-const HOME='';// storage address, filled in once it is known
+const HOME='https://photos.tylerklinemusic.workers.dev'; // storage address
 let S={v:1,rolls:[],cols:[],ph:[]},API='',KEY='',ver='new',dirty=false,busy=false,stuck=false,uploading=false,timer;
 const src=(p,z='s')=>`${API}/p/${p.id}-${z}.${p.x}`,out=p=>p.only||p.hide;
 const api=(path,o={})=>fetch(API+'/library/'+path,{...o,headers:{Authorization:'Bearer '+encodeURIComponent(KEY),...o.headers}});
