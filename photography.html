@@ -113,6 +113,9 @@ dialog.dark{background:#0e0e0e;color:#e4e4e4;--accent:#a9c0cc}dialog.dark .arrow
 
 <script>{
 const $=s=>document.querySelector(s);
+const Q=new URLSearchParams(location.search),FRAMED=parent!==self&&Q.has('site'),ONLY=parent!==self&&Q.has('viewer'); // FRAMED: in the Wix page. ONLY: just the full-screen viewer, laid over it.
+const up=m=>parent.postMessage(m,'*');
+if(ONLY)document.querySelector('main').hidden=true;
 const API='https://photos.tylerklinemusic.workers.dev'; // photo storage address
 const E=x=>String(x??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const src=(p,z)=>`${API}/p/${p.id}-${z}.${p.x}`;
@@ -124,9 +127,12 @@ const ALL=D.photos,P=ALL.filter(p=>!p.hide),PB=new Map(P.map(p=>[p.id,p]));
 P.forEach(p=>p.alt=[p.place,[p.month,p.year].filter(Boolean).join(' ')].filter(Boolean).join(', ')||'Photo');
 const M='January February March April May June July August September October November December'.split(' ');
 const when=p=>+p.year*12+M.indexOf(p.month)||0,date=p=>[p.month,p.year].filter(Boolean).join(' ');
-const R=D.rolls.map(r=>({...r,t:r.name,m:[r.place||r.country,date(r),r.film&&!/^color$/i.test(r.film)?r.film:'',r.camera].filter(Boolean).join(', ')})).sort((a,b)=>when(b)-when(a)||a.t.localeCompare(b.t,undefined,{numeric:true}));
+const both=a=>a.length<2?a[0]||'':a.slice(0,-1).join(', ')+' and '+a[a.length-1];
+const spots=l=>{const a=[...new Set(l.map(p=>p.place||p.country).filter(Boolean))];return a.length<3?both(a):both([...new Set(l.map(p=>p.country||p.place).filter(Boolean))].slice(0,3))};
+const span=l=>{const a=[...l].filter(p=>p.year).sort((x,y)=>when(x)-when(y)),x=a[0],y=a[a.length-1];return!x?'':date(x)==date(y)?date(x):x.year==y.year?(x.month&&y.month?`${x.month} to ${y.month} ${y.year}`:x.year):`${date(x)} to ${date(y)}`};
+const R=D.rolls.map(r=>({...r,l:P.filter(p=>p.roll==r.id)})).map(r=>({...r,t:r.name,m:[spots(r.l)||r.place||r.country,span(r.l)||date(r),r.film&&!/^color$/i.test(r.film)?r.film:'',r.camera].filter(Boolean).join(', ')})).sort((a,b)=>when(b)-when(a)||a.t.localeCompare(b.t,undefined,{numeric:true}));
 const frames=id=>ALL.filter(p=>p.roll==id).sort((a,b)=>a.n-b.n);
-const C=D.groups.map(g=>{const l=P.filter(p=>p.in.includes(g.id)),ps=[...new Set(l.map(p=>p.place||p.country).filter(Boolean))],pl=ps.length==1?ps:[...new Set(l.map(p=>p.country||p.place).filter(Boolean))];return{id:g.id,k:g.kind,t:g.name,text:g.text,cover:l.some(p=>p.id==g.cover)?g.cover:l[0]?.id,m:g.kind=='c'&&pl.length<3?pl.join(', '):''}}).filter(c=>c.cover);
+const C=D.groups.map(g=>{const l=P.filter(p=>p.in.includes(g.id)),where=spots(l);return{id:g.id,k:g.kind,t:g.name,text:g.text,cover:l.some(p=>p.id==g.cover)?g.cover:l[0]?.id,m:g.kind=='c'?where:''}}).filter(c=>c.cover);
 const KIND={p:['portfolios','All portfolios','Next portfolio'],c:['collections','All collections','Next collection']};
 const by=id=>PB.get(id),of=c=>P.filter(p=>p.in.includes(c)),n=x=>x+(x==1?' photo':' photos');
 const img=(p,big)=>`<img src="${E(src(p,big?'l':'m'))}" ${big?'':`srcset="${E(src(p,'m'))} 900w, ${E(src(p,'l'))} 2000w" sizes="${big===false?'(max-width:600px) 34vw, 25vw':'(max-width:600px) 100vw, 60vw'}"`} width="2000" height="${Math.round(2000/p.r)}" loading="lazy" decoding="async" alt="${E(p.alt)}">`;
@@ -173,9 +179,10 @@ function threads(h){
 }
 $('#filters').onclick=e=>{const b=e.target.closest('button');if(!b)return;const{k,v}=b.dataset,y=scrollY;keep={k,v,y};location.hash=link({...sel,[k]:sel[k]==v?null:v})};
 $('#clear').onclick=()=>{keep={y:scrollY};location.hash='#threads'};
-let keep=null;
-function route(){
-  const h=location.hash.slice(1),c=C.find(c=>c.id==h),ro=R.find(r=>'roll-'+r.id==h),v=c||ro?'entry':h=='rolls'?'rolls-view':h=='threads'||h.startsWith('t-')?'threads-view':'indexview';
+let keep=null,routed=false;
+let cur='';
+function route(h=location.hash.slice(1)){
+  cur=h;const c=C.find(c=>c.id==h),ro=R.find(r=>'roll-'+r.id==h),v=c||ro?'entry':h=='rolls'?'rolls-view':h=='threads'||h.startsWith('t-')?'threads-view':'indexview';
   if($('#view').open)$('#view').close();
   for(const s of['indexview','entry','rolls-view','threads-view'])$('#'+s).hidden=s!=v;
   const k=c?c.k:h=='portfolios'?'p':'c';if(v=='indexview'){index(k);if(k=='c')front();$('#indexview').setAttribute('aria-label',KIND[k][0])}if(c)entry(c);if(ro)rollPage(ro);if(v=='threads-view')threads(h);
@@ -183,29 +190,40 @@ function route(){
   $('#say').textContent={indexview:k=='p'?'Subjects I keep coming back to, wherever I am.':'A trip, a residency, or a stretch of time.','rolls-view':'Every frame from a single roll of film, in the order I shot them, misfires included.','threads-view':'Follow one month, place, continent or film across my photos.'}[v]||'';$('#say').hidden=v=='entry';
   const on=v=='threads-view'?'#threads':ro||v=='rolls-view'?'#rolls':k=='c'?'#collections':'#portfolios';
   document.querySelectorAll('nav a').forEach(a=>a.hash==on?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
-  scrollTo(0,keep?keep.y:0);if(keep?.k)[...$('#filters').querySelectorAll('button')].find(b=>b.dataset.k==keep.k&&b.dataset.v==keep.v)?.focus({preventScroll:true});keep=null;
+  scrollTo(0,keep?keep.y:0);if(FRAMED)up({type:'where',hash:h,top:!keep&&routed});routed=true;if(keep?.k)[...$('#filters').querySelectorAll('button')].find(b=>b.dataset.k==keep.k&&b.dataset.v==keep.v)?.focus({preventScroll:true});keep=null;
 }
-addEventListener('hashchange',route);route();
+addEventListener('hashchange',()=>route());route();
 
 const T=$('#track');let at=0;
 function cap(){
-  const p=list[at],here=location.hash.slice(1),o=C.filter(c=>p.in.includes(c.id)&&c.id!=here);
+  const p=list[at],here=cur,o=C.filter(c=>p.in.includes(c.id)&&c.id!=here);
   const ro=R.find(r=>r.id==p.roll),inRoll=here.startsWith('roll-');$('#pos').textContent=inRoll?`Frame ${p.n} of ${frames(p.roll).length}`:`${at+1} of ${list.length}`;$('#where').innerHTML=[['place',p.place],['month',p.month],['year',p.year]].filter(x=>x[1]).map(([k,v])=>p.pick?`<a href="${link({[k]:v})}">${E(v)}</a>`:`<span style="margin-right:14px">${E(v)}</span>`).join('');
   const al=[...o.map(c=>[c.id,c.t]),...(ro&&!inRoll?[['roll-'+ro.id,'the roll '+ro.t]]:[])];$('#also').innerHTML=al.length?'<span style="margin-right:12px">Also in </span>'+al.map(([h,t])=>`<a href="#${E(h)}">${E(t)}</a>`).join(''):'';
   $('#prev').disabled=!at;$('#nxt').disabled=at==list.length-1;
+  T.querySelectorAll('img').forEach((x,i)=>{if(Math.abs(i-at)<3)x.loading='eager'});
 }
 const go=(i,smooth)=>{at=Math.max(0,Math.min(list.length-1,i));T.scrollTo({left:at*T.clientWidth,behavior:smooth&&!matchMedia('(prefers-reduced-motion:reduce)').matches?'smooth':'instant'});cap()};
-document.addEventListener('click',e=>{const b=e.target.closest('.ph');if(!b)return;opener=b;
-  T.innerHTML=list.map(p=>`<figure>${img(p,1)}</figure>`).join('');$('#view').showModal();go(list.findIndex(p=>p.id==b.dataset.p));T.focus({preventScroll:true})});
+const show=id=>{T.innerHTML=list.map(p=>`<figure>${img(p,1)}</figure>`).join('');$('#view').showModal();go(list.findIndex(p=>p.id==id));T.focus({preventScroll:true})};
+let asked;
+document.addEventListener('click',e=>{const b=e.target.closest('.ph');if(!b)return;opener=b;const id=b.dataset.p;
+  if(!FRAMED)return show(id);up({type:'photo',id,hash:cur});asked=setTimeout(()=>show(id),600)}); // the page around it opens the viewer; if it doesn't answer, open it here
+addEventListener('message',e=>{if(e.source!==parent||!e.data)return;const d=e.data;
+  if(FRAMED&&d.type=='photoOpening')clearTimeout(asked);
+  if(FRAMED&&d.type=='photoClosed'){if(d.hash)location.hash=d.hash;else if(opener?.isConnected)opener.focus({preventScroll:true})}
+  if(FRAMED&&d.type=='view'){const end=d.top+d.height+1600;document.querySelectorAll('main img[loading=lazy]').forEach(x=>{const t=x.getBoundingClientRect().top;if(x.offsetParent&&t<end&&t>d.top-1600)x.loading='eager'})}
+  if(ONLY&&d.type=='photo'){route(String(d.hash||''));requestAnimationFrame(()=>requestAnimationFrame(()=>show(d.id)))}});
+if(FRAMED){const m=$('main');new ResizeObserver(()=>up({type:'resize',height:m.offsetHeight})).observe(m)}
 const dark=on=>{$('#view').classList.toggle('dark',on);$('#theatre').textContent=on?'White view':'Theatre view';try{localStorage.setItem('kline-theatre',on?1:'')}catch{}};
 let was;try{was=localStorage.getItem('kline-theatre')}catch{}dark(!!was);
 $('#theatre').onclick=()=>dark(!$('#view').classList.contains('dark'));
 let tm;T.addEventListener('scroll',()=>{clearTimeout(tm);tm=setTimeout(()=>{const i=Math.round(T.scrollLeft/T.clientWidth);if(list[i]&&i!=at){at=i;cap()}},90)});
 $('#prev').onclick=()=>go(at-1,1);$('#nxt').onclick=()=>go(at+1,1);$('#close').onclick=()=>$('#view').close();
 $('#view').addEventListener('keydown',e=>{if(e.key=='ArrowRight'||e.key=='ArrowLeft'){e.preventDefault();go(at+(e.key=='ArrowRight'?1:-1),1)}});
-$('#view').addEventListener('close',()=>{document.documentElement.style.overflow='';if(opener?.isConnected)opener.focus()});
-$('#view').addEventListener('click',e=>{const a=e.target.closest('a');if(a)$('#view').close()});
+let jump='';
+$('#view').addEventListener('close',()=>{if(ONLY){up({type:'photoClosed',hash:jump});jump='';T.innerHTML='';return}if(opener?.isConnected)opener.focus()});
+$('#view').addEventListener('click',e=>{const a=e.target.closest('a');if(!a)return;if(ONLY){e.preventDefault();jump=a.hash}$('#view').close()});
 addEventListener('resize',()=>{if($('#view').open)go(at)});
+if(ONLY)up({type:'viewerReady'});
 }
 start();
 }</script></body></html>
