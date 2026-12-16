@@ -9,7 +9,7 @@
     if (a === 'product-page' && b) return 'piece.html?site=1&v=3&score=' + encodeURIComponent(b);
     if (a === 'compositions') return 'compositions.html?site=1&v=5';
     if (a === 'sheet-music-store') return 'store.html?site=1&v=5';
-    if (a === 'film-photography' || a === 'photography') return 'photography.html?site=1&v=1';
+    if (a === 'film-photography' || a === 'photography') return 'photography.html?site=1&v=2';
     if (a === '' || a === 'home') return 'home.html?site=1';
     return '';
   };
@@ -32,7 +32,12 @@
       this.onmsg = e => this.hear(e); this.onview = () => this.view();
       addEventListener('message', this.onmsg); addEventListener('scroll', this.onview, { passive: true }); addEventListener('resize', this.onview);
       f.addEventListener('load', this.onview);
-      if (this.photos) this.viewer();
+      if (this.photos) {
+        f.setAttribute('scrolling', 'no');                                     // the page scrolls, never the frame inside it
+        this.viewer();
+        this.onhash = () => this.tell({ type: 'route', hash: /^#[a-z0-9-]+$/i.test(location.hash) ? location.hash : '' });
+        addEventListener('hashchange', this.onhash);
+      }
       if (this.list || this.score) {
         this.onfit = () => this.fit(); this.onwheel = e => this.wheel(e);
         addEventListener('resize', this.onfit); addEventListener('wheel', this.onwheel, { passive: true });
@@ -42,7 +47,7 @@
     disconnectedCallback() {
       clearTimeout(this.late); this.hideWix(false);
       if (!this.frame) return;
-      removeEventListener('message', this.onmsg); removeEventListener('scroll', this.onview); removeEventListener('resize', this.onview);
+      removeEventListener('message', this.onmsg); removeEventListener('scroll', this.onview); removeEventListener('resize', this.onview); if (this.onhash) removeEventListener('hashchange', this.onhash);
       if (this.watch) { this.watch.disconnect(); this.watch = null; removeEventListener('resize', this.onfit); removeEventListener('wheel', this.onwheel); this.lock(false); }
       this.lift(false); this.frame = null; this.over(false); if (this.big) { this.big.remove(); this.big = null; }
     }
@@ -94,7 +99,7 @@
     // Photography: the full-screen viewer is a second frame laid over the whole page, so nothing in Wix can cut it off.
     viewer() {
       const b = this.big = document.createElement('iframe');
-      b.src = BASE + 'photography.html?viewer=1&v=1'; b.title = 'Photo viewer'; b.setAttribute('aria-hidden', 'true');
+      b.src = BASE + 'photography.html?viewer=1&v=2'; b.title = 'Photo viewer'; b.setAttribute('aria-hidden', 'true');
       b.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;background:#fff;z-index:2147483647;display:none';
       document.body.append(b);
     }
