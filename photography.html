@@ -185,6 +185,8 @@ let keep=null,routed=false;
 const tabs=()=>{if(!FRAMED)return;const a=[...document.querySelectorAll('main>header nav a')].filter(x=>!x.hidden);up({type:'tabs',hash:location.hash,on:a.find(x=>x.hasAttribute('aria-current'))?.hash,tabs:a.map(x=>({hash:x.hash,text:x.textContent})),bottom:$('main>header').getBoundingClientRect().bottom})};
 let cur='';
 function route(h=location.hash.slice(1)){
+  // #photo-... (a link from a piece's page) opens that photo, over its trip if it's in one, or else its roll
+  let one=h.startsWith('photo-')&&by(h.slice(6));if(h.startsWith('photo-')){h=one?C.find(c=>c.k=='c'&&one.in.includes(c.id))?.id||'roll-'+one.roll:'collections';try{history.replaceState(null,'','#'+h)}catch{}}
   cur=h;const c=C.find(c=>c.id==h),ro=R.find(r=>'roll-'+r.id==h),v=c||ro?'entry':h=='rolls'?'rolls-view':h=='threads'||h.startsWith('t-')?'threads-view':'indexview';
   if($('#view').open)$('#view').close();
   for(const s of['indexview','entry','rolls-view','threads-view'])$('#'+s).hidden=s!=v;
@@ -194,6 +196,7 @@ function route(h=location.hash.slice(1)){
   const on=v=='threads-view'?'#threads':ro||v=='rolls-view'?'#rolls':k=='c'?'#collections':'#portfolios';
   document.querySelectorAll('nav a').forEach(a=>a.hash==on?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
   tabs();scrollTo(0,keep?keep.y:0);if(FRAMED)up({type:'where',hash:h,top:!keep&&routed});routed=true;if(keep?.k)[...$('#filters').querySelectorAll('button')].find(b=>b.dataset.k==keep.k&&b.dataset.v==keep.v)?.focus({preventScroll:true});keep=null;
+  if(one&&!ONLY)setTimeout(()=>(document.querySelector(`.ph[data-p="${one.id}"]`)?.click()));
 }
 addEventListener('hashchange',()=>route());route();
 
@@ -202,6 +205,7 @@ function cap(){
   const p=list[at],here=cur,o=C.filter(c=>p.in.includes(c.id)&&c.id!=here);
   const ro=R.find(r=>r.id==p.roll),inRoll=here.startsWith('roll-');$('#pos').textContent=inRoll?`Frame ${p.n} of ${frames(p.roll).length}`:`${at+1} of ${list.length}`;$('#where').innerHTML=[['place',p.place],['month',p.month],['year',p.year]].filter(x=>x[1]).map(([k,v])=>p.pick?`<a href="${link({[k]:v})}">${E(v)}</a>`:`<span style="margin-right:14px">${E(v)}</span>`).join('');
   const al=[...o.map(c=>[c.id,c.t]),...(ro&&!inRoll?[['roll-'+ro.id,'the roll '+ro.t]]:[])];$('#also').innerHTML=al.length?'<span style="margin-right:12px">Also in </span>'+al.map(([h,t])=>`<a href="#${E(h)}">${E(t)}</a>`).join(''):'';
+  if(p.piece&&/^[a-z0-9-]+$/.test(p.piece.s))$('#also').insertAdjacentHTML('afterbegin',`<span style="margin-right:8px">On the cover of</span><a class="ext" href="https://www.tylerklinemusic.com/works/${p.piece.s}" target="_top"><i>${E(p.piece.t)}</i></a>`);
   $('#prev').disabled=!at;$('#nxt').disabled=at==list.length-1;
   T.querySelectorAll('img').forEach((x,i)=>{if(Math.abs(i-at)<3)x.loading='eager'});
 }
@@ -225,7 +229,7 @@ $('#prev').onclick=()=>go(at-1,1);$('#nxt').onclick=()=>go(at+1,1);$('#close').o
 $('#view').addEventListener('keydown',e=>{if(e.key=='ArrowRight'||e.key=='ArrowLeft'){e.preventDefault();go(at+(e.key=='ArrowRight'?1:-1),1)}});
 let jump='';
 $('#view').addEventListener('close',()=>{if(ONLY){up({type:'photoClosed',hash:jump});jump='';T.innerHTML='';return}if(opener?.isConnected)opener.focus()});
-$('#view').addEventListener('click',e=>{const a=e.target.closest('a');if(!a)return;if(ONLY){e.preventDefault();jump=a.hash}$('#view').close()});
+$('#view').addEventListener('click',e=>{const a=e.target.closest('a');if(!a||a.classList.contains('ext'))return;if(ONLY){e.preventDefault();jump=a.hash}$('#view').close()});
 addEventListener('resize',()=>{if($('#view').open)go(at)});
 if(ONLY)up({type:'viewerReady'});
 }
