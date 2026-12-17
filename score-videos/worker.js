@@ -12,7 +12,9 @@ const ID = /^[a-z0-9][a-z0-9-]{0,59}$/;
 const AUDIO = 'wav|flac|aiff|aif|mp3|m4a';
 // Who may write what. "Claude" is anyone holding the private link.
 const YOURS = new RegExp(`^(piece\\.json|marks\\.json|in/(score\\.pdf|xml-\\d{2}\\.(musicxml|xml|mxl)|recording\\.(${AUDIO})))$`);
-const CLAUDES = /^(status\.json|in\/recording\.flac|work\/(project\.json|audio\.mp3|(sys|front)\/\d{1,3}\.png)|out\/(video\.mp4|thumbnail\.png))$/;
+const CLAUDES = /^(status\.json|in\/recording\.flac|work\/(project\.json|audio\.mp3|(sys|front)\/\d{1,3}\.png)|out\/(video\.mp4|thumbnail\.png|reel-\d{1,2}\.mp4))$/;
+const REEL = /^out\/reel-(\d{1,2})\.mp4$/;
+const FILMS = /^out\/(video|reel-\d{1,2})\.mp4$/;
 const BIG = new RegExp(`^(in/recording\\.(${AUDIO})|out/video\\.mp4)$`);
 const HOURS = 12; // how long a link to a picture, the sound or a video works
 
@@ -56,7 +58,7 @@ export default {
     if (!env.LIBRARY_PASSWORD) missing.push('the secret named LIBRARY_PASSWORD');
     if (missing.length) return say(500, 'Almost there. Still missing: ' + missing.join(' and ') + '.');
     let path = decodeURIComponent(url.pathname);
-    if (path === '/') return say(200, 'Ready. Score video storage is connected.');
+    if (path === '/') return say(200, 'Ready. Score video storage is connected. Version 2, with reels.');
 
     try {
       // Short-lived links, so the page can show pictures and play sound: /f/<signature>/<expires>/<file>?name=
@@ -115,7 +117,8 @@ export default {
         if (method === 'DELETE') {
           // Claude may only remove a recording once a lossless copy has taken its place.
           const swapped = !you && /^in\/recording\.(wav|aiff?)$/.test(file) && (await env.SCORES.head(base + 'in/recording.flac'));
-          if (!(you && YOURS.test(file)) && !swapped) return say(403, 'Not allowed');
+          const oldReel = !you && REEL.test(file);
+          if (!(you && YOURS.test(file)) && !swapped && !oldReel) return say(403, 'Not allowed');
           await env.SCORES.delete(key);
           return say(200, 'Deleted');
         }
@@ -139,15 +142,17 @@ export default {
           const link = async (name) => `${url.origin}/f/${await sign(env, until + '|' + k + '|' + name)}/${until}/${k}${name ? '?name=' + encodeURIComponent(name) : ''}`;
           out[short] = await link('');
           if (short === 'out/video.mp4') out.saveVideo = await link(`${title} - score video.mp4`);
+          const reel = short.match(REEL);
+          if (reel) out['save-reel-' + reel[1]] = await link(`${title} - reel ${reel[1]}.mp4`);
           if (short === 'out/thumbnail.png') out.saveThumbnail = await link(`${title} - YouTube thumbnail.png`);
         }));
         return json(out);
       }
 
-      // Clearing: "big" keeps the score, pictures, small sound copy and timings. "all" removes the piece.
+      // Clearing: "video" removes only the finished films, so the piece can be updated later. "big" removes the recording too. "all" removes the piece.
       if (what === 'clear' && method === 'POST') {
         if (!you) return say(403, 'Not allowed');
-        const keys = (await everything(env, base)).map((f) => f.key).filter((k) => file === 'all' || (file === 'big' && BIG.test(k.slice(base.length))));
+        const keys = (await everything(env, base)).map((f) => f.key).filter((k) => file === 'all' || (file === 'video' && FILMS.test(k.slice(base.length))) || (file === 'big' && (BIG.test(k.slice(base.length)) || FILMS.test(k.slice(base.length)))));
         for (let i = 0; i < keys.length; i += 1000) await env.SCORES.delete(keys.slice(i, i + 1000));
         return json({ removed: keys.length });
       }

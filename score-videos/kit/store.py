@@ -1,5 +1,5 @@
 """Talks to Tyler's private score storage through the link he gave Claude.
-python3 store.py list | pull ID | say ID '{"state":"working"}' | push ID work|video|thumb
+python3 store.py list | pull ID | say ID '{"state":"working"}' | push ID work|video|thumb|reels
 The link comes from link.txt in the working folder (never put that file in the repo)."""
 import os,sys,json,time,glob,requests,urllib.parse as u
 B=(os.environ.get('SCORES_LINK') or open('link.txt').read()).strip().rstrip('/')+'/api/';PART=16*1024*1024
@@ -44,7 +44,7 @@ if __name__=='__main__':
         for p in pieces():
             x=p.get('piece') or {};s=p.get('status') or {}
             link=x.get('youtube') and s.get('linked')!=x['youtube']
-            print(f"{p['id']:40} {stage(p):45} {p['bytes']/1e6:.0f} MB  {x.get('title')} / {x.get('who')}"+(f"  ADD LINK {x['youtube']}" if link else ''))
+            print(f"{p['id']:40} {stage(p):45} {p['bytes']/1e6:.0f} MB  {x.get('title')} / {x.get('who')}"+("  REELS: "+(x["reels"].get("ask") or "make a set") if x.get("reels") and s.get("reelsFor")!=x["reels"]["at"] else "")+(f"  ADD LINK {x['youtube']}" if link else ''))
     elif a[0]=='pull':
         p=one(a[1]);json.dump(p,open('piece.json','w'),indent=1);print(json.dumps({k:p.get(k) for k in('piece','status')},indent=1))
         for f in p['files']:
@@ -58,5 +58,10 @@ if __name__=='__main__':
             put(i,'in/recording.flac','in/recording.flac')
             for f in one(i)['files']:
                 if f in('in/recording.wav','in/recording.aif','in/recording.aiff'): call('DELETE',f'file/{i}/{f}')
+        elif a[2]=='reels': # replaces the whole set
+            new=sorted(glob.glob('out/reel-*.mp4'))
+            for f in new: put(i,f,f)
+            for f in one(i)['files']:
+                if f.startswith('out/reel-') and f not in new: call('DELETE',f'file/{i}/{f}')
         else: f={'video':'out/video.mp4','thumb':'out/thumbnail.png'}[a[2]];put(i,f,f)
         print('sent')

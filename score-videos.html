@@ -44,6 +44,9 @@ section.g{margin-top:36px}section.g>h2{font-weight:300;font-size:29px;line-heigh
 .pc.nt{grid-template-columns:minmax(0,1fr)}
 .pc video{width:100%;aspect-ratio:16/9;background:#000;display:block}
 .pc form{display:grid;gap:10px}.pc form button{justify-self:start}.say{white-space:pre-line}
+.reels{display:grid;gap:12px;border-top:1px solid var(--rule);padding-top:12px}.reels h4{margin:0;font-weight:400;font-size:20px;line-height:1.3}
+.rg{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:18px 14px}.rg li{display:grid;gap:6px;align-content:start;font-size:16px;line-height:1.35}
+.pc .rg video{aspect-ratio:9/16}
 .more{display:flex;flex-wrap:wrap;gap:0 22px;font-size:16px}
 .foot{margin-top:56px;border-top:1px solid var(--rule);padding-top:18px;display:grid;gap:8px}
 #access{background:var(--pale);border-radius:3px;padding:18px;display:grid;gap:12px;max-width:640px}
@@ -62,6 +65,8 @@ section.g{margin-top:36px}section.g>h2{font-weight:300;font-size:29px;line-heigh
 <section id="add" hidden><h2 id="ah">Add a piece</h2><form>
 <label>Title<input id="t" maxlength="120" required></label>
 <label>Who plays it<input id="w" maxlength="120" placeholder="horn, trombone and piano"></label>
+<label>Performers, shown on the reels (optional)<input id="c" maxlength="140" autocomplete="off"></label>
+<p class="s" id="upd" hidden>Add only what changed. The recording and every timing you’ve checked are still here, and Claude carries the timings over even if the systems have moved.</p>
 <div class="drop" id="drop"><p>Drop the files here, or choose them all at once: the score (PDF), the MusicXML and the recording (WAV). For several movements, add one MusicXML for each.</p><button type="button" id="pick">Choose files</button><input type="file" id="files" multiple hidden>
 <ul class="have" id="have"></ul></div>
 <p id="ferr" class="err" role="alert"></p>
@@ -114,17 +119,25 @@ function row(p){const a=p.piece||{},s=p.status||{},m=p.marks||{},id=p.id,r=el('a
  if(p.stage==='video'||p.stage==='finished'){
   const v=p.files['out/video.mp4'];
   if(p.stage==='video'){P(`The video is ready${s.video.length?', '+s.video.length+' long':''}.`);if(s.text)P(s.text,'say')}
+  else if(a.before?.length&&!a.youtube)P('Done. Your site still shows the earlier video.');
   else P(a.youtube?(s.linked===a.youtube?'On your site.':'Claude adds the link to your site on its next run.'):'Done.');
   if(L){if(open.has(id)&&v){const V=el('video');V.controls=true;V.playsInline=true;V.src=L['out/video.mp4'];body.append(V)}
    if(v)acts.append(link(`Save the video (${size(v)})`,L.saveVideo,p.stage==='video'?'go':''));if(L.saveThumbnail)acts.append(link('Save the thumbnail',L.saveThumbnail));
    if(v&&!open.has(id))acts.append(btn('Watch it here',()=>{open.add(id);draw()}))}
   if(p.stage==='video')acts.append(link('Change the timing','score-check.html#'+id));
   if(p.stage==='video'||!a.youtube){const f=el('form'),lb=el('label','','YouTube link'),i=el('input');i.type='url';i.value=a.youtube||'';i.placeholder='https://youtu.be/…';lb.append(i);f.append(lb,el('button','','Save the link'));f.onsubmit=tryIt(async e=>{e.preventDefault();if(!/^https:\/\/(youtu\.be\/|(www\.|m\.)?youtube\.com\/)/.test(i.value.trim()))throw Error('That doesn’t look like a YouTube link.');a.youtube=i.value.trim();await save(id,'piece.json',a);msg('Saved. Claude will add it to your site.');draw()});if(a.youtube&&p.stage==='video')f.append(el('p','s',s.linked===a.youtube?'It’s on your site.':'Claude adds it to your site on its next run.'));tail=f}
-  if(p.stage==='video')acts.append(btn('Finished, clear the big files',tryIt(async()=>{if(!confirm(`Have you saved the video of ${a.title}, and do you have your own copy of the recording?\n\nBoth will be deleted from here for good. The score, the thumbnail and your timings stay.`))return;a.finished=Date.now();await save(id,'piece.json',a);await api(`clear/${id}/big`,{method:'POST'});await load();msg('Cleared.')})))}
+  if(p.stage==='video')acts.append(btn('Finished, clear the videos',tryIt(async()=>{if(!confirm(`Have you saved the video of ${a.title} and the reels you want?\n\nThey’ll be deleted from here. The score, recording and your timings stay, so you can update it later.`))return;a.finished=Date.now();await save(id,'piece.json',a);await api(`clear/${id}/video`,{method:'POST'});await load();msg('Cleared.')})))}
  if(acts.children.length)body.append(acts);if(tail)body.append(tail);
+ const films=Object.keys(p.files).filter(f=>/^out\/reel-\d+\.mp4$/.test(f)).sort((x,y)=>parseInt(x.slice(9))-parseInt(y.slice(9))),asked=a.reels&&s.reelsFor!==a.reels.at;
+ if(films.length||p.stage==='video'||p.stage==='finished'){const R=el('div','reels'),key='r'+id;body.append(R);R.append(el('h4','',films.length?(films.length===1?'1 reel':films.length+' reels'):'Reels'));
+  if(asked)R.append(el('p','',a.reels.ask?'Claude has your note about the reels and makes them on its next run.':'Claude makes these on its next run.'));
+  if(films.length&&L){if(!open.has(key))R.append(Object.assign(btn('Watch and save the reels',()=>{open.add(key);draw()}),{style:'justify-self:start'}));
+   else{const G=el('ul','rg');for(const f of films){const n=parseInt(f.slice(9)),i=(s.reels||[]).find(x=>x.n===n)||{},li=el('li'),V=el('video');V.controls=true;V.playsInline=true;V.preload='metadata';V.src=L[f]+'#t=1';V.setAttribute('aria-label','Reel '+n+(i.label?', '+i.label:''));const S=link(`Save (${size(p.files[f])})`,L['save-reel-'+n]);li.append(V,el('span','',`${n}. ${i.label||'Reel'}`),el('span','s',[i.bars,i.length].filter(Boolean).join(', ')),S);G.append(li)}R.append(G)}}
+  if(!asked&&(open.has(key)||!films.length)){if(!films.length){R.append(Object.assign(btn('Ask Claude for reels',tryIt(async()=>{a.reels={ask:'',at:Date.now()};await save(id,'piece.json',a);draw()})),{style:'justify-self:start'}))}
+   else{const f=el('form'),lb=el('label','','Want something different?'),t=el('textarea');t.rows=2;t.maxLength=1500;t.required=true;t.placeholder='Start reel 2 at bar 92. Add one from the opening of moonsong.';lb.append(t);f.append(lb,el('button','','Send to Claude'));f.onsubmit=tryIt(async e=>{e.preventDefault();a.reels={ask:t.value.trim(),at:Date.now()};await save(id,'piece.json',a);msg('Claude has your note.');t.blur();draw()});R.append(f)}}}
  const more=el('div','more');
- if(['waiting','review','making','video'].includes(p.stage))more.append(btn('Replace files or send again',()=>form(p),'ln'));
- if(p.stage==='finished')more.append(btn('Make it again',()=>form(p),'ln'));
+ if(['waiting','review','making','video'].includes(p.stage))more.append(btn('Update the score or recording',()=>form(p),'ln'));
+ if(p.stage==='finished')more.append(btn('Update the score or recording',()=>form(p),'ln'));
  more.append(btn('Delete this piece',tryIt(async()=>{if(!confirm(`Delete ${a.title||id} from here? Its files and your timings will be gone for good.`))return;await api(`clear/${id}/all`,{method:'POST'});await load();msg('Deleted.')}),'ln'));
  body.append(more);r.append(body);
  if(L?.['out/thumbnail.png']){const i=el('img','th');i.src=L['out/thumbnail.png'];i.alt='Thumbnail';r.append(i)}else r.classList.add('nt');
@@ -136,7 +149,7 @@ const editing=()=>/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName)&&$(
 
 // ---- adding files
 const kind=f=>{const x=f.name.toLowerCase().split('.').pop();return x==='pdf'?'pdf':['musicxml','xml','mxl'].includes(x)?'xml':['wav','flac','aif','aiff','mp3','m4a'].includes(x)?'audio':''};
-function form(p){if(busy)return;target=p||null;files=[];$('add').hidden=false;$('ah').textContent=p?`Files for ${p.piece?.title||p.id}`:'Add a piece';$('t').value=p?.piece?.title||'';$('w').value=p?.piece?.who||'';$('n').value=p?.piece?.note||'';$('ferr').textContent='';$('prog').hidden=true;show();$('add').scrollIntoView({block:'start'});(p?$('pick'):$('t')).focus()}
+function form(p){if(busy)return;target=p||null;files=[];$('add').hidden=false;const was=!!p?.files['work/project.json'];$('ah').textContent=p?`${was?'Update':'Files for'} ${p.piece?.title||p.id}`:'Add a piece';$('upd').hidden=!was||!got('audio').length;$('c').value=p?.piece?.credit||'';$('t').value=p?.piece?.title||'';$('w').value=p?.piece?.who||'';$('n').value=p?.piece?.note||'';$('ferr').textContent='';$('prog').hidden=true;show();$('add').scrollIntoView({block:'start'});(p?$('pick'):$('t')).focus()}
 const got=k=>target?Object.keys(target.files).filter(f=>k==='pdf'?f==='in/score.pdf':k==='xml'?f.startsWith('in/xml'):f.startsWith('in/recording')):[];
 function show(){const H=$('have');H.replaceChildren();for(const[k,n]of[['pdf','Score'],['xml','MusicXML'],['audio','Recording']]){const f=files.filter(x=>kind(x)===k),li=el('li');li.append(el('b','',n),el('span',f.length||got(k).length?'':'s',f.length?f.map(x=>`${x.name} (${size(x.size)})`).join(', '):got(k).length?'already here':'not added yet'));H.append(li)}}
 async function take(L){$('ferr').textContent='';for(const f of L){const k=kind(f),x=f.name.split('.').pop().toLowerCase();if(!k){$('ferr').textContent=['musx','mus'].includes(x)?`${f.name} is a Finale file. Turn it into MusicXML with Denigma first.`:x==='dorico'?`${f.name} is a Dorico project. Export MusicXML from Dorico instead.`:`${f.name} isn’t a PDF, MusicXML or recording, so it was left out.`;continue}
@@ -158,10 +171,10 @@ $('add').querySelector('form').onsubmit=async e=>{e.preventDefault();if(busy)ret
  const lack=[['pdf','the score (PDF)'],['xml','the MusicXML'],['audio','the recording']].filter(([k])=>!files.some(f=>kind(f)===k)&&!got(k).length).map(x=>x[1]);
  if(lack.length){E.textContent='Still needed: '+lack.join(', ')+'.';return}
  let id=target?.id;if(!id){id=title.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,50)||'piece';let b=id,n=2;while(pieces.some(p=>p.id===id))id=b+'-'+n++}
- const old=target?.piece||{};if(files.length&&target?.marks&&!confirm('New files may change where the pages turn. If they do, Claude will carry over the timings you’ve checked where it can.\n\nSend the new files?'))return;
+ const old=target?.piece||{};if(files.length&&files.some(f=>kind(f)==='audio')&&target?.marks&&!confirm('A new recording means new timings, so you’d need to check this piece again.\n\nSend it?'))return;
  busy=true;$('send').disabled=$('cancel').disabled=$('pick').disabled=true;$('prog').hidden=false;
  const all=files.reduce((a,f)=>a+f.size,0),done={},step=()=>{const b=Object.values(done).reduce((a,x)=>a+x,0);$('prog').querySelector('i').style.width=(all?b/all*100:100)+'%';$('pt').textContent=all?`Uploaded ${size(b)} of ${size(all)}. Keep this page open.`:'Sending…'};step();
- try{const piece={...old,title,who:$('w').value.trim(),note:$('n').value.trim(),names:{...old.names}};delete piece.sent;delete piece.finished;await save(id,'piece.json',piece);
+ try{const piece={...old,title,who:$('w').value.trim(),note:$('n').value.trim(),credit:$('c').value.trim(),names:{...old.names}};delete piece.sent;delete piece.finished;if(files.length&&piece.youtube){piece.before=[...(piece.before||[]),piece.youtube];delete piece.youtube}await save(id,'piece.json',piece);
   let x=0;const fresh={};for(const f of files){const k=kind(f),ext=f.name.split('.').pop().toLowerCase(),to=k==='pdf'?'in/score.pdf':k==='audio'?'in/recording.'+ext:`in/xml-${String(++x).padStart(2,'0')}.${ext}`;await upload(id,f,to,b=>{done[to]=Math.min(b,f.size);step()});done[to]=f.size;step();fresh[to]=f.name;(piece.names[k]??=[]);}
   for(const k of['pdf','xml','audio']){const n=files.filter(f=>kind(f)===k);if(n.length){piece.names[k]=n.map(f=>f.name);for(const g of got(k))if(!fresh[g])await api(`file/${id}/${g}`,{method:'DELETE'})}}
   piece.changed=files.length?files.map(kind).filter((v,i,a)=>a.indexOf(v)===i):[];piece.sent=Date.now();await save(id,'piece.json',piece);$('add').hidden=true;msg(`${title} is with Claude.`)}

@@ -1,7 +1,7 @@
 import json,cv2,numpy as np,subprocess,sys,glob
-W=glob.glob('in/recording.*')[0]
+W=(glob.glob('in/recording.*')+['work/audio.mp3'])[0]
 P=json.load(open('work/project.json')); st=json.load(open(sys.argv[1])) if len(sys.argv)>2 else dict(m=[s['t'] for s in P['sys']],early=0,lead=2,**P['trim'])
-st.setdefault('front',[dict(on=True,sec=f['sec']) for f in P.get('front',[])]); st.setdefault('next',P.get('next',False)); FPS=30; a,b=st['a'],st['b']; N=round((b-a)*FPS)
+st.setdefault('front',[dict(on=f.get('on',True),sec=f['sec']) for f in P.get('front',[])]); st.setdefault('next',P.get('next',False)); FPS=30; a,b=st['a'],st['b']; N=round((b-a)*FPS)
 eff=[a]+[st['m'][i]-(st['lead'] if P['sys'][i]['first'] else st['early']) for i in range(1,len(P['sys']))]
 fr=[max(0,round((t-a)*FPS)) for t in eff]+[N]
 import os; os.makedirs('fr',exist_ok=True); L=[]
