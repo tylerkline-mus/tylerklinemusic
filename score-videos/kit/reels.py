@@ -62,7 +62,7 @@ def build(r):
     mv=r['mov'];want=list(map(str,r['bars']));rep=r.get('rep',1);M=[b for b in BARS if b[2]==mv];i0=next(i for i,b in enumerate(M) if b[0]==want[0] and b[1]==rep);i1=next(i for i in range(i0,len(M)) if M[i][0]==want[1])
     B=M[i0:i1+1];end=M[i1+1][3] if i1+1<len(M) else B[-1][3]+r.get('last',max(.8,float(np.median(np.diff([b[3] for b in B])))))
     where={b:(n,i) for n,(m,bs) in SYSBARS.items() if m==mv for i,b in enumerate(bs)}
-    bars=[dict(b=b[0],t=b[3],t1=(B[i+1][3] if i+1<len(B) else end),n=where[b[0]][0],i=where[b[0]][1]) for i,b in enumerate(B)]
+    bars=[dict(b=b[0],nt=b[5] if len(b)>5 else [],t=b[3],t1=(B[i+1][3] if i+1<len(B) else end),n=where[b[0]][0],i=where[b[0]][1]) for i,b in enumerate(B)]
     for n in dict.fromkeys(b['n'] for b in bars):
         a,s=system(n);nb=len(SYSBARS[n][1]);X=[tuple(x) if isinstance(x,(list,tuple)) else (x,x) for x in G.get('lines',{}).get(str(n),s['X'])]
         if NS==1 and len(X)==nb: # a single staff has no line at its left edge
@@ -143,25 +143,50 @@ def build(r):
         zz=min(z,1012/(im.shape[1]/k));v=255-cv2.resize(im,None,fx=zz/k,fy=zz/k,interpolation=cv2.INTER_AREA);v=cv2.convertScaleAbs(v,alpha=1.12)
         pts=[]
         for b in g:
-            xs=heads(b,s);n=len(xs);pts+=[(b['t']+(b['t1']-b['t'])*f_,(x-off)*zz) for f_,x in xs]
+            pts+=[(t_,(x-off)*zz) for t_,x in heads(b,s)]
         pts.append((g[-1]['t1'],im.shape[1]/k*zz+20))
         out.append(dict(im=v,P=pts,t0=g[0]['t'],t1=g[-1]['t1'],g=[b['b'] for b in g],z=zz))
     return out,R,bars
 _on={}
 def heads(b,s):
-    """(fraction of the bar, x) of each note start: from the printed noteheads when they can be told apart, otherwise evenly"""
+    """(seconds, x) of each note start in a bar: when it sounds (bars.py) and where its notehead is printed"""
     from lib import load,movements
     if not _on:
         for mi,m in enumerate(movements()):
             d=load(m['xml'],False,m.get('bars'));e=[q[1] for q in d['bars'][1:]]+[d['length']]
-            for (num,q,_),q1 in zip(d['bars'],e): _on[(mi,num)]=sorted({round((x['q']-q)/(q1-q),4) for x in d['notes'] if q-1e-6<=x['q']<q1-1e-6 and not x['grace'] and not x['tied']})
-    a,e=b['x0'][1],b['x1'][0];on=_on.get((SYSBARS[b['n']][0],b['b']),[])
-    c=sorted(q['x0'] for q in PL.pages[s['pg']-1].chars if q['text'] in 'œ˙wO\ue0a4\ue0a3\ue0a2' and a+3<(q['x0']+q['x1'])/2<e-1 and s['s'][0][0]-30<(q['top']+q['bottom'])/2<s['s'][-1][0]+45);g=[]
-    for x in c:
+            for (num,q,_),q1 in zip(d['bars'],e): _on[(mi,num)]=sorted({round((x['q']-q)/(q1-q),4) for x in d['notes'] if q-1e-6<=x['q']<q1-1e-6 and not x['grace']}) # tied notes are printed too
+    a,e=b['x0'][1],b['x1'][0];on=_on.get((SYSBARS[b['n']][0],b['b']),[]);top,bot=s['s'][0][0]-40,s['s'][-1][0]+50
+    c=sorted((q['x0'],q['matrix'][0]) for q in PL.pages[s['pg']-1].chars if q['text'] in 'œ˙wO\ue0a4\ue0a3\ue0a2' and a+3<(q['x0']+q['x1'])/2<e-1 and top<(q['top']+q['bottom'])/2<bot)
+    big=max([z for _,z in c],default=0);g=[]
+    for x,z in c:
+        if z<.8*big: continue # grace notes
         if not g or x-g[-1]>4.5: g.append(x)
-    if on and len(g)==len(on) and len(on)>1: return ([(0,a+8)] if on[0]>.02 and g[0]>a+14 else [])+list(zip(on,g))
-    x0=g[0] if g and (not on or on[0]<.02) else a+9
-    return [(i/8,x0+(e-7-x0)*i/8) for i in range(8)]
+    nt=b['nt'];T=lambda f:float(np.interp(f,[0]+[q[0] for q in nt if q[0]>.001]+[1],[b['t']]+[q[1] for q in nt if q[0]>.001]+[b['t1']]))
+    STAT['bars']+=1
+    if on and g:
+        x0=g[0] if on[0]<.02 else a+9;L=[x0+(e-7-x0)*f for f in on]
+        if len(g)==len(on): X=g;STAT['exact']+=1
+        else: # pair what can be paired, in order
+            n,m=len(on),len(g);K=np.full((n+1,m+1),1e9);K[0]=np.arange(m+1)*6.;W_={}
+            for i in range(1,n+1):
+                K[i,0]=i*14
+                for j in range(1,m+1):
+                    o=[(K[i-1,j-1]+abs(L[i-1]-g[j-1]),'m'),(K[i-1,j]+14,'s'),(K[i,j-1]+6,'g')];K[i,j],W_[i,j]=min(o)
+            X=[None]*n;i,j=n,m
+            while i and j:
+                w=W_[i,j]
+                if w=='m': X[i-1]=g[j-1];i-=1;j-=1
+                elif w=='s': i-=1
+                else: j-=1
+            kn=[(f,x) for f,x in zip(on,X) if x is not None]+[(1,e)];X=[float(np.interp(f,[0]*(kn[0][0]>0)+[k[0] for k in kn],[a+9]*(kn[0][0]>0)+[k[1] for k in kn])) for f in on]
+        P_=[(T(f),x) for f,x in zip(on,X)]
+        if on[0]>.02: P_=[(b['t'],a+6)]+P_
+    else: P_=[(T(f),a+9+(e-16-a)*f) for f in np.arange(8)/8]
+    o=[]
+    for t,x in P_:
+        if not o or (t>o[-1][0]+.005 and x>=o[-1][1]): o.append((t,x))
+    return o
+STAT=dict(bars=0,exact=0)
 TG='/usr/share/texmf/fonts/opentype/public/tex-gyre/texgyreheros-regular.otf'
 async def _title(sub):
     from playwright.async_api import async_playwright
@@ -206,7 +231,7 @@ if __name__=='__main__':
     R=C['reels'];sel=list(map(int,sys.argv[2:])) or [r['n'] for r in R];os.makedirs('out',exist_ok=True);pics=[]
     for r in R:
         if r['n'] not in sel: continue
-        x=Reel(r);print(r['n'],r['label'],'rows at once',x.R,'size %.2f'%x.rows[0]['z'],[(q['g'],round(q['z'],2)) for q in x.rows],'%.1f s'%(x.Z-x.A),flush=True)
+        x=Reel(r);print(r['n'],r['label'],'rows at once',x.R,'size %.2f'%x.rows[0]['z'],[(q['g'],round(q['z'],2)) for q in x.rows],'%.1f s'%(x.Z-x.A),STAT,flush=True)
         if sys.argv[1]=='look':
             c=[x.frame(x.rows[i]['t0']+.45*(x.rows[i]['t1']-x.rows[i]['t0'])) for i in sorted({min(x.R-1,len(x.rows)-1),min(2*x.R-1,len(x.rows)-1),min(3*x.R-1,len(x.rows)-1),len(x.rows)-1})];pics.append(np.hstack([cv2.copyMakeBorder(q[180:1690],0,0,0,10,cv2.BORDER_CONSTANT,value=110) for q in c]))
         else: print('   ',x.make(f"out/reel-{r['n']}.mp4"),flush=True)

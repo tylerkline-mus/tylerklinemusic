@@ -18,6 +18,7 @@ White on black, 1080x1920. He loves this look; don't change it.
 1. Needs `bars` in work/project.json (bars.py). Print loudness and number of notes per bar, and choose 3 to 8 passages of 20 to 45 seconds: different moods, starting and ending at a phrase, a build or the end of a movement. With several movements, aim for one from each. A short piece may only have two good ones.
 2. Put them in cfg `reels` as [{n, mov, bars: [first, last], label}]. His performers (piece.credit) go in cfg `credit`. `reels.py look` and look at the picture for every reel, then `reels.py make`.
 3. If a row shows the wrong clef (a clef changes at the barline), name a system that has the right ones: cfg reel.row_clef {"156": 48}. Remove a movement title or footnote with reel.wipe. If staves or barlines aren't found, give them in reel.staves or reel.lines.
+   The light follows note by note (bars.py times every note from its attack and from when its pitch sounds). Check each passage with `seen.py t0 t1`: the circles should sit where the dark lines begin. Freely played bars are the ones to look at.
 4. `store.py push ID reels`, then `store.py say ID '{"reelsFor":<piece.reels.at or null>,"reels":[{"n":1,"label":"...","bars":"Bars 28 to 35","length":"0:40"}]}'`.
 If he asks for something different, his words are in piece.reels.ask. Keep the numbers of the reels he didn't mention.
 
