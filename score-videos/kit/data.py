@@ -24,6 +24,10 @@ for k in range(min(c['page'] for c in C.values())-1):
 W=glob.glob('in/recording.*')[0]
 y,sr=sf.read(W,dtype='float32');dur=len(y)/sr;y=np.abs(y).max(1);k=sr//100;y=y[:len(y)//k*k].reshape(-1,k).max(1)
 import time
-json.dump(dict(id=CFG['id'],title=CFG['title'],made=int(time.time()),dur=dur,movs=[m['name'] for m in MV] if MV else [''],sys=S,trim=CFG['trim'],next=CFG.get('next',False),mb=round(os.path.getsize('work/audio.mp3')/1e6),on=on,peaks=np.round(255*(y/y.max())**.6).astype(int).tolist(),front=F),open('work/project.json','w'),separators=(',',':'))
+# same turns as last time: keep the stamp, or the page drops the markers he has moved
+try: OLD=json.load(open('work/project.json'))
+except Exception: OLD=None
+MADE=OLD['made'] if OLD and [(q['bar'],q['t']) for q in OLD['sys']]==[(q['bar'],q['t']) for q in S] else int(time.time())
+json.dump(dict(id=CFG['id'],title=CFG['title'],made=MADE,dur=dur,movs=[m['name'] for m in MV] if MV else [''],sys=S,trim=CFG['trim'],next=CFG.get('next',False),mb=round(os.path.getsize('work/audio.mp3')/1e6),on=on,peaks=np.round(255*(y/y.max())**.6).astype(int).tolist(),front=F),open('work/project.json','w'),separators=(',',':'))
 print(len(S),'shows',sum(bool(s['why']) for s in S),'flagged',F);print([(s['n'],s['bar'],s['t']) for s in S])
 g=[cv2.copyMakeBorder(cv2.imread(f"work/front/{f['n']}.png",0),0,1010-f['h'],0,20,cv2.BORDER_CONSTANT,value=150) for f in F];cv2.imwrite('front.png',cv2.resize(np.hstack(g),None,fx=.5,fy=.5,interpolation=cv2.INTER_AREA))
