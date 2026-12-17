@@ -15,6 +15,7 @@ for i,r in enumerate(R,1):
 assert all(a['t']<b['t'] for a,b in zip(S,S[1:]))
 pl=pdfplumber.open('in/score.pdf');pd=pdfium.PdfDocument('in/score.pdf');F=[]
 for k in range(min(c['page'] for c in C.values())-1):
+    if k+1 in CFG.get('skip_front',[]): continue
     p=pl.pages[k];a=np.array(pd[k].render(scale=4,grayscale=True).to_pil().convert('L'))<200
     if not a.any(): continue
     y=np.flatnonzero(a.any(1))/4;x=np.flatnonzero(a.any(0))/4;y0,y1,x0,x1=y[0]-6,y[-1]+6,x[0]-6,x[-1]+6;s=min(1740/(x1-x0),1010/(y1-y0),2.5)

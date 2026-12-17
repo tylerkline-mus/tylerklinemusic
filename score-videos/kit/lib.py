@@ -1,12 +1,14 @@
 """Any number of parts; repeats are unrolled into playing order. Systems come out once per showing."""
 import numpy as np,json,xml.etree.ElementTree as ET
+C=json.load(open('cfg.json'));EXTRA=set(C.get('extra_systems',[])) # bars that start a system in the PDF but not in the MusicXML
 S={'C':0,'D':2,'E':4,'F':5,'G':7,'A':9,'B':11}
-def load(path,repeats=True):
+def load(path,repeats=True,bars=None):
+    """bars=[first,last] takes one movement out of a file that holds several; system numbers stay those of the whole file"""
     P=[p.findall('measure') for p in ET.parse(path).getroot().findall('part')];NM=len(P[0])
     div=[1.]*len(P);tr=[0]*len(P);M=[];ss=[0]*NM;cur=-1
     for k in range(NM):
         m=P[0][k];pr=m.find('print')
-        if k==0 or (pr is not None and 'yes' in (pr.get('new-page'),pr.get('new-system'))): cur+=1
+        if k==0 or (pr is not None and 'yes' in (pr.get('new-page'),pr.get('new-system'))) or m.get('number') in EXTRA: cur+=1
         ss[k]=cur;L=0.;N=[];T=[];F=[];fw=bw=False
         for pi,part in enumerate(P):
             t=last=0.;trem={}
@@ -38,8 +40,9 @@ def load(path,repeats=True):
                     if n in trem['b']: n['on']=False
                     n['q'],n['d']=a,b-a
         M.append(dict(L=L,N=N,T=T,F=F,fw=fw,bw=bw,num=m.get('number')))
-    order=[];k=0;start=0;done=set()
-    while k<NM:
+    nums=[m['num'] for m in M];k0=nums.index(str(bars[0])) if bars else 0;k1=nums.index(str(bars[1]))+1 if bars else NM
+    order=[];k=k0;start=k0;done=set()
+    while k<k1:
         if M[k]['fw']: start=k
         order.append(k)
         if M[k]['bw'] and k not in done:
@@ -70,6 +73,6 @@ def movements():
 if __name__=='__main__':
     for m in movements():
         for r in(False,True):
-            d=load(m['xml'],r);print(m['name'],'repeats' if r else 'no repeats','sec %.1f'%d['sec'](d['length']),'systems',d['nsys'],'shows',len(d['shows']))
+            d=load(m['xml'],r,m.get('bars'));print(m['name'],'repeats' if r else 'no repeats','sec %.1f'%d['sec'](d['length']),'systems',d['nsys'],'shows',len(d['shows']))
         print([(s['sys'],s['bar'],s['rep'],round(d['sec'](s['q']),1)) for s in d['shows']])
         for p in sorted({n['part'] for n in d['notes']}): v=[n['m'] for n in d['notes'] if n['part']==p];print('part',p,len(v),'notes, sounding',min(v),'to',max(v))

@@ -17,8 +17,9 @@ Tyler Kline's score-follower videos. He adds a score PDF, MusicXML and a recordi
 3. `mono.wav` (22050 Hz, one channel) and `work/audio.mp3` (160k, constant rate).
 4. Write `cfg.json`: id, title, who, start, end (first attack and end of the last ring, in seconds), lo and bins (lowest MIDI note and range), tuning (from librosa), ringing (part numbers that ring on: piano, harp, percussion), staves (per system), left, right, top, bottom (crop limits in points; top can be set per PDF page), trim, next (true for solo pieces: shows the next system in gray), thumb. For several movements, `movements: [{name, xml, start, end}]` in place of start and end; find the boundaries from silences.
 5. `lib.py` (check systems against the PDF), `align.py test` if there are repeats, `align.py`, `refine.py`, `look.py` on every turn marked `<<<` and then all the others. Look at the pictures. Don't trust numbers alone.
-6. `crop.py`, look at every sheet, then `data.py` with corrections in `man`, then `thumb.py`.
-7. Open the result: crops, front.png, the thumbnail at small size.
+   If one MusicXML holds every movement, give each movement `bars: [first, last]`. If Finale left out system breaks, list the missing first bars in `extra_systems`. `near.py N` prints the notes around turn N.
+6. `crop.py` (or `crop_gaps.py` when some staves are partial or missing: it needs `pages`, `skip` and `mask`), look at every sheet, then `data.py` with corrections in `man`, then `thumb.py`.
+7. Open the result: crops, front.png, the thumbnail at small size. `skip_front` leaves out front pages that don't belong, such as notes about an index.
 8. `store.py push ID work`, `store.py push ID thumb`, `store.py say ID '{"state":"review","turns":N,"flagged":N,"text":"anything he should know"}'`.
 
 If something can't be settled (a missing file, a score that doesn't match the recording), use `{"state":"question","text":"..."}` in plain words, and stop.
@@ -28,6 +29,7 @@ If something can't be settled (a missing file, a score that doesn't match the re
 - Grace note at the start of a system: aim for the grace note.
 - System opens on a rest or held note: use the pulse around it (refine.py does this). For a tremolo tied into the next system, use the spot where the pitch settles.
 - Patterns that keep repeating and unmetered passages pull the matching off by seconds even when the runs agree. Check them against landmarks such as a low note or a new chord.
+- Even in metered music, a figure that comes back (a rising run, a repeated chord) can pull a turn a whole figure off. Check the notes just before and after the barline (Eight Aspects: bars 61, 219, 239, 253).
 - Repeats bring a system back. Test which ones were played.
 - Two-note tremolos count as both notes sounding. Quarter tones are lost in MusicXML from old Finale files.
 - Crops: keep dynamics, pedal lines, tempo marks, fingering charts. Drop running heads, page numbers and "V.S.".

@@ -39,9 +39,9 @@ if __name__=='__main__':
         for m in movements():
             n=nrep(m['xml'])
             for k in range(2**n):
-                r=[bool(k>>i&1) for i in range(n)];d=load(m['xml'],r or True);f,c,sp=run(d,L,2048,m['start'],m['end'],.4,1,HA);print(m['name'],r,'cost %.4f'%c,'pace spread %.2f'%np.std(np.log(sp+.05)),'min %.2f max %.2f'%(sp.min(),sp.max()),flush=True)
+                r=[bool(k>>i&1) for i in range(n)];d=load(m['xml'],r or True,m.get('bars'));f,c,sp=run(d,L,2048,m['start'],m['end'],.4,1,HA);print(m['name'],r,'cost %.4f'%c,'pace spread %.2f'%np.std(np.log(sp+.05)),'min %.2f max %.2f'%(sp.min(),sp.max()),flush=True)
         sys.exit()
     for m in movements():
-        d=load(m['xml'],m.get('repeats',REP));R=[run(d,L,2048,m['start'],m['end'],*c) for c in CF]
+        d=load(m['xml'],m.get('repeats',REP),m.get('bars'));R=[run(d,L,2048,m['start'],m['end'],*c) for c in CF]
         for i,s in enumerate(d['shows'],1):
             t=[r[0](d['sec'](s['q'])) for r in R];print(m['name'],i,'sys',s['sys'],'bar',s['bar'],'R' if s['rep'] else '',' '.join('%.2f'%x for x in t),'spread %.2f'%(max(t)-min(t)))

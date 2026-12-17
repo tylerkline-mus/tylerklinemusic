@@ -11,7 +11,7 @@ def at(xs,t,lo=.28,hi=.28):
     i=max(0,int((t-lo)*fps));s=val(xs)[i:int((t+hi)*fps)];w=1-.35*(np.abs(np.arange(len(s))/fps-lo)/max(lo,hi));j=int(np.argmax(s*w));return (i+j)/fps,float(s[j])
 out=[];base=0
 for mi,mv in enumerate(movements()):
-    d=load(mv['xml'],mv.get('repeats',REP));R=[run(d,L2,2048,mv['start'],mv['end'],*c)[0] for c in CF[:5]];f=lambda s:float(np.median([r(s) for r in R]))
+    d=load(mv['xml'],mv.get('repeats',REP),mv.get('bars'));R=[run(d,L2,2048,mv['start'],mv['end'],*c)[0] for c in CF[:5]];f=lambda s:float(np.median([r(s) for r in R]))
     ev={}
     for x in d['notes']:
         if not x['tied'] and x['on'] and not x['grace']: ev.setdefault(round(x['q'],3),[]).append(x)
@@ -31,5 +31,5 @@ for mi,mv in enumerate(movements()):
         gr=[x for x in allq if x['grace']]
         al=[r(d['sec'](q)) for r in R];out.append(dict(show=len(out)+1,mov=mi,first=k==0,sys=base+s['sys'],bar=s['bar'],rep=s['rep'],t0=t0,fit=p,snap=sn,st=st,kind=kind,res=res,sp=max(al)-min(al)))
         print(len(out),s['bar'],'R' if s['rep'] else ' ',kind,'match %.2f fit %.2f snap %.2f  d %+.2f str %.1f pace %.2f res %.3f'%(t0,p,sn,sn-p,st,c[0],res),'grace' if gr else '','<<<' if abs(sn-p)>.1 or abs(p-t0)>.25 else '')
-    base+=d['nsys']
+    base+=0 if mv.get('bars') else d['nsys']
 json.dump(out,open('ref.json','w'))

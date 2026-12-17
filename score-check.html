@@ -126,7 +126,7 @@ function paint(){if(!P)return;const t=au.currentTime,cur=at(t),out=t<st.a-.01||t
  [g,w,h]=fit($('over'));const O=x=>x/P.dur*w;g.fillStyle='#F0F5F7';g.fillRect(O(st.a),0,O(st.b)-O(st.a),h);
  for(let x=0;x<w;x+=2){const a=Math.floor(x/w*P.peaks.length),b=Math.floor((x+2)/w*P.peaks.length);let m=0;for(let k=a;k<b;k+=3)m=Math.max(m,P.peaks[k]);const q=x/w*P.dur;g.fillStyle=q<st.a||q>st.b?'#d6dbdd':'#93abb7';g.fillRect(x,36-m/255*16,1.4,m/255*32)}
  st.m.forEach((m,i)=>{g.fillStyle=P.sys[i].why&&!st.ok[i]?'#b2481f':'#1a1a1a';g.fillRect(O(m),P.sys[i].first?0:46,1,P.sys[i].first?h:8)});
- g.font='400 13px Jost,sans-serif';g.textAlign='left';g.fillStyle='#1a1a1a';P.sys.forEach((s,i)=>{if(s.first){const l=w<600?P.movs[s.mov].split(' ')[0]:P.movs[s.mov];g.fillText(l,O(st.m[i])+4,13)}});
+ g.font='400 13px Jost,sans-serif';g.textAlign='left';g.fillStyle='#1a1a1a';P.sys.forEach((s,i)=>{if(s.first){const nx=P.sys.findIndex((q,j)=>j>i&&q.first),room=(nx<0?w:O(st.m[nx]))-O(st.m[i])-8,f=P.movs[s.mov],l=g.measureText(f).width<room?f:f.split(' ')[0];if(g.measureText(l).width<room)g.fillText(l,O(st.m[i])+4,13)}});
  g.strokeStyle='#47636f';g.strokeRect(O(t0),.5,O(t0+$('det').clientWidth/pps)-O(t0),h-1);g.fillStyle='#1d6fd1';g.fillRect(O(t)-1,0,2,h);
  g.fillStyle='#47636f';for(const e of[st.a,st.b]){g.fillRect(O(e)-1.5,0,3,h);g.fillRect(O(e)-5,h/2-9,10,18)}}
 let API,HEAD,LINKS={};const ID=location.hash.slice(1);
