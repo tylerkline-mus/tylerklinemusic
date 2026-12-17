@@ -136,7 +136,7 @@ const when=p=>+p.year*12+M.indexOf(p.month)||0,date=p=>[p.month,p.year].filter(B
 const both=a=>a.length<2?a[0]||'':a.slice(0,-1).join(', ')+' and '+a[a.length-1];
 const spots=l=>{const a=[...new Set(l.map(p=>p.place||p.country).filter(Boolean))];return a.length<3?both(a):both([...new Set(l.map(p=>p.country||p.place).filter(Boolean))].slice(0,3))};
 const span=l=>{const a=[...l].filter(p=>p.year).sort((x,y)=>when(x)-when(y)),x=a[0],y=a[a.length-1];return!x?'':date(x)==date(y)?date(x):x.year==y.year?(x.month&&y.month?`${x.month} to ${y.month} ${y.year}`:x.year):`${date(x)} to ${date(y)}`};
-const R=D.rolls.map(r=>({...r,l:P.filter(p=>p.roll==r.id)})).map(r=>({...r,t:r.name,m:[spots(r.l)||r.place||r.country,span(r.l)||date(r),r.film&&!/^color$/i.test(r.film)?r.film:'',r.camera].filter(Boolean).join(', ')})).sort((a,b)=>when(b)-when(a)||a.t.localeCompare(b.t,undefined,{numeric:true}));
+const R=D.rolls.map(r=>({...r,l:P.filter(p=>p.roll==r.id)})).map(r=>({...r,t:r.name,m:[spots(r.l)||r.place||r.country,span(r.l)||date(r),r.film&&!/^color$/i.test(r.film)?r.film:'',r.camera].filter(Boolean).join(', ')}));if(!D.own)R.sort((a,b)=>when(b)-when(a)||a.t.localeCompare(b.t,undefined,{numeric:true})); // own: Tyler set the order in the library
 const frames=id=>ALL.filter(p=>p.roll==id).sort((a,b)=>a.n-b.n);
 const C=D.groups.map(g=>{const l=P.filter(p=>p.in.includes(g.id)),where=spots(l);return{id:g.id,k:g.kind,t:g.name,text:g.text,cover:l.some(p=>p.id==g.cover)?g.cover:l[0]?.id,m:g.kind=='c'?where:''}}).filter(c=>c.cover);
 const KIND={p:['portfolios','All portfolios','Next portfolio'],c:['collections','All collections','Next collection']};
@@ -148,7 +148,7 @@ const wide=(p,L)=>Math.round(p.r<1?L*p.r:L),set=p=>[['s',440],['m',900],['l',200
 const img=(p,big)=>`<img src="${E(src(p,big?'l':'m'))}" ${big?'':`srcset="${set(p)}" sizes="${big===false?SZ[sized][1]:'(max-width:600px) 100vw, 60vw'}"`} width="2000" height="${Math.round(2000/p.r)}" loading="lazy" decoding="async" alt="${E(p.alt)}">`;
 const ph=(p,num,sm)=>`<button class="ph" data-p="${E(p.id)}" style="--r:${+p.r}">${img(p,sm?false:undefined)}${num?`<span>${num===true?+p.n:E(num)}</span>`:''}</button>`;
 const index=k=>$('#indexview').innerHTML=C.filter(c=>c.k==k).map(c=>`<a class="c" href="#${E(c.id)}">${img(by(c.cover))}<div><h2>${E(c.t)}</h2><p>${c.m?E(c.m)+', ':''}${n(of(c.id).length)}</p></div></a>`).join('')||'<p style="grid-column:1/-1">Nothing here yet.</p>';
-const newest=R.find(r=>r.id==D.rolls.find(x=>when(x)==when(R[0]))?.id)||R[0]; // newest month; within it, the last one uploaded
+const newest=R.find(r=>r.id==D.latest)||R.find(r=>r.id==D.rolls.find(x=>when(x)==when(R[0]))?.id)||R[0]; // newest month; within it, the last one uploaded
 const front=()=>{if(R.length)$('#indexview').insertAdjacentHTML('beforeend',`<section class="full"><h3>Latest roll</h3>${rollCard(newest)}</section>`)}; // under the collections
 
 let list=P,opener;const ri=p=>R.findIndex(r=>r.id==p.roll);

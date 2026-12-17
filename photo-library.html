@@ -89,6 +89,9 @@ details.cr{border-top:1px solid var(--rule)}details.cr summary{padding:13px 0;cu
 .sb{padding:10px max(16px,2vw) calc(10px + env(safe-area-inset-bottom,0px));display:grid;gap:8px;max-height:46dvh;overflow:auto}
 .chips{display:flex;flex-wrap:wrap;gap:8px}.chips button{border:1px solid #8a8a8a;border-radius:3px;padding:0 14px;font-weight:400}.chips button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff;font-weight:500}.chips button:disabled{color:#8a8a8a;border-color:var(--rule);cursor:default}
 .chips kbd{font:inherit;font-size:13px;opacity:.7;margin-left:8px}@media(hover:none){.chips kbd{display:none}}
+.ar{list-style:none;margin:14px 0 0;padding:0;max-width:760px}.ar li{display:grid;grid-template-columns:34px clamp(72px,18vw,120px) minmax(0,1fr);gap:4px 14px;align-items:center;border-top:1px solid var(--rule);padding:12px 0;background:#fff}
+.ar .hd{touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;font-size:24px;line-height:1;color:var(--soft);min-height:64px;width:34px;text-align:center}.ar li.mv{position:relative;z-index:1;outline:2px solid var(--ink);outline-offset:2px}.ar li.mv .hd{cursor:grabbing}
+.ar input{width:100%}.ar .s{font-size:15px;line-height:1.35;margin-top:6px}.ar .end{gap:0 20px;justify-content:flex-start}.ar button:disabled{color:#a3a3a3;text-decoration:none;cursor:default}
 .sv{display:grid;grid-template-columns:auto minmax(0,360px);gap:12px;align-items:center}.sn{display:flex;justify-content:space-between;align-items:center;gap:16px}.sn button:disabled{color:#a3a3a3}.sn span{font-size:15px;text-align:center;color:var(--soft)}
 </style>
 <div id="cbar" hidden><p><b id="cn" aria-live="polite"></b><br><span class="s" data-state style="font-size:15px"></span></p><button class="go" data-a="chdone">Done</button></div>
@@ -109,9 +112,16 @@ const src=(p,z='s')=>`${API}/p/${p.id}-${z}.${p.x}`,out=p=>p.only||p.hide;
 const api=(path,o={})=>fetch(API+'/library/'+path,{...o,headers:{Authorization:'Bearer '+encodeURIComponent(KEY),...o.headers}});
 const state=(t,bad)=>{$('#state').innerHTML=t;$('#state').className=bad?'bad':'';document.querySelectorAll('[data-state]').forEach(x=>x.innerHTML=t)};
 // What visitors can see. Keywords, hidden photos and anything not "on the site" stay out of it.
+// S.rolls stays in the order rolls were uploaded, newest first. S.order is the order Tyler set for the site, if he has;
+// without it, the site shows the newest shot first. A roll added later slots in after the others from its month.
+const shot=r=>(+r.year||0)*12+Math.max(0,M.indexOf(r.month));
+function siteRolls(){
+  const d=[...S.rolls].sort((a,b)=>shot(b)-shot(a)||a.name.localeCompare(b.name,undefined,{numeric:true}));if(!S.order)return d;
+  const l=S.order.map(id=>S.rolls.find(r=>r.id==id)).filter(Boolean);
+  d.forEach(r=>{if(l.includes(r))return;const i=l.findIndex(x=>shot(x)<shot(r));l.splice(i<0?l.length:i,0,r)});return l}
 function forSite(){
-  const rolls=S.rolls.filter(r=>r.on!==false),ok=new Set(rolls.map(r=>r.id)),groups=S.cols.filter(c=>c.on),gs=new Set(groups.map(c=>c.id));
-  return{rolls:rolls.map(({id,name,film,camera,month,year,place,country})=>({id,name,film,camera,month,year,place,country})),
+  const rolls=siteRolls().filter(r=>r.on!==false),last=S.rolls.filter(r=>r.on!==false).reduce((a,r)=>!a||shot(r)>shot(a)?r:a,null),ok=new Set(rolls.map(r=>r.id)),groups=S.cols.filter(c=>c.on),gs=new Set(groups.map(c=>c.id));
+  return{...(S.order?{own:1}:{}),latest:last?.id||'',rolls:rolls.map(({id,name,film,camera,month,year,place,country})=>({id,name,film,camera,month,year,place,country})),
     groups:groups.map(({id,kind,name,text,cover})=>({id,kind,name,text,cover})),
     photos:S.ph.filter(p=>ok.has(p.roll)).map(p=>p.hide?{roll:p.roll,n:p.n,hide:1}:{id:p.id,x:p.x,r:p.r,roll:p.roll,n:p.n,month:V(p,'month'),year:V(p,'year'),place:V(p,'place'),country:V(p,'country'),cont:Cn(p),film:V(p,'film'),...(p.piece?{piece:p.piece}:{}),pick:p.only?0:1,in:p.only?[]:p.cols.filter(c=>gs.has(c))})}}
 const later=()=>{dirty=true;if(stuck)return;state('Saving…');clearTimeout(timer);timer=setTimeout(flush,500)};
@@ -175,8 +185,24 @@ function chooser(){
   seen=rs.flatMap(x=>onlyIn?x.l.filter(p=>isIn(p,choose)):x.l).map(p=>p.id);const any=rs.some(x=>x.k);
   return`<h2 style="font-size:27px;line-height:1.15">${E(c.name)}</h2><p class="s">Tap a photo to put it in or take it out. Bright photos are in, faded ones aren’t.</p><div class="seg"><button data-a="chall" aria-pressed="${!onlyIn}">Every photo</button><button data-a="chin" aria-pressed="${onlyIn}">Only what’s in it</button></div>`+
   (rs.map((x,i)=>`<details class="cr" ${x.k||(!any&&!i)?'open':''}><summary>${E(x.r.name)}<span data-t="${x.r.id}">${tally(x.r.id)}</span></summary>${onlyIn?'':`<div class="end"><button class="ln" data-a="rollin" data-v="${x.r.id}">Put all in</button><button class="ln" data-a="rollout" data-v="${x.r.id}">Take all out</button></div>`}<div class="g cg">${(onlyIn?x.l.filter(p=>isIn(p,choose)):x.l).map(ctile).join('')}</div></details>`).join('')||`<p class="empty">Nothing in it yet. Tap Every photo to choose some.</p>`)}
-function cbar(){const c=choose&&S.cols.find(c=>c.id==choose);$('#cbar').hidden=!c;if(c)$('#cn').textContent=`${num(inCol(c).length)} in ${c.name}`}
+function cbar(){const c=choose&&S.cols.find(c=>c.id==choose),ro=tab=='rolls'&&arr;$('#cbar').hidden=!c&&!ro;if(ro&&!c)$('#cn').textContent='Rename and arrange rolls';if(c)$('#cn').textContent=`${num(inCol(c).length)} in ${c.name}`}
 function sync(p){if(!choose)return;document.querySelector(`.cg [data-a=flip][data-v="${p.id}"]`)?.setAttribute('aria-pressed',isIn(p,choose));const t=document.querySelector(`[data-t="${p.roll}"]`);if(t)t.textContent=tally(p.roll);cbar()}
+// Naming rolls and setting their order on the site
+let arr=false,bySite=false;try{bySite=localStorage.getItem('kline-rolls')=='site'}catch{}
+function arranger(){const l=siteRolls();return`<h2 style="font-size:27px;line-height:1.15">Rename and arrange rolls</h2><p class="s" style="max-width:38em">This is the order of the Rolls page on your site. Drag a roll by its handle or use the buttons. In a collection, rolls from the same month run in this order too.</p><p id="ahow">${S.order?'You set this order. <button class="ln" data-a="unorder">Go back to newest shot first</button>':'Right now it’s newest shot first. Moving a roll sets your own order.'}</p><ol class="ar" id="ar">`+
+  l.map((r,i)=>{const f=S.ph.filter(p=>p.roll==r.id).sort((a,b)=>a.n-b.n),p=f.find(p=>!out(p))||f.find(p=>!p.hide)||f[0];return`<li data-r="${r.id}"><button class="hd" tabindex="-1" aria-hidden="true">⠿</button>${p?`<img src="${E(src(p))}" style="aspect-ratio:3/2;object-fit:cover" alt="">`:'<div class="none"></div>'}<div><input value="${E(r.name)}" data-name="${r.id}" aria-label="Name of roll ${i+1}" autocomplete="off"><p class="s">${E([[r.month,r.year].filter(Boolean).join(' '),r.film,r.on===false&&'hidden for now'].filter(Boolean).join(', '))}</p><div class="end"><button class="ln" data-a="rup" data-v="${r.id}" aria-label="Move ${E(r.name)} up" ${i?'':'disabled'}>Up</button><button class="ln" data-a="rdown" data-v="${r.id}" aria-label="Move ${E(r.name)} down" ${i<l.length-1?'':'disabled'}>Down</button><button class="ln" data-a="rtop" data-v="${r.id}" aria-label="Move ${E(r.name)} to the top" ${i?'':'disabled'}>To the top</button></div></div></li>`}).join('')+'</ol>'}
+function setOrder(ids,again){if(stuck)return draw();quick(()=>{S.order=ids});const y=scrollY;draw();scrollTo(0,y);if(again){const b=document.querySelector(`#ar [data-a=${again[0]}][data-v="${again[1]}"]`),x=b?.disabled?b.parentElement.querySelector('button:not(:disabled)'):b;x?.focus({preventScroll:true});x?.closest('li').scrollIntoView({block:'nearest'})}}
+const move=(a,id,to)=>{const l=siteRolls().map(r=>r.id),i=l.indexOf(id);l.splice(i,1);l.splice(to(i),0,id);setOrder(l,[a,id])};
+document.addEventListener('change',e=>{const id=e.target.dataset.name;if(id){const r=R(id),v=e.target.value.trim();if(!v||stuck){e.target.value=r.name;return}if(v!=r.name)quick(()=>{r.name=v})}
+  if(e.target.id=='rsort'){bySite=!!e.target.value;try{localStorage.setItem('kline-rolls',bySite?'site':'')}catch{}draw()}});
+document.addEventListener('keydown',e=>{if(e.key=='Enter'&&e.target.dataset?.name)e.target.blur()});
+document.addEventListener('pointerdown',e=>{const li=e.target.closest?.('.hd')?.closest('li');if(!li||e.button)return;e.preventDefault();document.activeElement?.blur?.();
+  const box=li.parentElement,was=[...box.children].map(x=>x.dataset.r).join();let y=e.clientY,on=true;li.classList.add('mv');
+  // the neighbors move around the one being held, because moving the held one would end the touch
+  const place=()=>{let n;while((n=li.previousElementSibling)&&y<n.getBoundingClientRect().top+n.offsetHeight/2)li.after(n);while((n=li.nextElementSibling)&&y>n.getBoundingClientRect().top+n.offsetHeight/2)li.before(n)};
+  const step=()=>{if(!on)return;const d=y<90?-9:y>innerHeight-130?9:0;if(d){scrollBy(0,d);place()}requestAnimationFrame(step)};requestAnimationFrame(step);
+  const mv=v=>{if(v.pointerId==e.pointerId){y=v.clientY;place()}},up=v=>{if(v.pointerId!=e.pointerId)return;on=false;removeEventListener('pointermove',mv);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);li.classList.remove('mv');const now=[...box.children].map(x=>x.dataset.r);if(now.join()!=was)setOrder(now)};
+  addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',up)});
 // One photo at a time: each collection is a button, lit when the photo is in it.
 let sl=[],si=0,stouched=false;const Z=$('#sort');
 const groups=()=>[...S.cols].sort((a,b)=>(b.id==choose)-(a.id==choose)||(a.kind>b.kind)-(a.kind<b.kind));
@@ -210,9 +236,10 @@ function draw(){
   document.querySelectorAll('nav button').forEach(b=>b.dataset.v==tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
   let h='';if(choose&&!S.cols.some(c=>c.id==choose))choose=null;
   if(choose)h=chooser();
+  else if(tab=='rolls'&&arr)h=arranger();
   else if(tab=='photos'){let l=shown();
     h=`<div class="tools"><select id="show" aria-label="Show"><option value="all">All photos</option><option value="loose" ${show=='loose'?'selected':''}>Not in anything yet</option><option value="picks" ${show=='picks'?'selected':''}>Picks</option><option value="only" ${show=='only'?'selected':''}>Contact sheet only</option><option value="hid" ${show=='hid'?'selected':''}>Hidden</option>${og('Portfolio','col',kin('p').map(c=>[c.id,c.name]))}${og('Collection','col',kin('c').map(c=>[c.id,c.name]))}${og('Keyword','kw',kws())}${og('Month, any year','month',M.filter(m=>uniq(val.month).includes(m)))}${og('Year','year',uniq(val.year))}${og('Continent','cont',uniq(val.cont))}${og('Place','place',uniq(val.place))}${og('Film','film',uniq(val.film))}</select><span class="s">${num(l.length)}</span>${l.length?'<button class="ln" data-a="lookall">Go one at a time</button><button class="ln" data-a="allsel">Select all</button>':''}</div>`+(l.length?`<div class="g">${l.map(p=>tile(p)).join('')}</div>`:`<p class="empty">${S.ph.length?'No photos here.':'Your library is empty. Tap Add a roll to start.'}</p>`)}
-  else if(tab=='rolls')h=S.rolls.map(r=>{const l=S.ph.filter(p=>p.roll==r.id).sort((a,b)=>a.n-b.n);return`<section class="roll"><div><div><h2>${E(r.name)}</h2><p class="s">${E([r.film,r.camera,[r.month,r.year].filter(Boolean).join(' '),r.country,num(l.length),r.on===false&&'hidden for now'].filter(Boolean).join(', '))}</p></div><div class="end"><button class="ln" data-a="lookroll" data-v="${r.id}">Go one at a time</button><button class="ln" data-a="rollsel" data-v="${r.id}">Select roll</button><button class="ln" data-a="rolledit" data-v="${r.id}">Edit</button></div></div><div class="g">${l.map(p=>tile(p,1)).join('')}</div></section>`}).join('');
+  else if(tab=='rolls')h=(S.rolls.length?`<div class="tools"><select id="rsort" aria-label="Order of this list"><option value="">Newest upload first</option><option value="site" ${bySite?'selected':''}>Same order as the site</option></select><button class="ln" data-a="arrange">Rename and arrange</button></div>`:'')+(bySite?siteRolls():S.rolls).map(r=>{const l=S.ph.filter(p=>p.roll==r.id).sort((a,b)=>a.n-b.n);return`<section class="roll"><div><div><h2>${E(r.name)}</h2><p class="s">${E([r.film,r.camera,[r.month,r.year].filter(Boolean).join(' '),r.country,num(l.length),r.on===false&&'hidden for now'].filter(Boolean).join(', '))}</p></div><div class="end"><button class="ln" data-a="lookroll" data-v="${r.id}">Go one at a time</button><button class="ln" data-a="rollsel" data-v="${r.id}">Select roll</button><button class="ln" data-a="rolledit" data-v="${r.id}">Edit</button></div></div><div class="g">${l.map(p=>tile(p,1)).join('')}</div></section>`}).join('');
   else h=`<p class="s">${tab=='p'?'Subjects you keep coming back to, like gas stations.':'A trip, a residency, or a stretch of time, like a summer at home.'}</p><button class="ln" data-a="coledit" data-v="">New ${KN[tab]}</button>`+kin(tab).map((c,i)=>{const l=inCol(c),v=l.find(p=>p.id==c.cover)||l[0];return`<div class="col">${v?`<img src="${E(src(v))}" loading="lazy" alt="">`:'<div class="none"></div>'}<div><h2>${E(c.name)}</h2><p class="s">${num(l.length)}, ${c.on?(l.length?'on the site':'will appear once it has a photo'):'<b style="font-weight:500;color:#9b1c1c">not on the site yet</b>'}</p><div class="a">${c.on?'':`<button class="go" data-a="colshow" data-v="${c.id}">Show on the site</button>`}<button class="ln" data-a="colpick" data-v="${c.id}">Choose photos</button><button class="ln" data-a="coledit" data-v="${c.id}">Name and cover</button>${i?`<button class="ln" data-a="colup" data-v="${c.id}">Move up</button>`:''}</div></div></div>`}).join('');
   $('#out').innerHTML=h;bar();cbar();const b=S.ph.reduce((t,p)=>t+(p.b||0),0);$('#space').textContent=`${num(S.ph.length)}, ${b>1e9?(b/1e9).toFixed(2)+' GB':Math.ceil(b/1e6)+' MB'} of the free 10 GB used`;
 }
@@ -271,7 +298,7 @@ const A={
  reload:()=>{dirty=false;location.reload()},retry:()=>{state('Saving…');flush()},
  hide:()=>{const c=chosen(),on=!c.every(p=>p.hide);change(on?`${num(c.length)} hidden from the site`:`${num(c.length)} back`,()=>{c.forEach(p=>p.hide=on);sel.clear()})},
  rolldel:v=>{const r=R(v),l=S.ph.filter(p=>p.roll==v);D.close();open(`<h2>Delete ${E(r.name)}?</h2><p>This removes the roll and its ${num(l.length)} from your library and the site, for good. Your Lightroom originals aren’t touched.</p><div class="end"><button class="go" value="ok" style="background:#9b1c1c">Delete roll</button><button value="no">Keep it</button></div>`,()=>change('Roll deleted',()=>{gone.push(...l);S.rolls=S.rolls.filter(x=>x.id!=v);S.ph=S.ph.filter(p=>p.roll!=v);sel.clear()},1))},
- tab:v=>{choose=null;tab=v;sel.clear();draw();scrollTo(0,0)},
+ tab:v=>{choose=null;arr=false;tab=v;sel.clear();draw();scrollTo(0,0)},
  pick:(v,b)=>{sel.has(v)?sel.delete(v):sel.add(v);b.setAttribute('aria-pressed',sel.has(v));bar()},
  allsel:()=>{shown().forEach(p=>sel.add(p.id));draw()},
  rollsel:v=>{S.ph.forEach(p=>p.roll==v&&sel.add(p.id));draw()},
@@ -290,7 +317,9 @@ const A={
  cover:(v,b)=>{F.querySelectorAll('.strip button').forEach(x=>x.setAttribute('aria-pressed',x==b))},
  coldel:v=>{D.close();change('Deleted. Its photos are still here.',()=>{S.cols=S.cols.filter(c=>c.id!=v);S.ph.forEach(p=>p.cols=p.cols.filter(c=>c!=v));if(show=='col:'+v)show='all'})},
  colshow:v=>change('Now on the site. Give it a minute to appear.',()=>{S.cols.find(c=>c.id==v).on=true}),
- colpick:v=>{choose=v;onlyIn=false;sel.clear();draw();scrollTo(0,0)},chdone:()=>{choose=null;draw();scrollTo(0,0)},
+ colpick:v=>{choose=v;onlyIn=false;sel.clear();draw();scrollTo(0,0)},chdone:()=>{choose=null;arr=false;draw();scrollTo(0,0)},
+ arrange:()=>{arr=true;sel.clear();draw();scrollTo(0,0)},rup:v=>move('rup',v,i=>i-1),rdown:v=>move('rdown',v,i=>i+1),rtop:v=>move('rtop',v,()=>0),
+ unorder:()=>change('Back to newest shot first',()=>{delete S.order}),
  chall:()=>{onlyIn=false;draw()},chin:()=>{onlyIn=true;draw()},
  flip:v=>{const p=get(v);quick(()=>put(p,choose,!isIn(p,choose)));sync(p)},
  rollin:v=>{const l=S.ph.filter(p=>p.roll==v&&!p.hide);change(`All of ${R(v).name} put in`,()=>l.forEach(p=>put(p,choose,true)))},
