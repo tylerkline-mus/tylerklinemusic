@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Score videos</title>
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:ital,wght@0,300;0,400;0,500;1,400&display=swap">
+<style>
+html{color-scheme:light only;background:#fff!important}
+:root{--ink:#1a1a1a;--soft:#4a4a4a;--accent:#47636f;--rule:#dedede;--pale:#f0f5f7;--warn:#9b3414}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:#fff!important;color:var(--ink)!important;font:400 17px/1.5 Jost,Futura,"Century Gothic",sans-serif;overflow-x:clip}
+h1,h2,h3,p{margin:0}
+button,input,textarea{font:inherit;color:inherit}
+button,.b{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border:1px solid #8fa3ad;border-radius:3px;background:#fff;font-weight:500;cursor:pointer;text-decoration:none;color:var(--ink)}
+button:hover,.b:hover{background:var(--pale)}button:disabled{opacity:.45;cursor:default}
+.go{background:var(--ink);border-color:var(--ink);color:#fff}.go:hover{background:var(--accent);border-color:var(--accent)}
+.ln{border:0;padding:0;background:none!important;font-weight:400;color:var(--accent);text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
+input:not([type=checkbox]):not([type=file]),textarea{width:100%;min-height:46px;padding:9px 12px;border:1px solid #8a8a8a;border-radius:3px;background:#fff;font-size:17px}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--ink);margin:0;flex:none}
+label{display:grid;gap:4px;font-weight:500}label.ck{display:flex;gap:10px;align-items:center;font-weight:400}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+main{max-width:1000px;margin:auto;padding:clamp(18px,3vw,36px) max(16px,4vw) 110px}
+.s{color:var(--soft)}.err{color:var(--warn)}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body><main>
+<style>
+header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px 20px}
+h1{font-weight:300;font-size:clamp(34px,5vw,46px);line-height:1.1}
+#gate form,#add form{display:grid;gap:16px;max-width:560px;margin-top:20px}
+#add{background:var(--pale);border-radius:3px;padding:20px clamp(16px,3vw,28px) 24px;margin-top:18px}
+#add h2{font-weight:400;font-size:25px}
+.drop{border:1px dashed #8fa3ad;border-radius:3px;background:#fff;padding:18px;font-weight:400;display:grid;gap:10px;justify-items:start}
+.drop.on{border:1px solid var(--accent);background:#e4edf1}
+.have{list-style:none;margin:0;padding:0;display:grid;gap:4px}.have li{display:flex;gap:10px}.have b{font-weight:500;flex:0 0 108px}.have span{overflow-wrap:anywhere}
+.acts{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center}
+.bar{height:8px;background:var(--rule);border-radius:4px;overflow:hidden;width:100%}.bar i{display:block;height:100%;width:0;background:var(--accent)}
+</style>
+<style>
+section.g{margin-top:36px}section.g>h2{font-weight:300;font-size:29px;line-height:1.2;border-bottom:1px solid var(--ink);padding-bottom:8px}
+.pc{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 24px;padding:18px 0 20px;border-bottom:1px solid var(--rule);align-items:start}
+.pc:last-child{border-bottom:0}
+.pc h3{font-weight:400;font-style:italic;font-size:23px;line-height:1.25}
+.pc .body{display:grid;gap:12px;max-width:62ch}.pc .th{width:clamp(130px,25vw,250px);aspect-ratio:16/9;border:1px solid var(--rule);display:block;grid-row:1/span 2;grid-column:2;object-fit:cover}
+.pc.nt{grid-template-columns:minmax(0,1fr)}
+.pc video{width:100%;aspect-ratio:16/9;background:#000;display:block}
+.pc form{display:grid;gap:10px}.pc form button{justify-self:start}.say{white-space:pre-line}
+.more{display:flex;flex-wrap:wrap;gap:0 22px;font-size:16px}
+.foot{margin-top:56px;border-top:1px solid var(--rule);padding-top:18px;display:grid;gap:8px}
+#access{background:var(--pale);border-radius:3px;padding:18px;display:grid;gap:12px;max-width:640px}
+#msg{min-height:26px;margin-top:8px}
+@media(max-width:560px){.pc .th{grid-row:auto;grid-column:1;width:100%;margin:6px 0}.pc{grid-template-columns:minmax(0,1fr)}.acts>button,.acts>.b{flex:1 1 auto}}
+</style>
+<section id="gate" hidden><h1>Score videos</h1><form>
+<label>Storage address<input id="api" autocapitalize="off" autocorrect="off" spellcheck="false" required></label>
+<label>Password<input id="pw" type="password" autocomplete="current-password" required></label>
+<label class="ck"><input type="checkbox" id="keep" checked>Stay signed in on this device</label>
+<button class="go">Open</button><p id="gerr" class="err" role="alert"></p></form></section>
+
+<div id="app" hidden>
+<header><h1>Score videos</h1><button class="go" id="new">Add a piece</button></header>
+<p id="msg" class="s" role="status"></p>
+<section id="add" hidden><h2 id="ah">Add a piece</h2><form>
+<label>Title<input id="t" maxlength="120" required></label>
+<label>Who plays it<input id="w" maxlength="120" placeholder="horn, trombone and piano"></label>
+<div class="drop" id="drop"><p>Drop the files here, or choose them all at once: the score (PDF), the MusicXML and the recording (WAV). For several movements, add one MusicXML for each.</p><button type="button" id="pick">Choose files</button><input type="file" id="files" multiple hidden>
+<ul class="have" id="have"></ul></div>
+<p id="ferr" class="err" role="alert"></p>
+<label>Anything Claude should know? (optional)<textarea id="n" rows="2" maxlength="2000" placeholder="They skip the second repeat. Movement order, cuts, anything unusual."></textarea></label>
+<div id="prog" hidden><div class="bar"><i></i></div><p class="s" id="pt"></p></div>
+<div class="acts"><button class="go" id="send">Send to Claude</button><button type="button" id="cancel">Cancel</button></div></form></section>
+<div id="out"></div>
+<div class="foot"><p class="s" id="space"></p>
+<div class="more"><button class="ln" id="acc">Claude’s access</button><button class="ln" id="fresh">Check for changes</button><button class="ln" id="bye">Sign out</button></div>
+<div id="access" hidden></div></div>
+</div>
+</main>
+<script>
+{
+const HOME='scores.tylerklinemusic.workers.dev',LIMIT=10e9,PART=16*1024*1024,$=i=>document.getElementById(i);
+let API='',KEY='',pieces=[],files=[],target=null,busy=false,open=new Set(),links={};
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const btn=(x,f,c)=>{const b=el('button',c,x);b.type='button';b.onclick=f;return b};
+const size=b=>b>=1e9?(b/1e9).toFixed(1)+' GB':b>=1e6?Math.round(b/1e6)+' MB':Math.max(1,Math.round(b/1e3))+' KB';
+const when=t=>{const d=new Date(t),n=new Date(),day=x=>new Date(x).setHours(0,0,0,0),k=Math.round((day(n)-day(d))/864e5),h=d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});return k===0?'today at '+h:k===1?'yesterday at '+h:d.toLocaleDateString([],{month:'long',day:'numeric'})};
+const auth=()=>({Authorization:'Bearer '+encodeURIComponent(KEY)});
+async function api(p,o={}){let r;try{r=await fetch(API+'/api/'+p,{...o,headers:{...auth(),...o.headers}})}catch{throw Error('The storage can’t be reached. Check your connection and the address.')}if(!r.ok)throw Error(await r.text()||'Something went wrong');return r}
+const save=(id,f,v)=>api(`file/${id}/${f}`,{method:'PUT',body:JSON.stringify(v)});
+let mt;const msg=(x,bad)=>{$('msg').textContent=x;$('msg').className=bad?'err':'s';clearTimeout(mt);if(!bad)mt=setTimeout(()=>{$('msg').textContent=''},7000)};
+const tryIt=f=>async e=>{const b=e?.currentTarget;if(b)b.disabled=true;try{await f(e)}catch(x){msg(x.message,true)}if(b)b.disabled=false};
+
+// ---- where each piece stands
+function stage(p){const a=p.piece||{},s=p.status||{},m=p.marks||{};
+ if(a.finished)return 'finished';
+ if(!a.sent)return 'draft';
+ if(s.for!==a.sent)return 'waiting';
+ if(s.state==='question')return 'question';
+ if(s.state!=='review')return 'waiting';
+ if(!m.ready)return 'review';
+ return s.video&&s.video.marks===m.at&&p.files['out/video.mp4']?'video':'making'}
+const GROUPS=[['Your turn',['video','review','question','draft']],['With Claude',['making','waiting']],['Finished',['finished']]];
+function draw(){const O=$('out');O.replaceChildren();
+ for(const[name,stages]of GROUPS){const L=pieces.filter(p=>stages.includes(p.stage)).sort((a,b)=>stages.indexOf(a.stage)-stages.indexOf(b.stage)||(a.piece?.sent||0)-(b.piece?.sent||0));if(!L.length)continue;const s=el('section','g');s.append(el('h2','',name));L.forEach(p=>s.append(row(p)));O.append(s)}
+ if(!pieces.length)O.append(Object.assign(el('p','',"Nothing here yet. Add a piece and Claude will start on it at its next run."),{style:'margin-top:34px'}));
+ const b=pieces.reduce((a,p)=>a+p.bytes,0);$('space').textContent=`These files use ${size(b)} of storage.`+(b>LIMIT*.7?' Cloudflare’s free space is 10 GB in all, shared with your photos, so clear some finished pieces.':'')}
+function row(p){const a=p.piece||{},s=p.status||{},m=p.marks||{},id=p.id,r=el('article','pc'),body=el('div','body'),acts=el('div','acts'),P=(x,c)=>body.append(el('p',c,x));
+ let tail=null;const link=(x,h,c)=>{const l=el('a','b '+(c||''),x);l.href=h;return l},L=links[id];
+ const head=el('div');head.append(el('h3','',a.title||id));if(a.who)head.append(el('p','s',a.who));r.append(head);
+ const check=x=>link(x,'score-check.html#'+id,'go');
+ if(p.stage==='draft'){P(p.uploading?'Uploading. Keep this page open.':'The upload didn’t finish. Add the files again to send it.');acts.append(btn('Add the files',()=>form(p),'go'))}
+ if(p.stage==='waiting')P(s.state==='working'&&s.for===a.sent?'Claude is working on it now.':`Sent ${when(a.sent)}. Claude picks it up on its next run.`);
+ if(p.stage==='making'){P('Your timings are in. Claude makes the video on its next run.');acts.append(link('Change the timing','score-check.html#'+id))}
+ if(p.stage==='question'){P(s.text||'Claude needs something from you.','say');const f=el('form'),t=el('textarea');t.rows=2;t.required=true;t.setAttribute('aria-label','Your answer');f.append(t,el('button','go','Send answer'));f.onsubmit=tryIt(async e=>{e.preventDefault();a.answers=[...(a.answers||[]),{q:s.text,a:t.value.trim(),at:Date.now()}];a.sent=Date.now();await save(id,'piece.json',a);await load()});body.append(f);acts.append(btn('Replace files',()=>form(p)))}
+ if(p.stage==='review'){const n=(m.ok||[]).filter(Boolean).length;P(`${s.turns||'All'} turns are placed${s.flagged?`, and ${s.flagged} could use a close look`:''}.${n?` You’ve checked ${n}.`:''}`);if(s.text)P(s.text,'say');acts.append(check(n?'Keep reviewing':'Review the timing'))}
+ if(p.stage==='video'||p.stage==='finished'){
+  const v=p.files['out/video.mp4'];
+  if(p.stage==='video'){P(`The video is ready${s.video.length?', '+s.video.length+' long':''}.`);if(s.text)P(s.text,'say')}
+  else P(a.youtube?(s.linked===a.youtube?'On your site.':'Claude adds the link to your site on its next run.'):'Done.');
+  if(L){if(open.has(id)&&v){const V=el('video');V.controls=true;V.playsInline=true;V.src=L['out/video.mp4'];body.append(V)}
+   if(v)acts.append(link(`Save the video (${size(v)})`,L.saveVideo,p.stage==='video'?'go':''));if(L.saveThumbnail)acts.append(link('Save the thumbnail',L.saveThumbnail));
+   if(v&&!open.has(id))acts.append(btn('Watch it here',()=>{open.add(id);draw()}))}
+  if(p.stage==='video')acts.append(link('Change the timing','score-check.html#'+id));
+  if(p.stage==='video'||!a.youtube){const f=el('form'),lb=el('label','','YouTube link'),i=el('input');i.type='url';i.value=a.youtube||'';i.placeholder='https://youtu.be/…';lb.append(i);f.append(lb,el('button','','Save the link'));f.onsubmit=tryIt(async e=>{e.preventDefault();if(!/^https:\/\/(youtu\.be\/|(www\.|m\.)?youtube\.com\/)/.test(i.value.trim()))throw Error('That doesn’t look like a YouTube link.');a.youtube=i.value.trim();await save(id,'piece.json',a);msg('Saved. Claude will add it to your site.');draw()});if(a.youtube&&p.stage==='video')f.append(el('p','s',s.linked===a.youtube?'It’s on your site.':'Claude adds it to your site on its next run.'));tail=f}
+  if(p.stage==='video')acts.append(btn('Finished, clear the big files',tryIt(async()=>{if(!confirm(`Have you saved the video of ${a.title}, and do you have your own copy of the recording?\n\nBoth will be deleted from here for good. The score, the thumbnail and your timings stay.`))return;a.finished=Date.now();await save(id,'piece.json',a);await api(`clear/${id}/big`,{method:'POST'});await load();msg('Cleared.')})))}
+ if(acts.children.length)body.append(acts);if(tail)body.append(tail);
+ const more=el('div','more');
+ if(['waiting','review','making','video'].includes(p.stage))more.append(btn('Replace files or send again',()=>form(p),'ln'));
+ if(p.stage==='finished')more.append(btn('Make it again',()=>form(p),'ln'));
+ more.append(btn('Delete this piece',tryIt(async()=>{if(!confirm(`Delete ${a.title||id} from here? Its files and your timings will be gone for good.`))return;await api(`clear/${id}/all`,{method:'POST'});await load();msg('Deleted.')}),'ln'));
+ body.append(more);r.append(body);
+ if(L?.['out/thumbnail.png']){const i=el('img','th');i.src=L['out/thumbnail.png'];i.alt='Thumbnail';r.append(i)}else r.classList.add('nt');
+ return r}
+async function load(){const d=await(await api('pieces')).json();pieces=d.pieces.map(p=>({...p,stage:stage(p)}));draw();
+ await Promise.all(pieces.filter(p=>Object.keys(p.files).some(f=>f.startsWith('out/'))).map(async p=>{try{links[p.id]=await(await api(`links/${p.id}?title=${encodeURIComponent(p.piece?.title||p.id)}`)).json()}catch{}}));
+ if(!editing())draw()}
+const editing=()=>/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName)&&$('out').contains(document.activeElement);
+
+// ---- adding files
+const kind=f=>{const x=f.name.toLowerCase().split('.').pop();return x==='pdf'?'pdf':['musicxml','xml','mxl'].includes(x)?'xml':['wav','flac','aif','aiff','mp3','m4a'].includes(x)?'audio':''};
+function form(p){if(busy)return;target=p||null;files=[];$('add').hidden=false;$('ah').textContent=p?`Files for ${p.piece?.title||p.id}`:'Add a piece';$('t').value=p?.piece?.title||'';$('w').value=p?.piece?.who||'';$('n').value=p?.piece?.note||'';$('ferr').textContent='';$('prog').hidden=true;show();$('add').scrollIntoView({block:'start'});(p?$('pick'):$('t')).focus()}
+const got=k=>target?Object.keys(target.files).filter(f=>k==='pdf'?f==='in/score.pdf':k==='xml'?f.startsWith('in/xml'):f.startsWith('in/recording')):[];
+function show(){const H=$('have');H.replaceChildren();for(const[k,n]of[['pdf','Score'],['xml','MusicXML'],['audio','Recording']]){const f=files.filter(x=>kind(x)===k),li=el('li');li.append(el('b','',n),el('span',f.length||got(k).length?'':'s',f.length?f.map(x=>`${x.name} (${size(x.size)})`).join(', '):got(k).length?'already here':'not added yet'));H.append(li)}}
+async function take(L){$('ferr').textContent='';for(const f of L){const k=kind(f),x=f.name.split('.').pop().toLowerCase();if(!k){$('ferr').textContent=['musx','mus'].includes(x)?`${f.name} is a Finale file. Turn it into MusicXML with Denigma first.`:x==='dorico'?`${f.name} is a Dorico project. Export MusicXML from Dorico instead.`:`${f.name} isn’t a PDF, MusicXML or recording, so it was left out.`;continue}
+  if(k!=='xml')files=files.filter(q=>kind(q)!==k);else files=files.filter(q=>q.name!==f.name);files.push(f);
+  if(k==='xml'&&!$('t').value&&!/mxl$/i.test(f.name)){const m=(await f.slice(0,20000).text()).match(/<(?:work-title|movement-title)>([^<]+)</);if(m){const d=document.createElement('textarea');d.innerHTML=m[1];$('t').value=d.value.trim()}}}
+ files.sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));show()}
+$('pick').onclick=()=>$('files').click();$('files').onchange=e=>{take([...e.target.files]);e.target.value=''};
+for(const t of['dragover','dragenter'])$('drop').addEventListener(t,e=>{e.preventDefault();$('drop').classList.add('on')});
+for(const t of['dragleave','drop'])$('drop').addEventListener(t,e=>{e.preventDefault();$('drop').classList.remove('on')});
+$('drop').addEventListener('drop',e=>take([...e.dataTransfer.files]));
+for(const t of['dragover','drop'])addEventListener(t,e=>e.preventDefault());
+function put(url,method,body,onp){return new Promise((ok,no)=>{const x=new XMLHttpRequest();x.open(method,url);x.setRequestHeader('Authorization',auth().Authorization);x.upload.onprogress=e=>onp(e.loaded);x.onload=()=>x.status<300?ok(x.responseText):no(Error(x.responseText||'The upload failed'));x.onerror=()=>no(Error('The connection dropped'));x.send(body)})}
+async function again(f){for(let i=0;;i++)try{return await f()}catch(e){if(i===3)throw e;await new Promise(r=>setTimeout(r,1500*2**i))}}
+async function upload(id,f,to,onp){if(f.size<=PART)return again(()=>put(`${API}/api/file/${id}/${to}`,'PUT',f,onp));
+ const u=`${API}/api/big/${id}/${to}`,q='id='+encodeURIComponent((await(await api(`big/${id}/${to}`,{method:'POST'})).json()).id),parts=[];
+ for(let n=0;n*PART<f.size;n++)parts.push(JSON.parse(await again(()=>put(`${u}?${q}&part=${n+1}`,'PUT',f.slice(n*PART,(n+1)*PART),b=>onp(n*PART+b)))));
+ await api(`big/${id}/${to}?${q}`,{method:'POST',body:JSON.stringify(parts)})}
+$('add').querySelector('form').onsubmit=async e=>{e.preventDefault();if(busy)return;const E=$('ferr'),title=$('t').value.trim();E.textContent='';
+ const lack=[['pdf','the score (PDF)'],['xml','the MusicXML'],['audio','the recording']].filter(([k])=>!files.some(f=>kind(f)===k)&&!got(k).length).map(x=>x[1]);
+ if(lack.length){E.textContent='Still needed: '+lack.join(', ')+'.';return}
+ let id=target?.id;if(!id){id=title.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,50)||'piece';let b=id,n=2;while(pieces.some(p=>p.id===id))id=b+'-'+n++}
+ const old=target?.piece||{};if(files.length&&target?.marks&&!confirm('New files may change where the pages turn. If they do, Claude will carry over the timings you’ve checked where it can.\n\nSend the new files?'))return;
+ busy=true;$('send').disabled=$('cancel').disabled=$('pick').disabled=true;$('prog').hidden=false;
+ const all=files.reduce((a,f)=>a+f.size,0),done={},step=()=>{const b=Object.values(done).reduce((a,x)=>a+x,0);$('prog').querySelector('i').style.width=(all?b/all*100:100)+'%';$('pt').textContent=all?`Uploaded ${size(b)} of ${size(all)}. Keep this page open.`:'Sending…'};step();
+ try{const piece={...old,title,who:$('w').value.trim(),note:$('n').value.trim(),names:{...old.names}};delete piece.sent;delete piece.finished;await save(id,'piece.json',piece);
+  let x=0;const fresh={};for(const f of files){const k=kind(f),ext=f.name.split('.').pop().toLowerCase(),to=k==='pdf'?'in/score.pdf':k==='audio'?'in/recording.'+ext:`in/xml-${String(++x).padStart(2,'0')}.${ext}`;await upload(id,f,to,b=>{done[to]=Math.min(b,f.size);step()});done[to]=f.size;step();fresh[to]=f.name;(piece.names[k]??=[]);}
+  for(const k of['pdf','xml','audio']){const n=files.filter(f=>kind(f)===k);if(n.length){piece.names[k]=n.map(f=>f.name);for(const g of got(k))if(!fresh[g])await api(`file/${id}/${g}`,{method:'DELETE'})}}
+  piece.changed=files.length?files.map(kind).filter((v,i,a)=>a.indexOf(v)===i):[];piece.sent=Date.now();await save(id,'piece.json',piece);$('add').hidden=true;msg(`${title} is with Claude.`)}
+ catch(x){E.textContent=x.message+'. Nothing was sent yet. Press “Send to Claude” to try again.'}
+ busy=false;$('send').disabled=$('cancel').disabled=$('pick').disabled=false;try{await load()}catch{}
+ if(!$('add').hidden&&!target)target=pieces.find(p=>p.id===id)||null};
+$('cancel').onclick=()=>{$('add').hidden=true};$('new').onclick=()=>form();
+addEventListener('beforeunload',e=>{if(busy)e.preventDefault()});
+
+// ---- Claude's access
+async function access(fresh){const A=$('access'),d=await(await api('access')).json();A.replaceChildren();A.hidden=false;
+ A.append(el('p','','Claude reaches these files through one private link. With it, Claude can read your files and add timings, pictures and videos. It can’t delete your scores or change your timings.'));
+ if(fresh){const i=el('input');i.readOnly=true;i.value=fresh;i.setAttribute('aria-label','Claude’s link');i.onfocus=()=>i.select();A.append(i,el('p','s','Paste this in your chat with Claude. It’s shown only once, and anyone who has it can open these files, so don’t share it anywhere else.'));A.append(btn('Copy the link',async e=>{const b=e.currentTarget;try{await navigator.clipboard.writeText(fresh);b.textContent='Copied'}catch{i.focus()}},'go'))}
+ else A.append(el('p','',d.on?`It’s on. The link was made ${when(d.made)}.`:'It’s off.'));
+ const R=el('div','acts');if(!fresh)R.append(btn(d.on?'Make a new link':'Make the link',tryIt(async()=>{if(d.on&&!confirm('The old link will stop working, and you’ll need to give Claude the new one. Go ahead?'))return;access((await(await api('access',{method:'POST'})).json()).link)}),d.on?'':'go'));
+ if(d.on||fresh)R.append(btn('Switch it off',tryIt(async()=>{await api('access',{method:'DELETE'});await access()})));R.append(btn('Close',()=>{A.hidden=true}));A.append(R)}
+$('acc').onclick=tryIt(()=>access());$('fresh').onclick=tryIt(async()=>{await load();msg('Up to date.')});
+
+// ---- signing in
+const store=()=>{for(const s of[localStorage,sessionStorage])try{const v=JSON.parse(s.getItem('kline-scores'));if(v)return v}catch{}};
+$('bye').onclick=()=>{for(const s of[localStorage,sessionStorage])try{s.removeItem('kline-scores')}catch{}location.reload()};
+async function enter(a,p,keep){API=/^https?:/.test(a)?a.replace(/\/+$/,''):'https://'+a.trim().replace(/\/.*$/,'');KEY=p;await load();try{(keep?localStorage:sessionStorage).setItem('kline-scores',JSON.stringify({a:API,p}))}catch{}$('gate').hidden=true;$('app').hidden=false}
+$('gate').querySelector('form').onsubmit=async e=>{e.preventDefault();$('gerr').textContent='';const b=e.target.querySelector('button');b.disabled=true;try{await enter($('api').value,$('pw').value,$('keep').checked)}catch(x){$('gerr').textContent=x.message}b.disabled=false};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&API&&!busy&&!$('app').hidden&&$('add').hidden&&!editing())load().catch(()=>{})});
+(async()=>{const k=store();$('api').value=k?.a?.replace('https://','')||HOME;if(k)try{return await enter(k.a,k.p,!!localStorage.getItem('kline-scores'))}catch(x){$('gerr').textContent=x.message}$('gate').hidden=false})();
+}
+</script></body></html>
