@@ -9,7 +9,7 @@
     if (a === 'product-page' && b) return 'piece.html?site=1&v=3&score=' + encodeURIComponent(b);
     if (a === 'compositions') return 'compositions.html?site=1&v=5';
     if (a === 'sheet-music-store') return 'store.html?site=1&v=5';
-    if (a === 'film-photography' || a === 'photography') return 'photography.html?site=1&v=7';
+    if (a === 'film-photography' || a === 'photography') return 'photography.html?site=1&v=8';
     if (a === '' || a === 'home') return 'home.html?site=1';
     return '';
   };
@@ -101,7 +101,7 @@
     // Photography: the full-screen viewer is a second frame laid over the whole page, so nothing in Wix can cut it off.
     viewer() {
       const b = this.big = document.createElement('iframe');
-      b.src = BASE + 'photography.html?viewer=1&v=7'; b.title = 'Photo viewer'; b.setAttribute('aria-hidden', 'true');
+      b.src = BASE + 'photography.html?viewer=1&v=8'; b.title = 'Photo viewer'; b.setAttribute('aria-hidden', 'true');
       b.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;background:#fff;z-index:2147483647;display:none';
       document.body.append(b);
     }
@@ -177,6 +177,7 @@
       this.frame = live;
       const d = e.data;
       if (this.photos && d.type === 'tabs') this.tabs(d);
+      if (this.photos && d.type === 'spot' && d.y >= 0) this.go(d.y - 70, true);   // back from a roll: land on it in the list
       if (this.photos && d.type === 'photo') { this.tell({ type: 'photoOpening' }); this.openPhoto(d); }
       if (this.photos && d.type === 'where') {                                 // keeps the page's address in step, so a link to one collection can be shared
         const hash = /^[a-z0-9-]+$/i.test(d.hash || '') ? '#' + d.hash : '';

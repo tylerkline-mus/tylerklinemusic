@@ -75,6 +75,13 @@ nav a[aria-current] {color:var(--ink)}nav a[aria-current] span{border-color:var(
 #entry .neg .ph{margin:0}.neg .blank{background:#000;cursor:default!important}.rl .neg{--n:13;--g:3px}.rl .neg>*{cursor:pointer}
 .sw{display:flex;gap:22px;margin:0 0 12px}.sw button{min-height:44px;color:var(--soft)}.sw [aria-pressed=true]{color:var(--ink);font-weight:500;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:6px}
 @media(max-width:600px){.neg{--n:4}.rl .neg{--n:8;--g:2px}#entry .neg,.rl .neg{margin-inline:calc(-1*max(16px,4vw))}}
+/* Rolls by month: closed months show one strip of frames */
+.all{display:flex;justify-content:flex-end;margin:0 0 6px}.all button{min-height:44px;text-decoration:underline;text-underline-offset:4px}@media(max-width:600px){.all{justify-content:flex-start}}
+.mo{border-top:1px solid var(--rule)}.mo summary{display:block;list-style:none;cursor:pointer;padding:16px 0 clamp(22px,2.6vw,34px)}.mo summary::-webkit-details-marker{display:none}.mo[open] summary{padding-bottom:10px}
+.mh{display:flex;justify-content:space-between;align-items:baseline;gap:4px 24px}.mh h2{font-size:clamp(26px,3vw,38px);line-height:1.1}.mo summary:hover h2{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:6px}
+.mh b{font-weight:500;flex:none}.mo summary p{color:var(--soft);margin:4px 0 14px}.mo[open] summary p{margin-bottom:0}.mh b::after{content:'Open'}.mo[open] .mh b::after{content:'Close'}
+.teaser{--n:13;--g:3px}.teaser>*{cursor:pointer}.mo[open] .teaser{display:none}.mo .rl{border:0;padding:14px 0 clamp(22px,2.6vw,34px)}.mo .rl h3{margin:0;font-weight:300;font-size:clamp(21px,2vw,25px);line-height:1.2}.mo .rl:hover h3{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5px}.mo .rl p{margin:2px 0 12px}
+@media(max-width:600px){.teaser{--n:8;--g:2px;margin-inline:calc(-1*max(16px,4vw))}.teaser>:nth-child(n+9){display:none}}
 #entry .full{margin-top:clamp(44px,6vw,84px)}#indexview .full{grid-column:1/-1}.full h3{font-weight:500;font-size:clamp(24px,2.6vw,34px);line-height:1.15;margin:0 0 14px}.full .rl{padding-bottom:20px}.full .rl h2{font-size:22px}#entry .full+.next{margin-top:24px}
 .say{color:var(--soft);max-width:38em;margin:calc(-1*clamp(8px,1.2vw,18px)) 0 clamp(18px,2.4vw,30px)}
 </style>
@@ -168,10 +175,18 @@ function rollPage(r){
   $('#entry').innerHTML=`<a class="back" href="#rolls">← All rolls</a><div class="top"><h2>${E(r.t)}</h2><p class="meta">${r.m?E(r.m)+', ':''}${full.length} frames</p></div><div class="sw"><button data-big="" aria-pressed="${!big}">Contact sheet</button><button data-big="1" aria-pressed="${big}">Larger, upright</button></div>${big?`<div class="sheet">${list.map(p=>ph(p,true,1)).join('')}</div>`:neg(full,'button')}`;
   $('#entry .sw').onclick=e=>{const b=e.target.closest('button');if(!b)return;big=!!b.dataset.big;rollPage(r);$('#entry .sw [aria-pressed=true]').focus({preventScroll:true})};
 }
-function rollCard(r){const l=frames(r.id);return`<a class="rl" href="#roll-${E(r.id)}"><h2>${E(r.t)}</h2><p>${r.m?E(r.m)+', ':''}${l.length} frames</p>${neg(l,'span')}</a>`}
+function rollCard(r,i,a,h='h2'){const l=frames(r.id);return`<a class="rl" href="#roll-${E(r.id)}"><${h}>${E(r.t)}</${h}><p>${r.m?E(r.m)+', ':''}${l.length} frames</p>${neg(l,'span')}</a>`}
 // a tab only shows once there is something in it
 $('nav a[href="#portfolios"]').hidden=!C.some(c=>c.k=='p');
-$('#rolls-view').innerHTML=R.map(rollCard).join('')||'<p>Nothing here yet.</p>';
+const months=[...new Set(R.map(r=>date(r)||span(r.l)))].map(m=>({m,rs:R.filter(r=>(date(r)||span(r.l))==m)}));
+// one strip for a closed month: frames spread evenly over its rolls, the picks first
+const teaser=rs=>{const a=rs.flatMap(r=>frames(r.id).filter(p=>!p.hide)),b=a.filter(p=>p.pick),l=b.length>12?b:a,k=Math.min(13,l.length);return neg(Array.from({length:k},(_,i)=>l[Math.floor((i+.5)*l.length/k)]),'span').replace('"neg"','"neg teaser"')};
+$('#rolls-view').innerHTML=R.length?(months.length>1?'<div class="all"><button id="allmo"></button></div>':'')+months.map((g,i)=>`<details class="mo" ${i?'':'open'}><summary><div class="mh"><h2>${E(g.m)||'Undated'}</h2><b aria-hidden="true"></b></div><p>${g.rs.length} ${g.rs.length==1?'roll':'rolls'}${(w=>w?', '+E(w):'')(spots(g.rs.flatMap(r=>r.l)))}</p>${teaser(g.rs)}</summary>${g.rs.map(r=>rollCard(r,0,0,'h3')).join('')}</details>`).join(''):'<p>Nothing here yet.</p>';
+const mo=[...document.querySelectorAll('.mo')],allmo=()=>{if($('#allmo'))$('#allmo').textContent=mo.every(d=>d.open)?'Close every month':'Open every month'};allmo();
+mo.forEach(d=>d.addEventListener('toggle',allmo));if($('#allmo'))$('#allmo').onclick=()=>{const on=!mo.every(d=>d.open);mo.forEach(d=>d.open=on)};
+// coming back from a roll lands on that roll, not at the top of the list
+function backTo(id){const a=$(`#rolls-view a[href="#${CSS.escape(id)}"]`);if(!a)return false;a.closest('details').open=true;
+  setTimeout(()=>{const y=a.getBoundingClientRect().top+scrollY;if(FRAMED)up({type:'spot',y});else scrollTo(0,y-84);a.focus({preventScroll:true})},FRAMED?140:0);return true}
 // Threads: month, year and place run across every pick
 const slug=x=>x.normalize('NFD').replace(/[^\w -]/g,'').trim().toLowerCase().replace(/[ _-]+/g,'-');
 const picks=P.filter(p=>p.pick),u=k=>[...new Set(picks.map(p=>p[k]).filter(Boolean))].sort();
@@ -198,7 +213,7 @@ let cur='';
 function route(h=location.hash.slice(1)){
   // #photo-... (a link from a piece's page) opens that photo, over its trip if it's in one, or else its roll
   let one=h.startsWith('photo-')&&by(h.slice(6));if(h.startsWith('photo-')){h=one?C.find(c=>c.k=='c'&&one.in.includes(c.id))?.id||'roll-'+one.roll:'collections';try{history.replaceState(null,'','#'+h)}catch{}}
-  cur=h;const c=C.find(c=>c.id==h),ro=R.find(r=>'roll-'+r.id==h),v=c||ro?'entry':h=='rolls'?'rolls-view':h=='threads'||h.startsWith('t-')?'threads-view':'indexview';
+  const from=cur;cur=h;const c=C.find(c=>c.id==h),ro=R.find(r=>'roll-'+r.id==h),v=c||ro?'entry':h=='rolls'?'rolls-view':h=='threads'||h.startsWith('t-')?'threads-view':'indexview';
   if($('#view').open)$('#view').close();
   for(const s of['indexview','entry','rolls-view','threads-view'])$('#'+s).hidden=s!=v;
   const k=c?c.k:h=='portfolios'?'p':'c';if(v=='indexview'){index(k);$('#indexview').classList.toggle('many',C.filter(x=>x.k==k).length>2);if(k=='c')front();$('#indexview').setAttribute('aria-label',KIND[k][0])}if(c)entry(c);if(ro)rollPage(ro);if(v=='threads-view')threads(h);
@@ -206,7 +221,7 @@ function route(h=location.hash.slice(1)){
   $('#say').textContent={indexview:k=='p'?'Subjects I keep coming back to, wherever I am.':'A trip, a residency, or a stretch of time.','rolls-view':'Every frame from a single roll of film, in the order I shot them, misfires included.','threads-view':'Follow one month, place, continent or film across my photos.'}[v]||'';$('#say').hidden=v=='entry';
   const on=v=='threads-view'?'#threads':ro||v=='rolls-view'?'#rolls':k=='c'?'#collections':'#portfolios';
   document.querySelectorAll('nav a').forEach(a=>a.hash==on?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
-  tabs();scrollTo(0,keep?keep.y:0);if(FRAMED)up({type:'where',hash:h,top:!keep&&routed});routed=true;if(keep?.k)[...$('#filters').querySelectorAll('button')].find(b=>b.dataset.k==keep.k&&b.dataset.v==keep.v)?.focus({preventScroll:true});keep=null;
+  const spot=h=='rolls'&&from.startsWith('roll-')&&!ONLY&&backTo(from);tabs();scrollTo(0,keep?keep.y:0);if(FRAMED)up({type:'where',hash:h,top:!keep&&routed&&!spot});routed=true;if(keep?.k)[...$('#filters').querySelectorAll('button')].find(b=>b.dataset.k==keep.k&&b.dataset.v==keep.v)?.focus({preventScroll:true});keep=null;
   if(one&&!ONLY)setTimeout(()=>(document.querySelector(`.ph[data-p="${one.id}"]`)?.click()));
 }
 addEventListener('hashchange',()=>route());route();
