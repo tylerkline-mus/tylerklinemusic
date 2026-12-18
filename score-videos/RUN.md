@@ -70,3 +70,8 @@ If something can't be settled (a missing file, a score that doesn't match the re
 
 ## After he posts
 "ADD LINK" in the list means he pasted a YouTube address. Add it to the ScoreVideo column of the store sheet (Sheet1, column AG, or Works column R if the piece has no product), check the piece page, tick the matching item in the "Score videos" group of his Catalog fixes list, then `store.py say ID '{"linked":"<the address>"}'`.
+
+## Status rules (Dec 18)
+- After the video, `state` stays "review"; the page knows the video is done from `video.marks` matching his marks. Never set state "video".
+- Waiting on a file or answer from Tyler: state "question" with the text, so it lands in "Your turn".
+- Reels are kept when he clears a video (storage v3) and live in the Reels tab; he marks them posted (piece.posted {n: time}) and deletes them himself. When remaking a reel he has marked posted, clear that mark.

@@ -58,7 +58,7 @@ export default {
     if (!env.LIBRARY_PASSWORD) missing.push('the secret named LIBRARY_PASSWORD');
     if (missing.length) return say(500, 'Almost there. Still missing: ' + missing.join(' and ') + '.');
     let path = decodeURIComponent(url.pathname);
-    if (path === '/') return say(200, 'Ready. Score video storage is connected. Version 2, with reels.');
+    if (path === '/') return say(200, 'Ready. Score video storage is connected. Version 3, reels kept apart.');
 
     try {
       // Short-lived links, so the page can show pictures and play sound: /f/<signature>/<expires>/<file>?name=
@@ -117,7 +117,7 @@ export default {
         if (method === 'DELETE') {
           // Claude may only remove a recording once a lossless copy has taken its place.
           const swapped = !you && /^in\/recording\.(wav|aiff?)$/.test(file) && (await env.SCORES.head(base + 'in/recording.flac'));
-          const oldReel = !you && REEL.test(file);
+          const oldReel = REEL.test(file); // Claude replaces reels; Tyler deletes the ones he has posted
           if (!(you && YOURS.test(file)) && !swapped && !oldReel) return say(403, 'Not allowed');
           await env.SCORES.delete(key);
           return say(200, 'Deleted');
@@ -149,10 +149,10 @@ export default {
         return json(out);
       }
 
-      // Clearing: "video" removes only the finished films, so the piece can be updated later. "big" removes the recording too. "all" removes the piece.
+      // Clearing: "video" removes only the finished video (the reels stay in the reel library), so the piece can be updated later. "big" removes the recording too. "all" removes the piece.
       if (what === 'clear' && method === 'POST') {
         if (!you) return say(403, 'Not allowed');
-        const keys = (await everything(env, base)).map((f) => f.key).filter((k) => file === 'all' || (file === 'video' && FILMS.test(k.slice(base.length))) || (file === 'big' && (BIG.test(k.slice(base.length)) || FILMS.test(k.slice(base.length)))));
+        const keys = (await everything(env, base)).map((f) => f.key).filter((k) => file === 'all' || (file === 'video' && k.slice(base.length) === 'out/video.mp4') || (file === 'big' && (BIG.test(k.slice(base.length)) || FILMS.test(k.slice(base.length)))));
         for (let i = 0; i < keys.length; i += 1000) await env.SCORES.delete(keys.slice(i, i + 1000));
         return json({ removed: keys.length });
       }

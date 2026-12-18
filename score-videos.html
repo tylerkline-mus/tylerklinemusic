@@ -56,6 +56,12 @@ section.g{margin-top:36px}section.g>h2{font-weight:300;font-size:29px;line-heigh
 .rg{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:18px 14px}.rg li{display:grid;gap:6px;align-content:start;font-size:16px;line-height:1.35}
 .pc .rg video{aspect-ratio:9/16}
 .more{display:flex;flex-wrap:wrap;gap:0 22px;font-size:16px}
+.tabs{display:flex;gap:0;margin-top:18px;border-bottom:1px solid var(--rule)}.tabs button{border:0;border-bottom:2px solid transparent;border-radius:0;background:none;padding:0 4px;margin-right:26px;font-weight:400;font-size:19px;letter-spacing:.04em;color:var(--soft)}.tabs button[aria-current=page]{color:var(--ink);border-bottom-color:var(--accent);font-weight:500}.tabs button:hover{background:none;color:var(--ink)}
+section.g>h2 .n{color:var(--soft);font-size:21px}section.g>h2{display:flex;align-items:baseline;gap:14px}section.g>h2 .ln{margin-left:auto;font-size:16px}
+.pc.mini{padding:12px 0;align-items:baseline}.pc.mini .body{gap:2px;max-width:none}.pc.mini h3{font-size:20px}.mini .line{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:16px;align-items:baseline}.mini .line a{color:var(--accent)}
+.rl{margin-top:26px;display:grid;gap:4px}.filt{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.filt button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.rp{border-bottom:1px solid var(--rule);padding:16px 0;display:grid;gap:12px}.rp .hd{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:baseline}.rp h3{font-weight:400;font-style:italic;font-size:22px}
+.rp .rg video{aspect-ratio:9/16;width:100%;background:#000;display:block}.rg .pst{color:var(--accent);font-size:15px}.rg li .acts{gap:6px 14px}.rg li .acts>*{flex:0 0 auto}
 .foot{margin-top:56px;border-top:1px solid var(--rule);padding-top:18px;display:grid;gap:8px}
 #access{background:var(--pale);border-radius:3px;padding:18px;display:grid;gap:12px;max-width:640px}
 #msg{min-height:26px;margin-top:8px}
@@ -69,6 +75,7 @@ section.g{margin-top:36px}section.g>h2{font-weight:300;font-size:29px;line-heigh
 
 <div id="app" hidden>
 <header><h1>Score videos</h1><button class="go" id="new">Add a piece</button></header>
+<nav class="tabs" aria-label="View"><button type="button" id="vp">Pieces</button><button type="button" id="vr">Reels</button></nav>
 <p id="msg" class="s" role="status"></p>
 <section id="add" hidden><h2 id="ah">Add a piece</h2><form>
 <label>Title<input id="t" maxlength="120" required></label>
@@ -90,7 +97,8 @@ section.g{margin-top:36px}section.g>h2{font-weight:300;font-size:29px;line-heigh
 <script>
 {
 const HOME='scores.tylerklinemusic.workers.dev',LIMIT=10e9,PART=16*1024*1024,$=i=>document.getElementById(i);
-let API='',KEY='',pieces=[],files=[],target=null,busy=false,open=new Set(),links={};
+let API='',KEY='',pieces=[],files=[],target=null,busy=false,open=new Set(),links={},V3=false,view=location.hash==='#reels'?'r':'p',rf='new';
+const mem=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch{}};
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 const btn=(x,f,c)=>{const b=el('button',c,x);b.type='button';b.onclick=f;return b};
 const size=b=>b>=1e9?(b/1e9).toFixed(1)+' GB':b>=1e6?Math.round(b/1e6)+' MB':Math.max(1,Math.round(b/1e3))+' KB';
@@ -110,10 +118,18 @@ function stage(p){const a=p.piece||{},s=p.status||{},m=p.marks||{};
  if(s.state!=='review')return 'waiting';
  if(!m.ready)return 'review';
  return s.video&&s.video.marks===m.at&&p.files['out/video.mp4']?'video':'making'}
-const GROUPS=[['Your turn',['video','review','question','draft']],['With Claude',['making','waiting']],['Finished',['finished']]];
-function draw(){const O=$('out');O.replaceChildren();
- for(const[name,stages]of GROUPS){const L=pieces.filter(p=>stages.includes(p.stage)).sort((a,b)=>stages.indexOf(a.stage)-stages.indexOf(b.stage)||(a.piece?.sent||0)-(b.piece?.sent||0));if(!L.length)continue;const s=el('section','g');s.append(el('h2','',name));L.forEach(p=>s.append(row(p)));O.append(s)}
- if(!pieces.length)O.append(Object.assign(el('p','',"Nothing here yet. Add a piece and Claude will start on it at its next run."),{style:'margin-top:34px'}));
+const GROUPS=[['Your turn',['review','question','draft']],['Ready to post',['video']],['With Claude',['making','waiting']],['Done',['live','finished']]];
+const grp=p=>p.stage==='video'&&p.piece?.youtube?'live':p.stage;
+const reelFiles=p=>Object.keys(p.files).filter(f=>/^out\/reel-\d+\.mp4$/.test(f)).sort((x,y)=>parseInt(x.slice(9))-parseInt(y.slice(9)));
+function draw(){const O=$('out');O.replaceChildren();$('vp').setAttribute('aria-current',view==='p'?'page':'false');$('vr').setAttribute('aria-current',view==='r'?'page':'false');$('new').hidden=view==='r';
+ if(view==='r'){reelView(O);space();return}
+ for(const[name,stages]of GROUPS){const done=name==='Done',L=pieces.filter(p=>stages.includes(grp(p))).sort((a,b)=>done?(b.piece?.finished||b.piece?.sent||0)-(a.piece?.finished||a.piece?.sent||0):stages.indexOf(grp(a))-stages.indexOf(grp(b))||(a.piece?.sent||0)-(b.piece?.sent||0));if(!L.length)continue;
+  const s=el('section','g'),h=el('h2','',name+' ');h.append(el('span','n',String(L.length)));s.append(h);
+  const hide=done&&mem('sv-done-hidden')==='1';if(done)h.append(btn(hide?'Show':'Hide',()=>{mem('sv-done-hidden',hide?'0':'1');draw()},'ln'));
+  if(!hide)L.forEach(p=>s.append(done&&!open.has('x'+p.id)?mini(p):row(p)));O.append(s)}
+ space()}
+function space(){
+ if(!pieces.length&&view==='p')$('out').append(Object.assign(el('p','',"Nothing here yet. Add a piece and Claude will start on it at its next run."),{style:'margin-top:34px'}));
  const b=pieces.reduce((a,p)=>a+p.bytes,0);$('space').textContent=`These files use ${size(b)} of storage.`+(b>LIMIT*.7?' Cloudflare’s free space is 10 GB in all, shared with your photos, so clear some finished pieces.':'')}
 function row(p){const a=p.piece||{},s=p.status||{},m=p.marks||{},id=p.id,r=el('article','pc'),body=el('div','body'),acts=el('div','acts'),P=(x,c)=>body.append(el('p',c,x));
  let tail=null;const link=(x,h,c)=>{const l=el('a','b '+(c||''),x);l.href=h;return l},L=links[id];
@@ -126,7 +142,8 @@ function row(p){const a=p.piece||{},s=p.status||{},m=p.marks||{},id=p.id,r=el('a
  if(p.stage==='review'){const n=(m.ok||[]).filter(Boolean).length;P(`${s.turns||'All'} turns are placed${s.flagged?`, and ${s.flagged} could use a close look`:''}.${n?` You’ve checked ${n}.`:''}`);if(s.text)P(s.text,'say');acts.append(check(n?'Keep reviewing':'Review the timing'))}
  if(p.stage==='video'||p.stage==='finished'){
   const v=p.files['out/video.mp4'];
-  if(p.stage==='video'){P(`The video is ready${s.video.length?', '+s.video.length+' long':''}.`);if(s.text)P(s.text,'say')}
+  if(p.stage==='video'&&a.youtube)P(s.linked===a.youtube?'Posted and on your site.':'Posted. Claude adds the link to your site on its next run.');
+  else if(p.stage==='video'){P(`The video is ready to post${s.video.length?', '+s.video.length+' long':''}. Save it and the thumbnail, post it to YouTube, then add the link here.`);if(s.text)P(s.text,'say')}
   else if(a.before?.length&&!a.youtube)P('Done. Your site still shows the earlier video.');
   else P(a.youtube?(s.linked===a.youtube?'On your site.':'Claude adds the link to your site on its next run.'):'Done.');
   if(L){if(open.has(id)&&v){const V=el('video');V.controls=true;V.playsInline=true;V.src=L['out/video.mp4'];body.append(V)}
@@ -134,16 +151,16 @@ function row(p){const a=p.piece||{},s=p.status||{},m=p.marks||{},id=p.id,r=el('a
    if(v&&!open.has(id))acts.append(btn('Watch it here',()=>{open.add(id);draw()}))}
   if(p.stage==='video')acts.append(link('Change the timing','score-check.html#'+id));
   if(p.stage==='video'||!a.youtube){const f=el('form'),lb=el('label','','YouTube link'),i=el('input');i.type='url';i.value=a.youtube||'';i.placeholder='https://youtu.be/…';lb.append(i);f.append(lb,el('button','','Save the link'));f.onsubmit=tryIt(async e=>{e.preventDefault();if(!/^https:\/\/(youtu\.be\/|(www\.|m\.)?youtube\.com\/)/.test(i.value.trim()))throw Error('That doesn’t look like a YouTube link.');a.youtube=i.value.trim();await save(id,'piece.json',a);msg('Saved. Claude will add it to your site.');draw()});if(a.youtube&&p.stage==='video')f.append(el('p','s',s.linked===a.youtube?'It’s on your site.':'Claude adds it to your site on its next run.'));tail=f}
-  if(p.stage==='video')acts.append(btn('Finished, clear the videos',tryIt(async()=>{if(!confirm(`Have you saved the video of ${a.title} and the reels you want?\n\nThey’ll be deleted from here. The score, recording and your timings stay, so you can update it later.`))return;a.finished=Date.now();await save(id,'piece.json',a);await api(`clear/${id}/video`,{method:'POST'});await load();msg('Cleared.')})))}
+  if(p.stage==='video')acts.append(btn('Finished, clear the video',tryIt(async()=>{if(!confirm(V3?`Have you saved the video of ${a.title}?\n\nIt’ll be deleted from here. The reels stay in the Reels tab until you delete them, and the score, recording and your timings stay, so you can update it later.`:`Have you saved the video of ${a.title} and the reels you want?\n\nUpdate the storage to version 3 to keep the reels. Until then, clearing deletes the reels too.`))return;a.finished=Date.now();await save(id,'piece.json',a);await api(`clear/${id}/video`,{method:'POST'});await load();msg('Cleared.')})))}
  if(acts.children.length)body.append(acts);if(tail)body.append(tail);
  const films=Object.keys(p.files).filter(f=>/^out\/reel-\d+\.mp4$/.test(f)).sort((x,y)=>parseInt(x.slice(9))-parseInt(y.slice(9))),asked=a.reels&&s.reelsFor!==a.reels.at;
  if(films.length||p.stage==='video'||p.stage==='finished'){const R=el('div','reels'),key='r'+id;body.append(R);R.append(el('h4','',films.length?(films.length===1?'1 reel':films.length+' reels'):'Reels'));
   if(asked)R.append(el('p','',a.reels.ask?'Claude has your note about the reels and makes them on its next run.':'Claude makes these on its next run.'));
   if(films.length&&L){if(!open.has(key))R.append(Object.assign(btn('Watch and save the reels',()=>{open.add(key);draw()}),{style:'justify-self:start'}));
    else{const G=el('ul','rg');for(const f of films){const n=parseInt(f.slice(9)),i=(s.reels||[]).find(x=>x.n===n)||{},li=el('li'),V=el('video');V.controls=true;V.playsInline=true;V.preload='metadata';V.src=L[f]+'#t=1';V.setAttribute('aria-label','Reel '+n+(i.label?', '+i.label:''));const S=link(`Save (${size(p.files[f])})`,L['save-reel-'+n]);li.append(V,el('span','',`${n}. ${i.label||'Reel'}`),el('span','s',[i.bars,i.length].filter(Boolean).join(', ')),S);G.append(li)}R.append(G)}}
-  if(!asked&&(open.has(key)||!films.length)){if(!films.length){R.append(Object.assign(btn('Ask Claude for reels',tryIt(async()=>{a.reels={ask:'',at:Date.now()};await save(id,'piece.json',a);draw()})),{style:'justify-self:start'}))}
+  if(!asked&&(open.has(key)||!films.length)){if(!films.length&&a.posted&&Object.keys(a.posted).length)R.append(el('p','s','The posted reels were deleted.'));else if(!films.length){R.append(Object.assign(btn('Ask Claude for reels',tryIt(async()=>{a.reels={ask:'',at:Date.now()};await save(id,'piece.json',a);draw()})),{style:'justify-self:start'}))}
    else{const f=el('form'),lb=el('label','','Want something different?'),t=el('textarea');t.rows=2;t.maxLength=1500;t.required=true;t.placeholder='Start reel 2 at bar 92. Add one from the opening of moonsong.';lb.append(t);f.append(lb,el('button','','Send to Claude'));f.onsubmit=tryIt(async e=>{e.preventDefault();a.reels={ask:t.value.trim(),at:Date.now()};await save(id,'piece.json',a);msg('Claude has your note.');t.blur();draw()});R.append(f)}}}
- const more=el('div','more');
+ const more=el('div','more');if(grp(p)==='live'||p.stage==='finished')more.append(btn('Collapse',()=>{open.delete('x'+id);draw()},'ln'));
  if(['waiting','review','making','video'].includes(p.stage))more.append(btn('Update the score or recording',()=>form(p),'ln'));
  if(p.stage==='finished')more.append(btn('Update the score or recording',()=>form(p),'ln'));
  more.append(btn('Delete this piece',tryIt(async()=>{if(!confirm(`Delete ${a.title||id} from here? Its files and your timings will be gone for good.`))return;await api(`clear/${id}/all`,{method:'POST'});await load();msg('Deleted.')}),'ln'));
@@ -160,7 +177,30 @@ function row(p){const a=p.piece||{},s=p.status||{},m=p.marks||{},id=p.id,r=el('a
     T.append(G,V);show();const row=el('div','acts');
     row.append(btn('Use this system',tryIt(async()=>{if(!pick)return msg('Choose a system first.');a.thumb={sys:pick,at:Date.now()};await save(id,'piece.json',a);open.delete('t'+id);msg('Claude has your choice.');draw()}),'go'),btn('Cancel',()=>{open.delete('t'+id);draw()}));T.append(row)}}
  return r}
-async function load(){const d=await(await api('pieces')).json();pieces=d.pieces.map(p=>({...p,stage:stage(p)}));draw();
+function mini(p){const a=p.piece||{},s=p.status||{},r=el('article','pc mini'),b=el('div','body'),h=el('h3','',a.title||p.id),ln=el('div','line');b.append(h);
+ if(a.youtube){const y=el('a','','YouTube');y.href=a.youtube;y.target='_blank';y.rel='noopener';ln.append(y);ln.append(el('span','s',s.linked===a.youtube?'on your site':'goes on your site at Claude’s next run'))}
+ else if(a.before?.length)ln.append(el('span','s','your site shows the earlier video'));
+ const n=reelFiles(p).length,pn=Object.keys(a.posted||{}).length;if(n)ln.append(el('span','s',`${n} ${n===1?'reel':'reels'}${pn?`, ${pn} posted`:''}`));
+ if(p.files['out/video.mp4'])ln.append(el('span','s','video still stored'));
+ ln.append(btn('Show',()=>{open.add('x'+p.id);draw()},'ln'));b.append(ln);r.append(b);return r}
+function reelView(O){const W=pieces.filter(p=>reelFiles(p).length);const posted=(p,n)=>(p.piece?.posted||{})[n];
+ const all=W.flatMap(p=>reelFiles(p).map(f=>[p,parseInt(f.slice(9))])),left=all.filter(([p,n])=>!posted(p,n)).length;
+ const top=el('div','rl');top.append(el('p','',all.length?`${all.length} ${all.length===1?'reel':'reels'} from ${W.length} ${W.length===1?'piece':'pieces'}, ${left} not posted yet.`:'No reels yet. They arrive with each video.'));
+ if(!V3&&all.length)top.append(el('p','s','Update the storage to version 3 to delete reels here and keep them when you clear a video.'));
+ const F=el('div','filt');for(const[k,x]of[['new','Not posted'],['posted','Posted'],['all','All']]){const b=btn(x,()=>{rf=k;draw()});b.setAttribute('aria-pressed',String(rf===k));F.append(b)}if(all.length)top.append(F);O.append(top);
+ W.sort((a,b)=>(b.piece?.sent||0)-(a.piece?.sent||0));
+ for(const p of W){const a=p.piece||{},s=p.status||{},L=links[p.id],id=p.id,ns=reelFiles(p).map(f=>parseInt(f.slice(9))),show=ns.filter(n=>rf==='all'||(rf==='posted')===!!posted(p,n));if(!show.length)continue;
+  const B=el('section','rp'),hd=el('div','hd'),key='R'+id,pn=ns.filter(n=>posted(p,n));hd.append(el('h3','',a.title||id),el('span','s',`${ns.length} ${ns.length===1?'reel':'reels'}${pn.length?`, ${pn.length} posted`:''}`));
+  const isOpen=open.has(key);hd.append(btn(isOpen?'Hide':'Show '+(show.length===1?'it':'them'),()=>{isOpen?open.delete(key):open.add(key);draw()},'ln'));B.append(hd);
+  if(isOpen&&L){const G=el('ul','rg');for(const n of show){const f=`out/reel-${n}.mp4`,i=(s.reels||[]).find(x=>x.n===n)||{},li=el('li'),V=el('video');V.controls=true;V.playsInline=true;V.preload='metadata';V.src=L[f]+'#t=1';V.setAttribute('aria-label',`${a.title} reel ${n}${i.label?', '+i.label:''}`);
+    li.append(V,el('span','',`${n}. ${i.label||'Reel'}`),el('span','s',[i.bars,i.length].filter(Boolean).join(', ')));const A=el('div','acts'),sv=el('a','ln',`Save (${size(p.files[f])})`);sv.href=L['save-reel-'+n];A.append(sv);
+    const mark=v=>tryIt(async()=>{a.posted={...(a.posted||{})};if(v)a.posted[n]=v;else delete a.posted[n];await save(id,'piece.json',a);draw()});
+    if(posted(p,n)){li.append(el('span','pst','Posted '+new Date(posted(p,n)).toLocaleDateString([],{month:'short',day:'numeric'})));A.append(btn('Undo',mark(0),'ln'))}else A.append(btn('Mark posted',mark(Date.now())));
+    if(V3)A.append(btn('Delete',tryIt(async()=>{if(!confirm(`Delete reel ${n} of ${a.title}? It can’t be brought back, though Claude can make it again.`))return;await api(`file/${id}/${f}`,{method:'DELETE'});await load();msg('Deleted.')}),'ln'));
+    li.append(A);G.append(li)}B.append(G);
+   if(V3&&pn.length)B.append(Object.assign(btn(`Delete the ${pn.length} posted ${pn.length===1?'reel':'reels'}`,tryIt(async()=>{if(!confirm(`Delete the ${pn.length} posted reels of ${a.title}?`))return;for(const n of pn)await api(`file/${id}/out/reel-${n}.mp4`,{method:'DELETE'});await load();msg('Deleted.')}),'ln'),{style:'justify-self:start'}))}
+  O.append(B)}}
+async function load(){try{V3=/Version ([3-9]|\d\d)/.test(await(await fetch(API+'/')).text())}catch{}const d=await(await api('pieces')).json();pieces=d.pieces.map(p=>({...p,stage:stage(p)}));draw();
  await Promise.all(pieces.filter(p=>Object.keys(p.files).some(f=>f.startsWith('out/'))).map(async p=>{try{links[p.id]=await(await api(`links/${p.id}?title=${encodeURIComponent(p.piece?.title||p.id)}`)).json()}catch{}}));
  if(!editing())draw()}
 const editing=()=>/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName)&&$('out').contains(document.activeElement);
@@ -199,7 +239,7 @@ $('add').querySelector('form').onsubmit=async e=>{e.preventDefault();if(busy)ret
  catch(x){E.textContent=x.message+'. Nothing was sent yet. Press “Send to Claude” to try again.'}
  busy=false;$('send').disabled=$('cancel').disabled=$('pick').disabled=false;try{await load()}catch{}
  if(!$('add').hidden&&!target)target=pieces.find(p=>p.id===id)||null};
-$('cancel').onclick=()=>{$('add').hidden=true};$('new').onclick=()=>form();
+$('cancel').onclick=()=>{$('add').hidden=true};const go=v=>{view=v;history.replaceState(null,'',v==='r'?'#reels':location.pathname);$('add').hidden=true;draw();scrollTo(0,0)};$('vp').onclick=()=>go('p');$('vr').onclick=()=>go('r');addEventListener('hashchange',()=>{view=location.hash==='#reels'?'r':'p';draw()});$('new').onclick=()=>form();
 addEventListener('beforeunload',e=>{if(busy)e.preventDefault()});
 
 // ---- Claude's access
