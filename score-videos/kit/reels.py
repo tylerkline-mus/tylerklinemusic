@@ -7,6 +7,18 @@ C=json.load(open('cfg.json'));G=C.get('reel',{});k=8;W,H,FPS=1080,1920,60;TOP,BO
 PD=pdfium.PdfDocument('in/score.pdf');PL=pdfplumber.open('in/score.pdf');CR=json.load(open('crops.json'));NS=C['staves'];_pg={}
 P=json.load(open('work/project.json'));BARS=P['bars']
 BARS=[b[:3]+[G.get('times',{}).get(b[0],b[3])]+b[4:] for b in BARS]  # cfg reel.times: when a row starts away from a printed bar
+SPLIT=G.get('split',{})  # cfg reel.split {"bar":[[x in points, start time],...]}: rows inside a long bar, cut where a gesture ends
+def _split(BARS):
+    out=[]
+    for b in BARS:
+        sp=SPLIT.get(b[0]) if b[1]==1 else None
+        if not sp: out.append(b);continue
+        ts=[b[3]]+[t for _,t in sp]+[1e9]
+        for k in range(len(ts)-1):
+            nt=[q for q in (b[5] if len(b)>5 else []) if ts[k]-.05<=q[1]<ts[k+1]-.05]
+            out.append([b[0]+('' if k==0 else chr(97+k)),b[1],b[2],ts[k],b[4]+str(k)]+([nt] if len(b)>5 else [])+b[6:])
+    return out
+BARS=_split(BARS)
 def staves(a):
     f=a[:,120*k:500*k]<150;r=np.flatnonzero(f.mean(1)>.8);L=[]
     for v in r:
@@ -57,6 +69,7 @@ def sysbars():
         for i,s in enumerate(sh):
             q1=sh[i+1]['q'] if i+1<len(sh) else d['length']+1;SYSBARS[base+s['sys']]=(mi,[b[0] for b in d['bars'] if s['q']-1e-6<=b[1]<q1-1e-6])
 sysbars()
+for _n,(_m,_bs) in list(SYSBARS.items()): SYSBARS[_n]=(_m,[q for b in _bs for q in ([b]+[b+chr(97+k) for k in range(1,len(SPLIT.get(b,[]))+1)])])
 def comps(im,x): # marks touching column x: (first, last column) each
     n,l,st,_=cv2.connectedComponentsWithStats((im<170).astype('uint8'),connectivity=8);return l,st,[i for i in range(1,n) if st[i,0]<=x<=st[i,0]+st[i,2]]
 def build(r):
@@ -69,6 +82,10 @@ def build(r):
         if NS==1 and len(X)==nb: # a single staff has no line at its left edge
             t,sp=s['s'][0];f=np.flatnonzero((a[int((t+sp)*k)-2:int((t+sp)*k)+3]<150).any(0));X=[(f[0]/k,)*2]+X
         if len(X)>nb+1 and X[-1][1]-X[-2][0]<12: X=X[:-2]+[(X[-2][0],X[-1][1])]
+        if SPLIT and len(X)==len([b for b in SYSBARS[n][1] if not b[-1].isalpha()])+1:
+            Y=[];bs=[b for b in SYSBARS[n][1] if not b[-1].isalpha()]
+            for i,b in enumerate(bs): Y.append(X[i]);Y+=[(x,x) for x,_ in SPLIT.get(b,[])]
+            X=Y+[X[-1]]
         if len(X)!=nb+1: raise SystemExit(f"system {n} (page {s['pg']}): {len(X)} barlines for {nb} bars {SYSBARS[n][1]}: {[(round(x,1),round(y,1)) for x,y in X]}. Give them in cfg reel.lines")
         s['L']=X
     for b in bars: s=system(b['n'])[1];b['x0'],b['x1']=s['L'][b['i']],s['L'][b['i']+1]
