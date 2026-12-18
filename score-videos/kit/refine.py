@@ -21,10 +21,12 @@ for mi,mv in enumerate(movements()):
             t,v=at(ev[e],f(d['sec'](e)));X.append(d['sec'](e)-d['sec'](q));Y.append(t);W.append(min(v,3)/(1+abs(e-q)/4))
         X,Y,W=map(np.array,(X,Y,W))
         for _ in range(12):
-            c=np.polyfit(X,Y,1,w=np.sqrt(W));r=Y-np.polyval(c,X);w=W/(1+(r/.05)**2);c=np.polyfit(X,Y,1,w=np.sqrt(w))
+            ok_=np.isfinite(X)&np.isfinite(Y)&np.isfinite(W)&(W>0);X,Y,W=X[ok_],Y[ok_],W[ok_]  # a note with no sound to measure
+            try: c=np.polyfit(X,Y,1,w=np.sqrt(W));r=Y-np.polyval(c,X);w=W/(1+(r/.05)**2);c=np.polyfit(X,Y,1,w=np.sqrt(w))
+            except Exception: c=np.array([1.,np.nan]);w=W
             W=w if _==11 else W
             Yp=np.polyval(c,X)
-        p=float(np.polyval(c,0));res=float(np.median(np.abs(Y-Yp)));t0=f(d['sec'](q));key=round(q,3)
+        t0=f(d['sec'](q));p=float(np.polyval(c,0));p=p if np.isfinite(p) else t0;res=float(np.median(np.abs(Y-Yp))) if len(Y) and np.isfinite(Yp).all() else 9.;key=round(q,3)
         allq=[x for x in d['notes'] if abs(x['q']-q)<.01];held=any(x['tied'] for x in allq)
         if key in ev: sn,st=at(ev[key],t0,.3,.3);kind='note'
         else: sn,st=p,0;kind='held' if held else 'rest'
