@@ -230,9 +230,9 @@ async def _title(sub):
         await g.evaluate("document.fonts.ready.then(()=>{for(const t of document.querySelectorAll('text')){const w=t.getBBox().width,f=+t.getAttribute('font-size');if(w>900)t.setAttribute('font-size',f*900/w)}})");await g.wait_for_timeout(300);await g.screenshot(path='title.png');await b.close()
     return cv2.imread('title.png',0)
 class Reel:
-    def __init__(s,r):
+    def __init__(s,r):  # starts a second early so the sound fades in before the first note, and rings out at the end (Tyler, Dec 18)
         s.r=r;s.rows,s.R,s.bars=build(r);mv=P['movs'][r['mov']];s.TI=asyncio.run(_title(r.get('sub') or ((mv+' \u00a0/\u00a0 ') if mv else '')+'Tyler Kline'))
-        s.A=s.rows[0]['t0']-.12;s.Z=s.rows[-1]['t1']+r.get('tail',1.2);h=max(q['im'].shape[0] for q in s.rows);gap=((BOT-TOP)-s.R*h)/max(1,s.R);s.y=[int(TOP+gap/2+i*(h+gap)) for i in range(s.R)]
+        s.A=max(0.,s.rows[0]['t0']-G.get('lead',1.0));s.Z=s.rows[-1]['t1']+r.get('tail',2.6);h=max(q['im'].shape[0] for q in s.rows);gap=((BOT-TOP)-s.R*h)/max(1,s.R);s.y=[int(TOP+gap/2+i*(h+gap)) for i in range(s.R)]
         for q in s.rows:
             c=np.zeros((q['im'].shape[0],W),np.uint8);x=max(0,(W-q['im'].shape[1])//2);i=q['im'][:,:W];c[:,x:x+i.shape[1]]=i;q['c']=c;q['d']=cv2.convertScaleAbs(c,alpha=DIM);q['T']=[p[0] for p in q['P']];q['X']=[p[1]+x for p in q['P']]
         s.ramp=np.linspace(1,DIM,EDGE)
@@ -256,10 +256,10 @@ class Reel:
                 D=.4 if s.R>1 else .16;u=(t-sw(cur))/D
                 if u<1: im=cv2.convertScaleAbs(s.lit(s.rows[cur-s.R],t),alpha=1-2*u) if u<.5 else cv2.convertScaleAbs(im,alpha=2*u-1)
             f[s.y[j]:s.y[j]+len(im)]=cv2.max(f[s.y[j]:s.y[j]+len(im)],im[:H-s.y[j]])
-        f[TY:TY+200]=cv2.max(f[TY:TY+200],s.TI);q=(s.Z-t)/.9;return cv2.convertScaleAbs(f,alpha=max(0,q)) if q<1 else f
+        f[TY:TY+200]=cv2.max(f[TY:TY+200],s.TI);q=min((s.Z-t)/1.8,(t-s.A)/.4);return cv2.convertScaleAbs(f,alpha=max(0,q)) if q<1 else f
     def make(s,to):
         W_=glob.glob('in/recording.*')[0];L=s.Z-s.A;e=subprocess.run(['ffmpeg','-hide_banner','-ss',f'{s.A:.3f}','-t',f'{L:.3f}','-i',W_,'-af','volumedetect','-f','null','-'],capture_output=True,text=True).stderr;pk=float(e.split('max_volume:')[1].split('dB')[0]);gain=float(np.clip(-1.2-pk,-3,9))
-        fo=min(1.6,s.r.get('tail',1.2)+.5);p=subprocess.Popen(['ffmpeg','-v','error','-y','-f','rawvideo','-pix_fmt','gray','-s',f'{W}x{H}','-r',str(FPS),'-i','-','-ss',f'{s.A:.3f}','-t',f'{L:.3f}','-i',W_,'-af',f'volume={gain:.2f}dB,afade=t=in:d=0.1,afade=t=out:st={L-fo:.3f}:d={fo}','-c:v','libx264','-preset','veryfast','-crf','17','-pix_fmt','yuv420p','-c:a','aac','-b:a','256k','-ar','48000','-movflags','+faststart',to],stdin=subprocess.PIPE)
+        fo=min(3.2,s.r.get('tail',2.6)+.6);p=subprocess.Popen(['ffmpeg','-v','error','-y','-f','rawvideo','-pix_fmt','gray','-s',f'{W}x{H}','-r',str(FPS),'-i','-','-ss',f'{s.A:.3f}','-t',f'{L:.3f}','-i',W_,'-af',f'volume={gain:.2f}dB,afade=t=in:d=0.55,afade=t=out:st={L-fo:.3f}:d={fo}','-c:v','libx264','-preset','veryfast','-crf','17','-pix_fmt','yuv420p','-c:a','aac','-b:a','256k','-ar','48000','-movflags','+faststart',to],stdin=subprocess.PIPE)
         for i in range(round(L*FPS)): p.stdin.write(s.frame(s.A+i/FPS).tobytes())
         p.stdin.close();return p.wait(),round(L,1),round(gain,1)
 if __name__=='__main__':
