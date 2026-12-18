@@ -35,6 +35,9 @@ If `piece.changed` has no "audio", don't match again.
 4. Corrections made to the PDF at his request (piece.note and the project notes) may already be in his new PDF. Don't apply them twice.
 piece.before holds the old YouTube links. His site keeps the old one until he pastes a new one; then replace it in the sheet.
 
+## A piece with no MusicXML
+Many pre-2016 pieces have no Finale file (Tyler, Dec 18), so the page lets him send just the PDF and recording. Finale PDFs are vector: noteheads, clefs, accidentals and barlines are font glyphs at exact positions, so read pitch and order from the PDF (left-to-right spacing stands in for rhythm) and match that. Not built yet: cello music is the test. Until it is, place system turns by eye as with Buddha's hand.
+
 ## Match a new piece (NEW)
 1. `store.py say ID '{"state":"working"}'`, then `store.py pull ID`. Read `piece.note` and `piece.answers`.
 2. Make a lossless copy: `ffmpeg -i in/recording.wav in/recording.flac`, check both decode to the same samples, `store.py push ID flac`, delete the local original. Skip this for 32-bit float or MP3. Unzip .mxl files to `in/xml-NN.musicxml`.

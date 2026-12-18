@@ -75,7 +75,7 @@ section.g{margin-top:36px}section.g>h2{font-weight:300;font-size:29px;line-heigh
 <label>Who plays it<input id="w" maxlength="120" placeholder="horn, trombone and piano"></label>
 <label>Performers, shown on the reels (optional)<input id="c" maxlength="140" autocomplete="off"></label>
 <p class="s" id="upd" hidden>Add only what changed. The recording and every timing you’ve checked are still here, and Claude carries the timings over even if the systems have moved.</p>
-<div class="drop" id="drop"><p>Drop the files here, or choose them all at once: the score (PDF), the MusicXML and the recording (WAV). For several movements, add one MusicXML for each.</p><button type="button" id="pick">Choose files</button><input type="file" id="files" multiple hidden>
+<div class="drop" id="drop"><p>Drop the files here, or choose them all at once: the score (PDF) and the recording (WAV), plus the MusicXML if you have it. For several movements, add one MusicXML for each. Without one, Claude reads the notes from the PDF.</p><button type="button" id="pick">Choose files</button><input type="file" id="files" multiple hidden>
 <ul class="have" id="have"></ul></div>
 <p id="ferr" class="err" role="alert"></p>
 <label>Anything Claude should know? (optional)<textarea id="n" rows="2" maxlength="2000" placeholder="They skip the second repeat. Movement order, cuts, anything unusual."></textarea></label>
@@ -186,7 +186,7 @@ async function upload(id,f,to,onp){if(f.size<=PART)return again(()=>put(`${API}/
  for(let n=0;n*PART<f.size;n++)parts.push(JSON.parse(await again(()=>put(`${u}?${q}&part=${n+1}`,'PUT',f.slice(n*PART,(n+1)*PART),b=>onp(n*PART+b)))));
  await api(`big/${id}/${to}?${q}`,{method:'POST',body:JSON.stringify(parts)})}
 $('add').querySelector('form').onsubmit=async e=>{e.preventDefault();if(busy)return;const E=$('ferr'),title=$('t').value.trim();E.textContent='';
- const lack=[['pdf','the score (PDF)'],['xml','the MusicXML'],['audio','the recording']].filter(([k])=>!files.some(f=>kind(f)===k)&&!got(k).length).map(x=>x[1]);
+ const lack=[['pdf','the score (PDF)'],['audio','the recording']].filter(([k])=>!files.some(f=>kind(f)===k)&&!got(k).length).map(x=>x[1]);
  if(lack.length){E.textContent='Still needed: '+lack.join(', ')+'.';return}
  let id=target?.id;if(!id){id=title.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,50)||'piece';let b=id,n=2;while(pieces.some(p=>p.id===id))id=b+'-'+n++}
  const old=target?.piece||{};if(files.length&&files.some(f=>kind(f)==='audio')&&target?.marks&&!confirm('A new recording means new timings, so you’d need to check this piece again.\n\nSend it?'))return;
