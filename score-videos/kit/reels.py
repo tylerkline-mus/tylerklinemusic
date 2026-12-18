@@ -103,12 +103,12 @@ def build(r):
         def cut(xa,xb):
             c=a[max(0,int(y0*k)):int(y1*k),int(xa*k):int(xb*k)].copy();n=int((y1-y0)*k);p=max(0,-int(y0*k));c=cv2.copyMakeBorder(c,p,max(0,n-len(c)-p),0,0,cv2.BORDER_CONSTANT,value=255)[:n]
             o=np.arange(n)/k+y0;c[(o<s['y0'])|(o>s['y1'])]=255;return c
-        Y=lambda y:max(0,int((y-y0)*k));xl=L0-6.2;clef=L0+G.get('clef',4.75*SP)
+        Y=lambda y:max(0,int((y-y0)*k));xl=L0-G.get('pad',6.2 if NS>2 else 1.2);clef=L0+G.get('clef',4.75*SP)
         # the clefs: from this row's own system, or the next one where a clef changes at the barline (cfg row_clef)
         src=system(G.get('row_clef',{}).get(g[0]['b'],g[0]['n']));a_=a;sv=s
         if src[1] is not s: # shift a neighbor's clef area to this system's position
             q=src[1];dy=top-q['s'][0][0];h=cv2.warpAffine(src[0],np.float32([[1,0,(L0-q['L'][0][0])*k],[0,1,dy*k]]),(src[0].shape[1],src[0].shape[0]),borderValue=255);keep=(y0,y1);a=h
-        c=cut(xl,clef);f=lambda x:max(0,int((x-xl)*k));c[:Y(top-1),:f(L0+1.5*SP)]=255;c[Y(bot[0]+4*bot[1]+.9):,:f(L0+1.05*SP)]=255
+        c=cut(xl,clef);f=lambda x:max(0,int((x-xl)*k));c[:Y(top-1),:f(L0+3.6*SP)]=255;c[Y(bot[0]+4*bot[1]+.9):,:f(L0+1.05*SP)]=255
         n_,l_,st,_=cv2.connectedComponentsWithStats((c<200).astype('uint8'),connectivity=8);yb=Y(bot[0]+4*bot[1]+.5) # bar numbers below
         for q in range(1,n_):
             if st[q,1]>yb and st[q,1]+st[q,3]<yb+16*k and st[q,3]<9*k and st[q,2]<9*k: c[l_==q]=255
@@ -120,7 +120,7 @@ def build(r):
                     if A.shape==Bq.shape and np.mean(cv2.absdiff(cv2.blur(A,(7,7)),cv2.blur(Bq,(7,7)))>110)<.02: d=c[Y(u-1.9*sp):Y(u-1.9*sp)+int(7.9*sp*k),e:].copy();v=Y(t-1.9*sp);d=d[:c.shape[0]-v];c[v:v+len(d),e:]=d
                     break
         a=a_
-        if g[0]['i']==0: im=cut(xl,xe);m=c.copy();im[:,:m.shape[1]]=np.where(np.arange(len(im))[:,None]<Y(top-1),np.where(np.arange(m.shape[1])[None]<f(L0+1.5*SP),255,im[:,:m.shape[1]]),m);off=xl
+        if g[0]['i']==0: im=cut(xl,xe);m=c.copy();im[:,:m.shape[1]]=np.where(np.arange(len(im))[:,None]<Y(top-1),np.where(np.arange(m.shape[1])[None]<f(L0+3.6*SP),255,im[:,:m.shape[1]]),m);off=xl
         else:
             for i,(t,sp) in enumerate(s['s']): # between the staves keep only the brace and barline
                 lo=Y(t+6.3*sp);hi=Y(s['s'][i+1][0]-1.9*sp) if i+1<len(s['s']) else len(c);c[lo:hi,f(L0+1):]=255
@@ -140,6 +140,23 @@ def build(r):
                 l,st,ids=comps(im[:h],im.shape[1]-2)
                 for q in ids:
                     if st[q,2]<14*k: im[:h][l==q]=255
+        # scraps cut off at the row's edges (words, slurs crossing a barline) that touch no staff line
+        lines=np.zeros(len(im),bool)
+        for t,sp in s['s']:
+            for i in range(5): y=Y(t+i*sp);lines[max(0,y-k//2):y+k//2+1]=True
+        n_,l_,st,_=cv2.connectedComponentsWithStats((im<170).astype('uint8'),connectivity=8);e0=c.shape[1] if g[0]['i'] else -99;W_=im.shape[1]
+        small=[q for q in range(1,n_) if st[q,3]<3*SP*k and st[q,2]<40*k and not lines[st[q,1]:st[q,1]+st[q,3]].any()]
+        gone={q for q in small if abs(st[q,0]-e0)<=2 or st[q,0]+st[q,2]>=W_-2 or (st[q,0]<=2 and g[0]['i'])};grow=True
+        while grow: # the rest of a cut word: neighbors on the same line
+            grow=False
+            for q in small:
+                if q in gone: continue
+                x,y,w,h,_a=st[q]
+                for p in list(gone):
+                    X,Yq,Wq,Hq,_b=st[p]
+                    if max(x,X)-min(x+w,X+Wq)<3.2*k and min(y+h,Yq+Hq)-max(y,Yq)>.3*min(h,Hq) and h<2.6*SP*k: gone.add(q);grow=True;break
+        if gone:
+            m=np.isin(l_,list(gone)).astype('uint8');m=cv2.dilate(m,np.ones((2*k//2+1,)*2,np.uint8));im[(m>0)&((im>=140)|np.isin(l_,list(gone)))]=255
         zz=min(z,1012/(im.shape[1]/k));v=255-cv2.resize(im,None,fx=zz/k,fy=zz/k,interpolation=cv2.INTER_AREA);v=cv2.convertScaleAbs(v,alpha=1.12)
         pts=[]
         for b in g:
