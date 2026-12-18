@@ -23,6 +23,7 @@ White on black, 1080x1920. He loves this look; don't change it.
 2. Put them in cfg `reels` as [{n, mov, bars: [first, last], label}]. His performers (piece.credit) go in cfg `credit`. `reels.py look` and look at the picture for every reel, then `reels.py make`.
 3. If a row shows the wrong clef (a clef changes at the barline), name a system that has the right ones: cfg reel.row_clef {"156": 48}. Remove a movement title or footnote with reel.wipe. If staves or barlines aren't found, give them in reel.staves or reel.lines.
    The light follows note by note (bars.py times every note from its attack and from when its pitch sounds). Check each passage with `seen.py t0 t1`: the circles should sit where the dark lines begin. Freely played bars are the ones to look at.
+   No printed barlines (Buddha's hand): split each system by hand where one gesture ends, with fake barlines in reel.lines (the split x, other bars squeezed against the system's end), rows per reel, and reel.times for a row that starts away from a bar (for example when the sound resumes after a fermata). Keep splits clear of text, and hide page footers with reel.wipe.
 4. `store.py push ID reels`, then `store.py say ID '{"reelsFor":<piece.reels.at or null>,"reels":[{"n":1,"label":"...","bars":"Bars 28 to 35","length":"0:40"}]}'`.
 If he asks for something different, his words are in piece.reels.ask. Keep the numbers of the reels he didn't mention.
 

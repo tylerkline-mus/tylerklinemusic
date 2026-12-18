@@ -6,6 +6,7 @@ import sys,json,cv2,numpy as np,pypdfium2 as pdfium,pdfplumber,subprocess,asynci
 C=json.load(open('cfg.json'));G=C.get('reel',{});k=8;W,H,FPS=1080,1920,60;TOP,BOT,TY=200,1475,1490;DIM=.48;EDGE=46
 PD=pdfium.PdfDocument('in/score.pdf');PL=pdfplumber.open('in/score.pdf');CR=json.load(open('crops.json'));NS=C['staves'];_pg={}
 P=json.load(open('work/project.json'));BARS=P['bars']
+BARS=[b[:3]+[G.get('times',{}).get(b[0],b[3])]+b[4:] for b in BARS]  # cfg reel.times: when a row starts away from a printed bar
 def staves(a):
     f=a[:,120*k:500*k]<150;r=np.flatnonzero(f.mean(1)>.8);L=[]
     for v in r:
@@ -74,7 +75,8 @@ def build(r):
     SP=max(sp for n in {b['n'] for b in bars} for _,sp in system(n)[1]['s'])
     up=dn=0
     for b in bars:
-        a,s=system(b['n']);y=np.flatnonzero((a[int(s['y0']*k):int(s['y1']*k),int(b['x0'][0]*k):int(b['x1'][1]*k)]<150).any(1))/k+s['y0'];up=max(up,s['s'][0][0]-y[0]);dn=max(dn,y[-1]-s['s'][-1][0])
+        a,s=system(b['n']);y=np.flatnonzero((a[int(s['y0']*k):int(s['y1']*k),int(b['x0'][0]*k):int(b['x1'][1]*k)]<150).any(1))/k+s['y0'];
+        if len(y): up=max(up,s['s'][0][0]-y[0]);dn=max(dn,y[-1]-s['s'][-1][0])
     span=max(system(b['n'])[1]['s'][-1][0]-system(b['n'])[1]['s'][0][0] for b in bars);band=up+span+dn+4
     best=None
     for R in(1,):  # one row at a time (Tyler, Dec 18)
@@ -120,7 +122,22 @@ def build(r):
                     if A.shape==Bq.shape and np.mean(cv2.absdiff(cv2.blur(A,(7,7)),cv2.blur(Bq,(7,7)))>110)<.02: d=c[Y(u-1.9*sp):Y(u-1.9*sp)+int(7.9*sp*k),e:].copy();v=Y(t-1.9*sp);d=d[:c.shape[0]-v];c[v:v+len(d),e:]=d
                     break
         a=a_
-        if g[0]['i']==0: im=cut(xl,xe);m=c.copy();im[:,:m.shape[1]]=np.where(np.arange(len(im))[:,None]<Y(top-1),np.where(np.arange(m.shape[1])[None]<f(L0+3.6*SP),255,im[:,:m.shape[1]]),m);off=xl
+        if g[0]['i']==0:
+            im=cut(xl,xe);m=c.copy();h_=Y(top-1);cz=f(L0+3.6*SP);im[h_:,:m.shape[1]]=m[h_:]
+            n2,l2,s2,_=cv2.connectedComponentsWithStats((im[:h_]<170).astype('uint8'),connectivity=8) if h_>2 else (0,0,0,0)
+            grp=list(range(n2)) # letters of one word or line belong together
+            def root(q):
+                while grp[q]!=q: q=grp[q]
+                return q
+            for p_ in range(1,n2):
+                for q in range(p_+1,n2):
+                    A_,B_=s2[p_],s2[q]
+                    if max(A_[0],B_[0])-min(A_[0]+A_[2],B_[0]+B_[2])<3.2*k and min(A_[1]+A_[3],B_[1]+B_[3])-max(A_[1],B_[1])>0: grp[root(q)]=root(p_)
+            right={}
+            for q in range(1,n2): r_=root(q);right[r_]=max(right.get(r_,0),s2[q,0]+s2[q,2])
+            for q in range(1,n2): # bar numbers in the corner, not words that run on from it
+                if right[root(q)]<=cz: im[:h_][l2==q]=255
+            off=xl
         else:
             for i,(t,sp) in enumerate(s['s']): # between the staves keep only the brace and barline
                 lo=Y(t+6.3*sp);hi=Y(s['s'][i+1][0]-1.9*sp) if i+1<len(s['s']) else len(c);c[lo:hi,f(L0+1):]=255
