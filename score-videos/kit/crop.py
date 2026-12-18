@@ -24,7 +24,7 @@ for k,p in enumerate(pl.pages):
     for (a0,a1),(b0,b1) in zip(sy,sy[1:]):
         r=c[int((a1+2)*Z):int((b0-2)*Z),int(X0*Z):int(X1*Z)].sum(1);e=np.flatnonzero(r==0);run=max(np.split(e,np.flatnonzero(np.diff(e)>1)+1),key=len);cuts.append(a1+2+(run[0]+run[-1])/2/Z);print(k+1,'gap %.1f'%(len(run)/Z),end=' ')
     # below the last system: stop at the first big empty band (footer, V.S.)
-    r=c[int((sy[-1][1]+2)*Z):].sum(1);e=np.flatnonzero(r==0);rr=[q for q in np.split(e,np.flatnonzero(np.diff(e)>1)+1) if len(q)>=6*Z];end=sy[-1][1]+2+rr[0][len(rr[0])//2]/Z if rr else BOT
+    r=c[int((sy[-1][1]+2)*Z):].sum(1);e=np.flatnonzero(r==0);rr=[q for q in np.split(e,np.flatnonzero(np.diff(e)>1)+1) if len(q)>=C.get('foot_gap',6)*Z];end=sy[-1][1]+2+rr[0][len(rr[0])//2]/Z if rr else BOT
     below=np.flatnonzero(r[int((end-sy[-1][1]-2)*Z):]);print('| end %.0f ink below from %s'%(end,round(end+below[0]/Z) if len(below) else None))
     cuts.append(end);hi=clean(np.array(pd[k].render(scale=PX,grayscale=True).to_pil().convert('L')),PX)
     for q in range(len(sy)):

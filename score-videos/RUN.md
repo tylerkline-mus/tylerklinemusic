@@ -53,6 +53,10 @@ If something can't be settled (a missing file, a score that doesn't match the re
 - Two-note tremolos count as both notes sounding. Quarter tones are lost in MusicXML from old Finale files.
 - Crops: keep dynamics, pedal lines, tempo marks, fingering charts. Drop running heads, page numbers and "V.S.".
 - If files were replaced and he had already checked timings (marks.json), put them in cfg `keep` as [{bar, mov, t}] for bars that haven't moved, so his work isn't lost.
+- Titles on the first page: mask them only when there's clear space above the music. If the title sits close to the system, keep it (Tyler, Dec 18). Never mask so wide that a high note or tempo mark goes (Flay bar 4).
+- Markings below the last system (8va lines) can sit past a small gap: raise cfg `foot_gap` (points, default 6) in crop.py.
+- When the MusicXML is older than the PDF (different barring), place the system turns by eye from the sound, write ref.json by hand, and skip bars.py. Reels then wait for a matching XML (Buddha's hand).
+- Rehearsal bar numbers can restart per movement in the PDF while the XML counts straight through (Collapsing Geography). A long pause can sit inside a movement, so check a movement's last notes against the sound before calling a silence its end.
 - Thumbnail: whole systems, active passage, no instrument names, nothing clipped. Title size 128 for short titles, 86 for long ones.
 
 ## After he posts
