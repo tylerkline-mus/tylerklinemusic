@@ -13,6 +13,10 @@ Tyler Kline's score-follower videos. He adds a score PDF, MusicXML and a recordi
 
 After that, `bars.py marks.json` (his final markers are fixed points), `store.py push ID work`, and make the reels (below). They come with every video.
 
+## Thumbnail (THUMB in the list)
+He picked a system on the page (piece.thumb.sys). Set cfg thumb to {"sys": N} (thumb.py finds it on its PDF page, applies the masks, drops instrument names), run thumb.py, look at it, `store.py push ID thumb`, then `store.py say ID '{"thumbFor":<piece.thumb.at>}'`. Needs crops/ or work/sys/ and the PDF (`store.py pull ID all`).
+Thumbnails show one system, never two (Tyler, Dec 18).
+
 ## Reels
 White on black, 1080x1920. He loves this look; don't change it.
 1. Needs `bars` in work/project.json (bars.py). Print loudness and number of notes per bar, and choose 3 to 8 passages of 20 to 45 seconds: different moods, starting and ending at a phrase, a build or the end of a movement. With several movements, aim for one from each. A short piece may only have two good ones.
@@ -57,7 +61,7 @@ If something can't be settled (a missing file, a score that doesn't match the re
 - Markings below the last system (8va lines) can sit past a small gap: raise cfg `foot_gap` (points, default 6) in crop.py.
 - When the MusicXML is older than the PDF (different barring), place the system turns by eye from the sound, write ref.json by hand, and skip bars.py. Reels then wait for a matching XML (Buddha's hand).
 - Rehearsal bar numbers can restart per movement in the PDF while the XML counts straight through (Collapsing Geography). A long pause can sit inside a movement, so check a movement's last notes against the sound before calling a silence its end.
-- Thumbnail: whole systems, active passage, no instrument names, nothing clipped. Title size 128 for short titles, 86 for long ones.
+- Thumbnail: one whole system, active passage, no instrument names, nothing clipped. Title size 128 for short titles, 86 for long ones.
 
 ## After he posts
 "ADD LINK" in the list means he pasted a YouTube address. Add it to the ScoreVideo column of the store sheet (Sheet1, column AG, or Works column R if the piece has no product), check the piece page, tick the matching item in the "Score videos" group of his Catalog fixes list, then `store.py say ID '{"linked":"<the address>"}'`.

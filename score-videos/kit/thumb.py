@@ -1,3 +1,4 @@
+import json
 """YouTube thumbnail, 1280x720: whole systems on white, brand gradient strip below.
 music(pdf, page, staff_left, staff_right, [(top,bottom) of each system], all in points)"""
 import asyncio,base64,cv2,numpy as np,pypdfium2 as pdfium
@@ -8,6 +9,8 @@ def music(pdf,pg,x0,x1,rows,bold=1.0,left=14):
     """staves run margin to margin; left = points kept outside the staff (0.6 drops instrument names)"""
     W,H=1280,720-SH;s=(W-2*M)/(x1-x0);k=4;n=int(round(bold*k))
     a=np.array(pdfium.PdfDocument(pdf)[pg-1].render(scale=s*k,grayscale=True).to_pil().convert('L'))
+    M_=json.load(open('cfg.json')).get('mask',{})
+    for x0_,y0_,x1_,y1_ in M_.get('all',[])+M_.get(str(pg),[]): a[int(y0_*s*k):int(y1_*s*k),int(x0_*s*k):int(x1_*s*k)]=255
     B=[]
     for y0,y1 in rows:
         r=a[int(y0*s*k):int(y1*s*k)].copy();r[:,:int((x0-left)*s*k)]=255;r=cv2.erode(r,np.ones((n,n),np.uint8))
@@ -30,6 +33,14 @@ def page(im,title,sub,size,v):
 # cfg thumb: {"page":12,"left":36,"right":575.8,"rows":[[36,146],[198,279]],"bold":1.0,"keep":14,"size":128}
 import json,os
 C=json.load(open('cfg.json'));t=C['thumb'];os.makedirs('out',exist_ok=True)
+if 'sys' in t: # chosen on the page by system number: find that system on its PDF page
+    cr=next(c for c in json.load(open('crops.json')) if c['n']==t['sys']);PX=3.12
+    P=np.array(pdfium.PdfDocument('in/score.pdf')[cr['page']-1].render(scale=PX,grayscale=True).to_pil().convert('L'));T=cv2.imread(f"crops/{t['sys']:02d}.png",0)
+    if T is None: T=cv2.imread(f"work/sys/{t['sys']:02d}.png",0)
+    _,_,_,(x,y)=cv2.minMaxLoc(-cv2.matchTemplate(P.astype('float32'),T.astype('float32'),cv2.TM_SQDIFF));R=P[y:y+T.shape[0]]<150
+    rows=np.flatnonzero(R.mean(1)>.5);ends=[(np.flatnonzero(R[q])[[0,-1]]) for q in rows]
+    t.update(page=cr['page'],left=float(np.median([e[0] for e in ends]))/PX,right=float(np.median([e[1] for e in ends]))/PX,rows=[[y/PX-2,(y+T.shape[0])/PX+2]],keep=t.get('keep',2.5),size=t.get('size',128 if len(C['title'])<=16 else 86))
+    print('system',t['sys'],{k:t[k] for k in('page','left','right','rows')})
 im=music('in/score.pdf',t['page'],t['left'],t['right'],t['rows'],t.get('bold',1.0),t.get('keep',14))
 async def main():
     async with async_playwright() as pw:

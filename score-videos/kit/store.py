@@ -44,7 +44,7 @@ if __name__=='__main__':
         for p in pieces():
             x=p.get('piece') or {};s=p.get('status') or {}
             link=x.get('youtube') and s.get('linked')!=x['youtube']
-            print(f"{p['id']:40} {stage(p):45} {p['bytes']/1e6:.0f} MB  {x.get('title')} / {x.get('who')}"+("  REELS: "+(x["reels"].get("ask") or "make a set") if x.get("reels") and s.get("reelsFor")!=x["reels"]["at"] else "")+(f"  ADD LINK {x['youtube']}" if link else ''))
+            print(f"{p['id']:40} {stage(p):45} {p['bytes']/1e6:.0f} MB  {x.get('title')} / {x.get('who')}"+(f"  THUMB: system {x['thumb']['sys']}" if x.get("thumb") and s.get("thumbFor")!=x["thumb"]["at"] else "")+("  REELS: "+(x["reels"].get("ask") or "make a set") if x.get("reels") and s.get("reelsFor")!=x["reels"]["at"] else "")+(f"  ADD LINK {x['youtube']}" if link else ''))
     elif a[0]=='pull':
         p=one(a[1]);json.dump(p,open('piece.json','w'),indent=1);print(json.dumps({k:p.get(k) for k in('piece','status')},indent=1))
         for f in p['files']:

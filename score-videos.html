@@ -41,6 +41,14 @@ section.g{margin-top:36px}section.g>h2{font-weight:300;font-size:29px;line-heigh
 .pc:last-child{border-bottom:0}
 .pc h3{font-weight:400;font-style:italic;font-size:23px;line-height:1.25}
 .pc .body{display:grid;gap:12px;max-width:62ch}.pc .th{width:clamp(130px,25vw,250px);aspect-ratio:16/9;border:1px solid var(--rule);display:block;grid-row:1/span 2;grid-column:2;object-fit:cover}
+.tp{display:grid;gap:12px;border-top:1px solid var(--rule);padding-top:12px}.tp h4{margin:0;font-weight:400;font-size:20px}
+.tg{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 8px}.tg button{flex:0 0 auto;width:220px;padding:6px;background:#fff;border:1px solid var(--rule);cursor:pointer;display:grid;gap:4px;font:inherit;font-size:14px;color:#444}
+.tg button[aria-pressed=true]{outline:2px solid #6B8A9A;outline-offset:1px}.tg img{width:100%;height:auto;display:block}
+.tv{width:min(100%,480px);aspect-ratio:16/9;position:relative;border:1px solid var(--rule);background:#fff;overflow:hidden;container-type:inline-size}
+.tv .m{position:absolute;left:3.75%;right:3.75%;top:0;height:72.8%;display:flex;align-items:center;justify-content:center}.tv .m img{max-width:100%;max-height:92%;filter:contrast(1.3)}
+.tv .s{position:absolute;left:0;right:0;bottom:0;height:27.2%;background:linear-gradient(90deg,#3b5561,#6B8A9A 55%,#C4933F);color:#fff;font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;font-weight:200;padding:0 3.75%;display:flex;flex-direction:column;justify-content:center;line-height:1.05}
+.tv .s b{font-weight:200;font-size:8.6cqw;letter-spacing:-.03em;white-space:nowrap;overflow:hidden}.tv .s i{font-style:normal;font-size:3.3cqw}
+.pc .th.ok{cursor:pointer}
 .pc.nt{grid-template-columns:minmax(0,1fr)}
 .pc video{width:100%;aspect-ratio:16/9;background:#000;display:block}
 .pc form{display:grid;gap:10px}.pc form button{justify-self:start}.say{white-space:pre-line}
@@ -140,7 +148,17 @@ function row(p){const a=p.piece||{},s=p.status||{},m=p.marks||{},id=p.id,r=el('a
  if(p.stage==='finished')more.append(btn('Update the score or recording',()=>form(p),'ln'));
  more.append(btn('Delete this piece',tryIt(async()=>{if(!confirm(`Delete ${a.title||id} from here? Its files and your timings will be gone for good.`))return;await api(`clear/${id}/all`,{method:'POST'});await load();msg('Deleted.')}),'ln'));
  body.append(more);r.append(body);
- if(L?.['out/thumbnail.png']){const i=el('img','th');i.src=L['out/thumbnail.png'];i.alt='Thumbnail';r.append(i)}else r.classList.add('nt');
+ const sysPics=Object.keys(L||{}).filter(f=>/^work\/sys\/\d+\.png$/.test(f)).sort();
+  if(L?.['out/thumbnail.png']){const i=el('img','th');i.src=L['out/thumbnail.png'];i.alt='Thumbnail';if(sysPics.length){i.classList.add('ok');i.title='Change the thumbnail';i.tabIndex=0;i.setAttribute('role','button');i.onclick=i.onkeydown=e=>{if(e.type==='keydown'&&e.key!=='Enter'&&e.key!==' ')return;open.add('t'+id);draw()}}r.append(i)}else r.classList.add('nt');
+  const tAsk=a.thumb&&s.thumbFor!==a.thumb.at;
+  if(tAsk||(open.has('t'+id)&&sysPics.length)){const T=el('div','tp');body.insertBefore(T,more);T.append(el('h4','','Thumbnail'));
+   if(tAsk&&!open.has('t'+id))T.append(el('p','',`Claude makes the new thumbnail from system ${a.thumb.sys} on its next run.`));
+   else{T.append(el('p','s','Choose one system. This is a preview: Claude makes the final thumbnail on its next run.'));
+    let pick=a.thumb?.sys||null;const G=el('div','tg'),V=el('div','tv'),M=el('div','m'),S=el('div','s'),mi=el('img');mi.alt='';M.append(mi);S.append(el('b','',a.title||id),el('i','',`Tyler Kline \u00a0/\u00a0 ${a.who||''} with score`));V.append(M,S);
+    const key=n=>`work/sys/${String(n).padStart(2,'0')}.png`,show=()=>{for(const b of G.children)b.setAttribute('aria-pressed',String(+b.dataset.n===pick));V.hidden=!(pick&&L[key(pick)]);if(!V.hidden)mi.src=L[key(pick)]};
+    for(const f of sysPics){const n=parseInt(f.slice(9));const b=el('button');b.type='button';b.dataset.n=n;const im=el('img');im.src=L[f];im.alt='';im.loading='lazy';b.append(im,el('span','','System '+n));b.onclick=()=>{pick=n;show()};G.append(b)}
+    T.append(G,V);show();const row=el('div','acts');
+    row.append(btn('Use this system',tryIt(async()=>{if(!pick)return msg('Choose a system first.');a.thumb={sys:pick,at:Date.now()};await save(id,'piece.json',a);open.delete('t'+id);msg('Claude has your choice.');draw()}),'go'),btn('Cancel',()=>{open.delete('t'+id);draw()}));T.append(row)}}
  return r}
 async function load(){const d=await(await api('pieces')).json();pieces=d.pieces.map(p=>({...p,stage:stage(p)}));draw();
  await Promise.all(pieces.filter(p=>Object.keys(p.files).some(f=>f.startsWith('out/'))).map(async p=>{try{links[p.id]=await(await api(`links/${p.id}?title=${encodeURIComponent(p.piece?.title||p.id)}`)).json()}catch{}}));
