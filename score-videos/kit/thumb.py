@@ -17,8 +17,11 @@ def music(pdf,pg,x0,x1,rows,bold=1.0,left=14):
         o=int(round((x0-M/s)*s*k));r=cv2.copyMakeBorder(r,0,0,max(0,-o),W*k,cv2.BORDER_CONSTANT,value=255);o=max(o,0);r=r[:,o:o+W*k]
         r=cv2.resize(r,(W,round((y1-y0)*s)),interpolation=cv2.INTER_AREA);t=np.flatnonzero((r<200).any(1));B.append(r[t[0]:t[-1]+1])
         e=np.flatnonzero((r<200).any(0));print(pg,'ink',e[0],W-1-e[-1],'rows',t[0],len(r)-1-t[-1])
-    gap=(H-sum(map(len,B)))/(len(B)+1);print('gap',gap);assert gap>=16;c=np.full((H,W),255,np.uint8);y=gap
-    for x in B: c[int(y):int(y)+len(x)]=x;y+=len(x)+gap
+    gap=(H-sum(map(len,B)))/(len(B)+1)
+    if gap<16:  # tall system: shrink to fit and centre
+        f=(H-16*(len(B)+1))/sum(map(len,B));B=[cv2.resize(x,(int(W*f),max(1,int(len(x)*f))),interpolation=cv2.INTER_AREA) for x in B];gap=(H-sum(map(len,B)))/(len(B)+1)
+    print('gap',gap);c=np.full((H,W),255,np.uint8);y=gap
+    for x in B: o=(W-x.shape[1])//2;c[int(y):int(y)+len(x),o:o+x.shape[1]]=x;y+=len(x)+gap
     return 'data:image/png;base64,'+base64.b64encode(cv2.imencode('.png',c)[1]).decode()
 TG='/usr/share/texmf/fonts/opentype/public/tex-gyre/texgyreheros-regular.otf'
 ID='/usr/share/fonts/opentype/inter/InterDisplay-%s.otf'

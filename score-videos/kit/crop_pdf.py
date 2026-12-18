@@ -3,8 +3,7 @@ Cuts at the widest blank band between systems. cfg: pages, staves, mask, top {pa
 python3 crop_pdf.py   writes crops/NN.png, crops.json and sh.png"""
 import json,os,numpy as np,cv2,pdfplumber,pypdfium2 as pdfium
 from pdf2xml import staves,C,NS
-PX=3.12;Z=4;M=C.get('mask',{});X0,X1=C.get('left',1),C.get('right',611)
-pl=pdfplumber.open('in/score.pdf');pd=pdfium.PdfDocument('in/score.pdf');os.makedirs('crops',exist_ok=True);out=[];n=0
+PX=3.12;Z=4;M=C.get('mask',{});pl=pdfplumber.open('in/score.pdf');X0,X1=C.get('left',1),C.get('right',float(pl.pages[C['pages'][0]-1].width)-1);pd=pdfium.PdfDocument('in/score.pdf');os.makedirs('crops',exist_ok=True);out=[];n=0
 def ren(k,s):
     a=np.array(pd[k-1].render(scale=s,grayscale=True).to_pil().convert('L'))
     for x0,y0,x1,y1 in M.get('all',[])+M.get(str(k),[]): a[max(0,int(y0*s)):int(y1*s),max(0,int(x0*s)):int(x1*s)]=255
