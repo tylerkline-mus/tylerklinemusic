@@ -77,9 +77,9 @@ def build(r):
         a,s=system(b['n']);y=np.flatnonzero((a[int(s['y0']*k):int(s['y1']*k),int(b['x0'][0]*k):int(b['x1'][1]*k)]<150).any(1))/k+s['y0'];up=max(up,s['s'][0][0]-y[0]);dn=max(dn,y[-1]-s['s'][-1][0])
     span=max(system(b['n'])[1]['s'][-1][0]-system(b['n'])[1]['s'][0][0] for b in bars);band=up+span+dn+4
     best=None
-    for R in(1,2,3,4):
-        z=min(((BOT-TOP)/R-18)/band,G.get('z',12.1/SP))
-        if z>=.86*G.get('z',12.1/SP) or R==1: best=(R,z)
+    for R in(1,):  # one row at a time (Tyler, Dec 18)
+        z=min(((BOT-TOP)/R-18)/band,G.get('z',16.5/SP))
+        if z>=.86*G.get('z',16.5/SP) or R==1: best=(R,z)
     R,z=best;pre=G.get('clef',4.75*SP)+6
     # rows: as few as fit in each system, evenly filled
     rows=r.get('rows') and [[next(b for b in bars if b['b']==str(q)) for q in g] for g in r['rows']]
@@ -203,6 +203,7 @@ class Reel:
             c=np.zeros((q['im'].shape[0],W),np.uint8);x=max(0,(W-q['im'].shape[1])//2);i=q['im'][:,:W];c[:,x:x+i.shape[1]]=i;q['c']=c;q['d']=cv2.convertScaleAbs(c,alpha=DIM);q['T']=[p[0] for p in q['P']];q['X']=[p[1]+x for p in q['P']]
         s.ramp=np.linspace(1,DIM,EDGE)
     def lit(s,q,t):
+        return q['c']  # no moving light (Tyler, Dec 18)
         if t<=q['t0']-.12: return q['d']
         if t>=q['t1']+.05: return q['c']
         tt=t+.03;e=int(np.interp(tt,q['T'],q['X'])+26 if tt>=q['t0'] else (q['X'][0]+26)*(1-(q['t0']-tt)/.15));o=q['d'].copy();a=max(0,e-EDGE//2);b=min(W,e+EDGE//2);o[:,:a]=q['c'][:,:a]
@@ -213,12 +214,12 @@ class Reel:
         for j in range(s.R):
             ids=list(range(j,len(s.rows),s.R))
             if not ids: continue
-            cur=ids[0];sw=lambda q:s.rows[q-s.R+1]['t0']+.2 if s.R>1 else s.rows[q]['t0']-.12
+            cur=ids[0];sw=lambda q:s.rows[q-s.R+1]['t0']+.2 if s.R>1 else s.rows[q]['t0']-.15
             for q in ids[1:]:
                 if t>=sw(q): cur=q
             im=s.lit(s.rows[cur],t)
             if cur>=s.R:
-                D=.4 if s.R>1 else .12;u=(t-sw(cur))/D
+                D=.4 if s.R>1 else .16;u=(t-sw(cur))/D
                 if u<1: im=cv2.convertScaleAbs(s.lit(s.rows[cur-s.R],t),alpha=1-2*u) if u<.5 else cv2.convertScaleAbs(im,alpha=2*u-1)
             f[s.y[j]:s.y[j]+len(im)]=cv2.max(f[s.y[j]:s.y[j]+len(im)],im[:H-s.y[j]])
         f[TY:TY+200]=cv2.max(f[TY:TY+200],s.TI);q=(s.Z-t)/.9;return cv2.convertScaleAbs(f,alpha=max(0,q)) if q<1 else f
