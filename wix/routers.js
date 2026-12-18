@@ -25,7 +25,8 @@ export async function works_Router(request) {
     title: `${piece.title} | Tyler Kline`,
     description: piece.description,
     noIndex: false,
-    metaTags
+    metaTags,
+    structuredData: [composition(piece)]
   });
 }
 
@@ -85,10 +86,45 @@ function makePieces(works, editions) {
       text: (w.ShortText || '').replace(/\*/g, ''),
       notes: noted ? '<h2 class="font_2">Program notes</h2>' + toHtml(noted.ProgramNotes) : '',
       image: picture(w, scores),
-      description: `${w.Work}${w.Instrumentation ? ' for ' + w.Instrumentation : ''} by composer Tyler Kline${w.Year ? ` (${w.Year})` : ''}. `
-        + (forSale ? 'Listen, look inside the score, and buy the sheet music.' : 'Recordings, program notes, and performances.')
+      year: w.Year,
+      instrumentation: w.Instrumentation,
+      description: describe(w, forSale)
     };
   });
+}
+
+// The search description: what the piece is, then as much of its short text as fits
+// (Google shows about 155 characters). Pieces with no short text keep the old wording.
+function describe(work, forSale) {
+  const lead = `${work.Work}${work.Instrumentation ? ', for ' + work.Instrumentation : ''}`
+    + `${work.Year ? ` (${work.Year})` : ''}, by composer Tyler Kline.`;
+  const text = (work.ShortText || '').replace(/\*/g, '').replace(/\s+/g, ' ').trim();
+  if (!text) {
+    return lead + ' ' + (forSale ? 'Listen, look inside the score, and buy the sheet music.' : 'Recordings, program notes, and performances.');
+  }
+  return clip(`${lead} ${text}`, 160);
+}
+
+function clip(s, max) {
+  if (s.length <= max) return s;
+  const cut = s.slice(0, max - 1);
+  return cut.slice(0, cut.lastIndexOf(' ')).replace(/[\s,;:.\u2014-]+$/, '') + '\u2026';
+}
+
+// Tells search engines this page is a piece of music by you (schema.org MusicComposition).
+function composition(piece) {
+  const data = {
+    '@context': 'https://schema.org',
+    '@type': 'MusicComposition',
+    name: piece.title,
+    url: `https://www.tylerklinemusic.com/works/${piece.slug}`,
+    composer: { '@type': 'Person', name: 'Tyler Kline', url: 'https://www.tylerklinemusic.com' },
+    genre: 'Contemporary classical',
+    description: [piece.instrumentation && 'For ' + piece.instrumentation, piece.text].filter(Boolean).join('. ') || piece.description,
+    image: piece.image
+  };
+  if (piece.year) data.dateCreated = String(piece.year).slice(0, 4);
+  return data;
 }
 
 // The picture that shows when a page is shared: the piece's photo, else a cover,

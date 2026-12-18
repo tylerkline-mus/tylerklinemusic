@@ -3,7 +3,20 @@
 (function () {
   var path = location.pathname.toLowerCase();
 
-  /* Old store pages: send everyone to the new store before anything is drawn. */
+  /* Old score pages at /sheet-music-catalog/<name>: send each one to its piece page,
+     so visitors and search engines land on the piece, not the front of the store. */
+  var catalog = path.match(/^\/sheet-music-catalog\/([^\/?#]+)/);
+  if (catalog) {
+    var name = decodeURIComponent(catalog[1]).normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .replace(/['"\u2018\u2019]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '');
+    var same = ["banter", "basic-research-2", "become-decay", "blood-moon", "cello-music", "collapsing-geography", "eight-aspects", "flay", "ghost-is-born", "honeycomb", "liveoak", "on-the-substance-of-multiplicity", "raissa", "remaining-vestiges", "render", "salt-veins", "tattoo", "the-rainy-season", "the-wind-carries-relics"];
+    var moved = {"ten-pieces-from-orchard-keyboard-percussion": "orchard-50-musical-impressions-of-fruit","orchard-collection-of-50-solo-piano-miniatures": "orchard-50-musical-impressions-of-fruit","orchard-volume-5": "orchard-50-musical-impressions-of-fruit","orchard-volume-4": "orchard-50-musical-impressions-of-fruit","orchard-volume-3": "orchard-50-musical-impressions-of-fruit","orchard-volume-2": "orchard-50-musical-impressions-of-fruit","orchard-volume-1": "orchard-50-musical-impressions-of-fruit","in-spite-of-thought-and-reason-we-dream-tuba-piano": "in-spite-of-thought-and-reason-we-dream","in-spite-of-thought-and-reason-we-dream-trombone-piano": "in-spite-of-thought-and-reason-we-dream","fragments-set-2-winter": "fragments-set-ii-winter","fragments-set-1-summer": "fragments-set-i-summer","five-pieces-from-orchard-solo-piano": "orchard-50-musical-impressions-of-fruit","buddhas-hand": "orchard-50-musical-impressions-of-fruit","basil-eyes-violin-piano": "basil-eyes","atlas-trombone-sextet-version": "atlas","atlas-trombone-quartet-version": "atlas"};
+    var piece = moved[name] || (same.indexOf(name) > -1 ? name : '');
+    location.replace(piece ? '/works/' + piece : '/sheet-music-store');
+    return;
+  }
+
+  /* Other old store pages: send everyone to the new store before anything is drawn. */
   if (/^\/(old-store|purchase-sheet-music|sheet-music-catalog)(\/|$)/.test(path)) {
     location.replace('/sheet-music-store');
     return;
