@@ -347,7 +347,8 @@ function recordings(w, item) {
   films.forEach(s => add(s.ScoreVideo, true, films.length > 1 ? 'Perusal score: ' + s.Instrumentation : 'Perusal score'));
   if (!item || w.scores.length === 1) add(w.ScoreVideo, true, 'Perusal score');
   const n = out.length;
-  [w.ListenURL, ...w.scores.flatMap(s => split(s.AdditionalMedia, ','))].forEach(u => add(u, false, ''));
+  // ListenURL can hold several recordings, separated by commas; the first one is the one the lists and homepage play.
+  [...split(w.ListenURL, ','), ...w.scores.flatMap(s => split(s.AdditionalMedia, ','))].forEach(u => add(u, false, ''));
   const plays = out.slice(n);
   plays.forEach((r, i) => r.label = plays.length > 1 ? 'Recording ' + (i + 1) : 'Recording');
   return out;
