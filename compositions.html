@@ -84,10 +84,59 @@ header h1{margin:0;font-weight:200;font-size:clamp(32px,6vw,48px);line-height:1.
 
 dialog{border:0;padding:0;background:none;max-width:96vw;max-height:96vh;margin:auto}
 dialog::backdrop{background:rgba(20,20,20,.86)}
-dialog img{display:block;max-width:92vw;max-height:82vh;background:#fff}
-dialog div{display:flex;justify-content:space-between;align-items:center;color:#fff}
-dialog div button{min-width:56px;min-height:48px;font-weight:500}
+#box img{display:block;max-width:92vw;max-height:82vh;background:#fff}
+#box>div{display:flex;justify-content:space-between;align-items:center;color:#fff}
+#box>div button{min-width:56px;min-height:48px;font-weight:500}
 
+
+/* "Playing my music?" form */
+.tell{margin-top:6px;font-size:17px}
+.tell-count{color:var(--soft);margin:2px 0 6px}
+.tell fieldset{border:0;margin:0;padding:22px 0 0;min-width:0}
+.tell legend{float:left;width:100%;padding:0;font-weight:500;font-size:19px;margin-bottom:10px}
+.tell legend+*{clear:both}
+.tell label{display:flex;flex-direction:column;gap:5px;font-size:15px;color:var(--soft)}
+.tell label i,.tell summary i{font-style:normal;color:#767676}
+.tell input,.tell textarea{font:inherit;font-size:17px;color:var(--ink);background:#fff;border:1px solid #8A8A8A;border-radius:3px;min-height:48px;padding:10px 12px;width:100%}
+.tell textarea{min-height:90px;resize:vertical}
+.tell input[type=file]{padding:9px;min-height:48px}
+.tell input:focus,.tell textarea:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent)}
+.tell [aria-invalid=true]{border-color:#A33A2B;box-shadow:inset 0 0 0 1px #A33A2B}
+.tell-pieces,.tell-who{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 18px}
+.tell-pieces{grid-template-columns:minmax(0,1fr)}
+.tell-gig{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px 18px}
+.tell-gig>label{grid-column:span 2}
+.tell-gig+.tell-gig{margin-top:16px;padding-top:14px;border-top:1px solid var(--rule)}
+.tell-gig .t-venue{grid-column:span 4}
+.tell-sub{grid-column:1/-1;font-weight:500;color:var(--ink)}
+.tell-x{margin-left:12px;font-weight:400;color:var(--accent);min-height:32px}
+.t-wide{grid-column:1/-1}
+.tell .t-check{flex-direction:row;align-items:center;gap:12px;color:var(--ink);font-size:17px;min-height:44px}
+.tell .t-check input{width:22px;height:22px;min-height:0;margin:0;accent-color:var(--accent)}
+.tell-add{margin-top:10px;min-height:44px;font-weight:500;color:var(--accent)}
+.tell-add:hover,.tell-x:hover{text-decoration:underline;text-underline-offset:4px}
+.tell-more{margin-top:22px;border-top:1px solid var(--rule);padding-top:8px}
+.tell-more summary{min-height:44px;display:flex;align-items:center;gap:8px;font-weight:500;color:var(--accent);cursor:pointer}
+.tell-more[open] .tell-who{margin-top:8px}
+.tell-send{display:flex;flex-wrap:wrap;align-items:center;gap:12px 22px;margin-top:26px}
+.tell-send button{min-height:52px;padding:0 44px;background:var(--ink);color:#fff;border-radius:3px;font-weight:500;text-align:center}
+.tell-send button:hover{background:var(--accent)}.tell-send button:disabled{opacity:.6;cursor:default}
+.tell-msg{flex:1 1 260px;color:var(--soft)}.tell-msg.bad{color:#A33A2B}
+.tell-done{margin-top:14px;padding:26px 28px;background:var(--tint);border-radius:3px}
+.tell-done:focus{outline:none}
+.tell-done h3{font-weight:300;font-size:28px;line-height:1.2;margin-bottom:8px}
+.tell-done p+p{margin-top:8px}
+dialog.tell-box{background:#fff;color:var(--ink);width:min(780px,94vw);max-height:92vh;overflow:auto;padding:24px 28px 30px;border-radius:3px}
+dialog.tell-box .tell-head{display:flex;justify-content:space-between;align-items:baseline;gap:16px;color:var(--ink)}
+dialog.tell-box h2{font-weight:300;font-size:28px;line-height:1.2}
+dialog.tell-box h2 em{font-weight:400}
+dialog.tell-box .tell-head button{min-height:44px;font-weight:500;color:var(--accent)}
+.tell-lede{margin-top:10px;color:var(--body)}
+@media(max-width:760px){
+  .tell-who,.tell-gig{grid-template-columns:minmax(0,1fr)}
+  .tell-gig>label,.tell-gig .t-venue{grid-column:auto}
+  dialog.tell-box{padding:18px 18px 24px}
+}
 
 .older{margin:0;font-size:20px}.older button{margin-left:12px;min-height:36px;font-size:16px;font-weight:500;color:var(--accent)}.older button:hover{text-decoration:underline;text-underline-offset:4px}
 .compact .work{padding:14px 0 12px}
@@ -197,6 +246,7 @@ function prepare(d) {
       papers: d.editions.filter(e => e.Work === w.Work && e.PreviewImages),   // sample pages can show before a score is for sale
       hay: plain([w.Work, w.Instrumentation, w.Instruments, w.OtherVersions, w.Year, first, w.EnsembleType, w.ShortText].join(' ')) };
   });
+  PERFS = d.performances || [];
   const keys = list.flatMap(w => split(w.PerformanceMatch, '|').map(k => [plain(k), w])).sort((a, b) => b[0].length - a[0].length);
   const today = new Date(); today.setHours(0, 0, 0, 0);
   for (const p of d.performances) {
@@ -219,7 +269,7 @@ function embed(u) {
 
 const EMAIL = ['tylerklinemusic', 'gmail.com'].join('@');
 const params = new URLSearchParams(location.search), BELOW = params.get('parts') === 'below';
-let works = [], shots = [], at = 0;
+let works = [], shots = [], at = 0, PERFS = [];
 const md = s => esc(String(s || '').replace(/​/g, ''))
   .replace(/\*\*\*(.+?)\*\*\*/gs, '<strong><em>$1</em></strong>').replace(/\*\*(.+?)\*\*/gs, '<strong>$1</strong>').replace(/\*(.+?)\*/gs, '<em>$1</em>').replace(/__(.+?)__/gs, '$1')
   .split(/\n\s*\n/).map(p => p.trim()).filter(Boolean).map(p => `<p>${p.replace(/\n/g, '<br>')}</p>`).join('');
@@ -392,6 +442,111 @@ function seats(s, want) {
   return go(0, []);
 }
 const only = (s, want) => s.chairs.length ? s.chairs.every(c => c.some(i => want.includes(i))) : s.inst.every(i => want.includes(i));
+
+
+// ---------- "Playing my music?" ----------
+// One form, used on the homepage and (in a dialog) on every piece and score page. It sends to Formspree, as before,
+// and lays each date out in the same order as the performance sheet, so adding it is a copy and paste.
+const FORM_TO = 'https://formspree.io/f/mgolqyey';
+function tally() {
+  const ok = PERFS.filter(p => p.Composition && !/cancel/i.test(p.Composition) && when(p.Date));
+  const lands = new Set(ok.map(p => (p.Country || '').trim()).filter(c => /[a-z]/i.test(c)));
+  return ok.length ? { shows: ok.length, lands: lands.size } : null;
+}
+const tellGig = n => `<div class="tell-gig" data-gig="${n}">
+  ${n > 1 ? `<p class="tell-sub">Date ${n} <button type="button" class="tell-x" data-drop aria-label="Remove date ${n}">Remove</button></p>` : ''}
+  <label class="t-date"><span>Date</span><input type="date" name="date_${n}" required></label>
+  <label class="t-venue"><span>Venue or event <i>optional</i></span><input name="venue_${n}" autocomplete="off"></label>
+  <label class="t-city"><span>City</span><input name="city_${n}" required autocomplete="address-level2"></label>
+  <label class="t-state"><span>State or province <i>optional</i></span><input name="state_${n}" autocomplete="address-level1"></label>
+  <label class="t-country"><span>Country</span><input name="country_${n}" required autocomplete="country-name"></label>
+</div>`;
+const tellPiece = (n, value) => `<label class="t-piece"><span>${n > 1 ? `Piece ${n}` : 'Piece'}</span><input name="piece_${n}" list="tell-works" ${n === 1 ? 'required' : ''} value="${esc(value || '')}" autocomplete="off" placeholder="Start typing a title"></label>`;
+function tellForm(piece) {
+  const t = tally();
+  return `<form class="tell" novalidate>
+    ${t ? `<p class="tell-count">Add yours to the ${t.shows.toLocaleString('en-US')} performances in ${t.lands} countries so far.</p>` : ''}
+    <fieldset><legend>What you're playing</legend><div class="tell-pieces">${tellPiece(1, piece)}</div>
+      <button type="button" class="tell-add" data-add="piece">+ Another piece</button></fieldset>
+    <fieldset><legend>When and where</legend><div class="tell-gigs">${tellGig(1)}</div>
+      <button type="button" class="tell-add" data-add="gig">+ Another date</button></fieldset>
+    <fieldset><legend>Who</legend><div class="tell-who">
+      <label class="t-wide"><span>Performers <i>as they should appear in the listing</i></span><input name="performers" autocomplete="off"></label>
+      <label><span>Your name</span><input name="name" required autocomplete="name"></label>
+      <label><span>Your email</span><input name="email" type="email" required autocomplete="email"></label></div></fieldset>
+    <details class="tell-more"><summary>Add details <i>optional</i></summary><div class="tell-who">
+      <label class="t-check t-wide"><input type="checkbox" name="premiere" value="yes"><span>This is a premiere</span></label>
+      <label class="t-wide"><span>Program <i>PDF or image</i></span><input type="file" name="upload" accept=".pdf,image/*"></label>
+      <label class="t-wide"><span>Recording or livestream link</span><input name="recording" type="url" placeholder="https://"></label>
+      <label class="t-wide"><span>Anything else</span><textarea name="note" rows="3"></textarea></label></div></details>
+    <div class="tell-send"><button type="submit">Send</button><p class="tell-msg" role="status" aria-live="polite"></p></div>
+  </form><datalist id="tell-works">${works.map(w => `<option value="${esc(w.Work)}">`).join('')}</datalist>`;
+}
+const tellDone = () => `<div class="tell-done" tabindex="-1"><h3>Thank you.</h3>
+  <p>I'll add it to the performance list soon, and I'd love to hear how it goes.</p>
+  <p>Putting a program together? My <a href="${SITE}/epk" target="_top">press kit</a> has bios and headshots you're welcome to use.</p></div>`;
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('.tell button[type=button]'); if (!b) return;
+  const f = b.closest('form');
+  if (b.dataset.add === 'piece') { const box = f.querySelector('.tell-pieces'); box.insertAdjacentHTML('beforeend', tellPiece(box.children.length + 1)); box.lastElementChild.querySelector('input').focus(); }
+  else if (b.dataset.add === 'gig') { const box = f.querySelector('.tell-gigs'), n = box.children.length + 1; box.insertAdjacentHTML('beforeend', tellGig(n));
+    const prev = box.children[n - 2], next = box.lastElementChild;   // a tour usually stays in one country
+    next.querySelector('[name^=country]').value = prev.querySelector('[name^=country]').value; next.querySelector('input').focus(); }
+  else if ('drop' in b.dataset) { b.closest('.tell-gig').remove(); f.querySelectorAll('.tell-gig').forEach((g, i) => { if (i) g.querySelector('.tell-sub').firstChild.textContent = `Date ${i + 1} `; }); }
+  size();
+});
+document.addEventListener('submit', async e => {
+  const f = e.target.closest('form.tell'); if (!f) return;
+  e.preventDefault();
+  const msg = f.querySelector('.tell-msg'), go = f.querySelector('[type=submit]');
+  f.querySelectorAll('[aria-invalid]').forEach(x => x.removeAttribute('aria-invalid'));
+  const missing = [...f.querySelectorAll('[required]')].filter(x => !x.value.trim() || (x.type === 'email' && !/^\S+@\S+\.\S+$/.test(x.value)));
+  if (missing.length) {
+    missing.forEach(x => x.setAttribute('aria-invalid', 'true'));
+    msg.textContent = 'Please fill in the piece, date, city and country, and your name and email.'; msg.className = 'tell-msg bad';
+    missing[0].focus(); size(); return;
+  }
+  const v = n => (f.elements[n] ? f.elements[n].value.trim() : '');
+  const pieces = [...f.querySelectorAll('[name^=piece_]')].map(x => x.value.trim()).filter(Boolean);
+  const gigs = [...f.querySelectorAll('.tell-gig')].map(g => { const q = k => g.querySelector(`[name^=${k}_]`).value.trim(); return { date: q('date'), venue: q('venue'), city: q('city'), state: q('state'), country: q('country') }; });
+  const us = d => { const [y, m, dd] = d.split('-'); return `${+m}/${+dd}/${y}`; };
+  const title = pieces.join(' / ') + (f.elements.premiere.checked ? '*' : '');
+  const data = new FormData();
+  data.append('_subject', `Performance: ${pieces.join(', ')} (${gigs.map(g => g.city).join(', ')})`);
+  data.append('email', v('email')); data.append('name', v('name'));
+  data.append('pieces', pieces.join('\n'));
+  data.append('performers', v('performers'));
+  gigs.forEach((g, i) => data.append(`date ${i + 1}`, `${g.date} · ${[g.venue, g.city, g.state, g.country].filter(Boolean).join(', ')}`));
+  if (f.elements.premiere.checked) data.append('premiere', 'yes');
+  if (v('recording')) data.append('recording', v('recording'));
+  if (v('note')) data.append('note', v('note'));
+  const file = f.elements.upload.files[0]; if (file) data.append('upload', file);
+  // Same columns as the performance sheet: Date, Composition, Performers, Venue/Event, City, State, Country.
+  data.append('for the sheet', gigs.map(g => [us(g.date), title, v('performers'), g.venue, g.city, g.state, g.country].join('\t')).join('\n'));
+  data.append('sent from', location.href.includes('piece.html') ? 'piece page' : 'homepage');
+  go.disabled = true; go.textContent = 'Sending…'; msg.textContent = ''; msg.className = 'tell-msg';
+  try {
+    const r = await fetch(FORM_TO, { method: 'POST', headers: { Accept: 'application/json' }, body: data });
+    if (!r.ok) throw new Error(r.status);
+    const done = Object.assign(document.createElement('div'), { innerHTML: tellDone() }).firstElementChild;
+    f.replaceWith(done); done.focus({ preventScroll: true }); size();
+  } catch (err) {
+    go.disabled = false; go.textContent = 'Send';
+    msg.innerHTML = `That didn't go through. Please try again, or email me at <a href="mailto:${EMAIL}">${EMAIL}</a>.`; msg.className = 'tell-msg bad'; size();
+  }
+});
+// On piece and score pages the form opens in a dialog, placed where the visitor is looking.
+function tellOpen(w) {
+  let d = $('tellBox');
+  if (!d) { d = document.createElement('dialog'); d.id = 'tellBox'; d.className = 'tell-box'; d.setAttribute('aria-labelledby', 'tell-h'); document.body.append(d);
+    d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-tell-close]')) d.close(); }); }
+  d.innerHTML = `<div class="tell-head"><h2 id="tell-h">Performing <em>${esc(w.Work)}</em>?</h2><button type="button" data-tell-close>Close</button></div>
+    <p class="tell-lede">Tell me about it, and I'll add it to the performance list and map.</p>${tellForm(w.Work)}`;
+  if (VIEW && !VIEW.fills) d.style.cssText = `margin:0 auto;top:${VIEW.top + 12}px;bottom:auto;max-height:none`;
+  d.showModal(); d.querySelector('[name=date_1]').focus();
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-tell]'); if (b) tellOpen(works.find(w => w.slug === b.dataset.tell)); });
 
 // With the pointer over the title, search, or the site's menu, the wheel still scrolls the list.
 const roll = by => $('list').scrollBy({ top: by, behavior: 'instant' });

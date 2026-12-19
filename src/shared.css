@@ -9,7 +9,56 @@
 
 dialog{border:0;padding:0;background:none;max-width:96vw;max-height:96vh;margin:auto}
 dialog::backdrop{background:rgba(20,20,20,.86)}
-dialog img{display:block;max-width:92vw;max-height:82vh;background:#fff}
-dialog div{display:flex;justify-content:space-between;align-items:center;color:#fff}
-dialog div button{min-width:56px;min-height:48px;font-weight:500}
+#box img{display:block;max-width:92vw;max-height:82vh;background:#fff}
+#box>div{display:flex;justify-content:space-between;align-items:center;color:#fff}
+#box>div button{min-width:56px;min-height:48px;font-weight:500}
 
+
+/* "Playing my music?" form */
+.tell{margin-top:6px;font-size:17px}
+.tell-count{color:var(--soft);margin:2px 0 6px}
+.tell fieldset{border:0;margin:0;padding:22px 0 0;min-width:0}
+.tell legend{float:left;width:100%;padding:0;font-weight:500;font-size:19px;margin-bottom:10px}
+.tell legend+*{clear:both}
+.tell label{display:flex;flex-direction:column;gap:5px;font-size:15px;color:var(--soft)}
+.tell label i,.tell summary i{font-style:normal;color:#767676}
+.tell input,.tell textarea{font:inherit;font-size:17px;color:var(--ink);background:#fff;border:1px solid #8A8A8A;border-radius:3px;min-height:48px;padding:10px 12px;width:100%}
+.tell textarea{min-height:90px;resize:vertical}
+.tell input[type=file]{padding:9px;min-height:48px}
+.tell input:focus,.tell textarea:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent)}
+.tell [aria-invalid=true]{border-color:#A33A2B;box-shadow:inset 0 0 0 1px #A33A2B}
+.tell-pieces,.tell-who{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 18px}
+.tell-pieces{grid-template-columns:minmax(0,1fr)}
+.tell-gig{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px 18px}
+.tell-gig>label{grid-column:span 2}
+.tell-gig+.tell-gig{margin-top:16px;padding-top:14px;border-top:1px solid var(--rule)}
+.tell-gig .t-venue{grid-column:span 4}
+.tell-sub{grid-column:1/-1;font-weight:500;color:var(--ink)}
+.tell-x{margin-left:12px;font-weight:400;color:var(--accent);min-height:32px}
+.t-wide{grid-column:1/-1}
+.tell .t-check{flex-direction:row;align-items:center;gap:12px;color:var(--ink);font-size:17px;min-height:44px}
+.tell .t-check input{width:22px;height:22px;min-height:0;margin:0;accent-color:var(--accent)}
+.tell-add{margin-top:10px;min-height:44px;font-weight:500;color:var(--accent)}
+.tell-add:hover,.tell-x:hover{text-decoration:underline;text-underline-offset:4px}
+.tell-more{margin-top:22px;border-top:1px solid var(--rule);padding-top:8px}
+.tell-more summary{min-height:44px;display:flex;align-items:center;gap:8px;font-weight:500;color:var(--accent);cursor:pointer}
+.tell-more[open] .tell-who{margin-top:8px}
+.tell-send{display:flex;flex-wrap:wrap;align-items:center;gap:12px 22px;margin-top:26px}
+.tell-send button{min-height:52px;padding:0 44px;background:var(--ink);color:#fff;border-radius:3px;font-weight:500;text-align:center}
+.tell-send button:hover{background:var(--accent)}.tell-send button:disabled{opacity:.6;cursor:default}
+.tell-msg{flex:1 1 260px;color:var(--soft)}.tell-msg.bad{color:#A33A2B}
+.tell-done{margin-top:14px;padding:26px 28px;background:var(--tint);border-radius:3px}
+.tell-done:focus{outline:none}
+.tell-done h3{font-weight:300;font-size:28px;line-height:1.2;margin-bottom:8px}
+.tell-done p+p{margin-top:8px}
+dialog.tell-box{background:#fff;color:var(--ink);width:min(780px,94vw);max-height:92vh;overflow:auto;padding:24px 28px 30px;border-radius:3px}
+dialog.tell-box .tell-head{display:flex;justify-content:space-between;align-items:baseline;gap:16px;color:var(--ink)}
+dialog.tell-box h2{font-weight:300;font-size:28px;line-height:1.2}
+dialog.tell-box h2 em{font-weight:400}
+dialog.tell-box .tell-head button{min-height:44px;font-weight:500;color:var(--accent)}
+.tell-lede{margin-top:10px;color:var(--body)}
+@media(max-width:760px){
+  .tell-who,.tell-gig{grid-template-columns:minmax(0,1fr)}
+  .tell-gig>label,.tell-gig .t-venue{grid-column:auto}
+  dialog.tell-box{padding:18px 18px 24px}
+}

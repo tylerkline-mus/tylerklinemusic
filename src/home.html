@@ -160,7 +160,9 @@ function draw() {
     <section class="find"><h2 id="ask">What do you play?</h2>
       <div class="pick" role="group" aria-labelledby="ask">${has.map(i => `<button data-inst="${i}">${esc(cap(i))}</button>`).join('')}</div>
       <div id="rows" aria-live="polite"></div><div class="ends" id="ends"></div></section>
-    ${stage()}`;
+    ${stage()}
+    <section class="find" id="tell"><h2>Playing my music?</h2>
+      <p class="tell-lede">Tell me about it, and I'll add it to the performance list and map. I'd love to hear how it goes.</p>${tellForm('')}</section>`;
   rowsFor();
 }
 // Everything coming up, soonest first; recent performances fill the rest of the list.
