@@ -5,13 +5,13 @@
   const BASE = 'https://tylerkline-mus.github.io/tylerklinemusic/', FROM = 'https://tylerkline-mus.github.io';
   const pick = path => {
     const [, a = '', b = ''] = decodeURIComponent(path).replace(/\/+$/, '').split('/');
-    if (a === 'works' && b) return 'piece.html?site=1&v=6&parts=below&work=' + encodeURIComponent(b);
-    if (a === 'product-page' && b) return 'piece.html?site=1&v=6&score=' + encodeURIComponent(b);
+    if (a === 'works' && b) return 'piece.html?site=1&v=7&parts=below&work=' + encodeURIComponent(b);
+    if (a === 'product-page' && b) return 'piece.html?site=1&v=7&score=' + encodeURIComponent(b);
     if (a === 'compositions') return 'compositions.html?site=1&v=8';
     if (a === 'sheet-music-store') return 'store.html?site=1&v=8';
     if (a === 'film-photography' || a === 'photography') return 'photography.html?site=1&v=8';
-    if (a === 'performances') return 'performances.html?site=1&v=1';
-    if (a === '' || a === 'home') return 'home.html?site=1&v=4';
+    if (a === 'performances') return 'performances.html?site=1&v=2';
+    if (a === '' || a === 'home') return 'home.html?site=1&v=5';
     return '';
   };
   class KlineEmbed extends HTMLElement {

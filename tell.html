@@ -356,7 +356,7 @@ const only = (s, want) => s.chairs.length ? s.chairs.every(c => c.some(i => want
 // and lays each date out in the same order as the performance sheet, so adding it is a copy and paste.
 const FORM_TO = 'https://formspree.io/f/mgolqyey';
 function tally() {
-  const ok = PERFS.filter(p => p.Composition && !/cancel/i.test(p.Composition) && when(p.Date));
+  const ok = PERFS.filter(p => p.Composition && !/cancel/i.test(p.Composition) && when(p.Date) && when(p.Date).getFullYear() >= 1950);
   const lands = new Set(ok.map(p => (p.Country || '').trim()).filter(c => /[a-z]/i.test(c)));
   return ok.length ? { shows: ok.length, lands: lands.size } : null;
 }
