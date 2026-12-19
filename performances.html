@@ -654,7 +654,7 @@ function pins(list, first) {
   });
   map.addLayer(layer);
   const at = list.filter(g => g.pin);
-  if (year === 'all' && !query) map.flyTo([25, 15], 2, { duration: first ? 0 : .6 });
+  if (year === 'all' && !query) { if (first) map.setView([25, 15], 2); else map.flyTo([25, 15], 2, { duration: .6 }); }
   else if (at.length === 1) map.flyTo([at[0].lat, at[0].lng], 10, { duration: .6 });
   else if (at.length) map.flyToBounds(L.latLngBounds(at.map(g => [g.lat, g.lng])), { padding: [48, 48], maxZoom: 11, duration: .6 });
 }
