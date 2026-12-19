@@ -686,7 +686,7 @@ function draw() {
 
 function picked() {
   const words = plain(query).split(/\s+/).filter(Boolean);
-  const l = gigs.filter(g => (year === 'next' ? g.date >= today : !g.sample && (year === 'all' || g.year === year)) && (!place || g.key === place) && words.every(w => g.hay.includes(w)));
+  const l = gigs.filter(g => (year === 'next' ? g.date >= today : year === 'all' || (!g.sample && g.year === year)) && (!place || g.key === place) && words.every(w => g.hay.includes(w)));
   return year === 'next' ? l.reverse() : l;   // upcoming reads soonest first
 }
 function update(first) {
