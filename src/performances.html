@@ -155,6 +155,8 @@ a.piece:hover{color:var(--accent);text-decoration:underline;text-decoration-thic
   .panes,[data-view] .panes{display:block;height:auto}
   .pane.map,.pane.list{display:block!important}
   #map{height:340px}
+  .map-key{position:static;margin:8px 0 0;padding:0;background:none}
+  .dot-key span{text-align:left}
   .scroll,[data-view] .scroll{height:auto;overflow:visible;padding:0}
   .yr{position:static}
   .gigs li,[data-view=list] .gigs li{grid-template-columns:58px minmax(0,1fr);gap:0 12px;padding:12px 0}
@@ -276,6 +278,7 @@ function update(first) {
   $('list').innerHTML = !list.length ? `<p class="none">${year === 'next' && !query && !place ? 'Nothing on the calendar yet. Performing my music soon? <a href="#tell">Let me know</a>.' : 'Nothing matches that. Try another year or search.'}</p>`
     : groups.map(([y, l]) => `<h3 class="yr">${y}<small>${count(y)}</small></h3><ul class="gigs">${l.map(row).join('')}</ul>`).join('')
       + (list.length > shown ? `<button class="more" data-more>Show ${Math.min(PAGE, list.length - shown)} more</button>` : '');
+  if (map) map.invalidateSize();   // the map may have just changed size (layout switch)
   pins(list, first);
   size();
 }
@@ -290,10 +293,24 @@ function pinIcon(s, kind, hot) {
     html: `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="-2 -2 24 33" overflow="visible">${soon ? `<path d="${PIN}" fill="none" stroke="${BRAND}" stroke-width="6"/>` : ''}<path d="${PIN}" fill="${fill}" stroke="#fff" stroke-width="2"/><circle cx="10" cy="9" r="3.2" fill="#fff"/></svg>` });
 }
 const lift = m => m.options.kind === 'soon' ? 1000 : m.options.kind === 'gold' ? -1000 : 0;
-const home = () => [[30, 10], $('map').offsetWidth < 700 ? 1 : 2];
+// The default view frames where the music has actually been played (no Antarctica, no empty Pacific),
+// and you can't zoom out much past it.
+const SOUTH = -60, NORTH = 84;   // nothing worth seeing beyond these (Antarctica, the polar sea)
+const merc = lat => Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360));
+function goHome(first) {
+  const at = gigs.filter(g => g.pin); if (!at.length) return;
+  map.invalidateSize();
+  const b = L.latLngBounds(at.map(g => [g.lat, g.lng])), size = map.getSize();
+  const fill = Math.log2(size.y / ((merc(NORTH) - merc(SOUTH)) / (2 * Math.PI) * 256));   // zoom where the band fills the map's height
+  const z = Math.ceil(Math.max(fill, map.getBoundsZoom(b, false, L.point(56, 56))) * 4) / 4;
+  map.setMinZoom(0);
+  const done = () => map.setMinZoom(z);   // can't zoom out past the framed view
+  const to = [b.getCenter().lat, b.getCenter().lng];
+  if (first) { map.setView(to, z, { animate: false }); done(); } else { map.once('moveend', done); map.flyTo(to, z, { duration: .6 }); }
+}
 function makeMap() {
   if (!window.L) { $('map').innerHTML = '<p class="none" style="padding:20px">The map couldn’t load.</p>'; return; }
-  map = L.map('map', { center: [30, 10], zoom: 2, minZoom: 1, worldCopyJump: true, scrollWheelZoom: false, maxBounds: [[-85, -Infinity], [85, Infinity]], maxBoundsViscosity: .8 });
+  map = L.map('map', { center: [30, 10], zoom: 2, minZoom: 1, zoomSnap: .25, worldCopyJump: true, scrollWheelZoom: false, maxBounds: [[-60, -Infinity], [84, Infinity]], maxBoundsViscosity: 1 });
   L.tileLayer(`https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png?key=${CARTO}`, { subdomains: 'abcd', maxZoom: 19,
     attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> © <a href="https://carto.com/" target="_blank" rel="noopener">CARTO</a>' }).addTo(map);
   map.on('click focus', () => map.scrollWheelZoom.enable());
@@ -322,7 +339,7 @@ function pins(list, first) {
   });
   map.addLayer(layer);
   const at = list.filter(g => g.pin);
-  if (year === 'all' && !query && !place) { if (first) map.setView(...home()); else map.flyTo(...home(), { duration: .6 }); }
+  if (year === 'all' && !query && !place) return goHome(first);
   else if (at.length === 1) map.flyTo([at[0].lat, at[0].lng], 10, { duration: .6 });
   else if (at.length) map.flyToBounds(L.latLngBounds(at.map(g => [g.lat, g.lng])), { padding: [40, 40], maxZoom: 11, duration: .6 });
 }
@@ -371,7 +388,7 @@ function dots(list, first, keep) {
 }
 function fit(list, first) {
   const at = list.filter(g => g.pin);
-  if (year === 'all' && !query && !place) { if (first) map.setView(...home()); else map.flyTo(...home(), { duration: .6 }); }
+  if (year === 'all' && !query && !place) return goHome(first);
   else if (at.length === 1) map.flyTo([at[0].lat, at[0].lng], 10, { duration: .6 });
   else if (at.length) map.flyToBounds(L.latLngBounds(at.map(g => [g.lat, g.lng])), { padding: [40, 40], maxZoom: 11, duration: .6 });
 }
