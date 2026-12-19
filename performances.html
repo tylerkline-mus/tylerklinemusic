@@ -134,6 +134,7 @@ a.piece:hover{color:var(--accent);text-decoration:underline;text-decoration-thic
 .clu.prem{background:rgba(107,138,154,.7);text-shadow:0 1px 2px rgba(0,0,0,.35)}
 .map-key{position:absolute;right:10px;bottom:28px;z-index:500;padding:4px 10px;background:rgba(255,255,255,.92);border-radius:3px;font-size:13px;color:var(--soft)}
 .dot-key span{display:block;margin-top:2px;font-size:12px;text-align:right}
+.leaflet-interactive:focus:not(:focus-visible){outline:none}
 .dot-tip{font:400 14px Jost,sans-serif;color:var(--ink);border-radius:3px;box-shadow:0 1px 8px rgba(0,0,0,.15)}
 .dot-tip b{font-weight:500}
 .map-key i{display:inline-block;width:9px;height:9px;border-radius:50%;margin:0 5px 0 8px}
@@ -823,6 +824,10 @@ function dotClick(m, e) {
   const z = map.getZoom();
   if (near.length > 1) {
     const b = L.latLngBounds(near.flatMap(x => x.options.o.l.map(g => [g.lat, g.lng])));
+    // marks on (nearly) the same spot can't be pulled apart by zooming: show them together
+    if (z >= 15 || b.getNorthEast().distanceTo(b.getSouthWest()) < 60)
+      return L.popup({ maxWidth: 320, maxHeight: 360, offset: cityMode ? [0, -4] : [0, -pinSize(z) * 1.5] }).setLatLng(m.getLatLng())
+        .setContent(near.map(x => x.options.o.pop).join('<div style="height:10px"></div>')).openOn(map);
     const to = Math.max(Math.min(map.getBoundsZoom(b.pad(.15)), 13), z + 2);
     return map.flyTo(b.getCenter(), to, { duration: .7 });
   }
