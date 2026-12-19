@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Performances, Tyler Kline</title>
-<meta name="claude:search" content="A composer's performance history: running totals, upcoming concerts as cards, one set of year and search filters that drives a world map of venues and a year-by-year list, and a form for performers to report a performance.">
+<meta name="claude:search" content="A composer's performances page: the next concert featured at the top with other upcoming dates, then a map and a list side by side that share one year filter and search, each able to expand into its own full view, and a form for performers to report a performance.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Jost:ital,wght@0,200;0,300;0,400;0,500;1,300;1,400&display=swap" rel="stylesheet">
@@ -13,9 +13,10 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
 <style>
-/* Tyler Kline: the whole Performances page in one piece. Everything comes from the performance sheet
+/* Tyler Kline: the Performances page. Everything comes from the performance sheet
    (Date, Composition, Performer(s)/Ensembles, Venue/Event, City, State, Country, Lat, Lng); titles link to piece pages
-   through the Works tab's PerformanceMatch column. An asterisk anywhere in a title marks a premiere; "cancel" in a title hides it. */
+   through the Works tab's PerformanceMatch column. An asterisk anywhere in a title marks a premiere; "cancel" in a title hides it.
+   Add ?sample=1 to the address to see the "Coming up" section with made-up dates. */
 html{color-scheme:light only;background:#fff!important}
 :root{--ink:#1A1A1A;--body:#2E2E2E;--soft:#4F4F4F;--accent:#4C6C7C;--brand:#6B8A9A;--tint:#F0F5F7;--rule:#DEDEDE}
 *{box-sizing:border-box;min-width:0}
@@ -24,42 +25,98 @@ button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;paddin
 a{color:var(--accent)}
 :focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 h1,h2,h3,p,ul{margin:0}
-.page{max-width:1040px;margin:0 auto;padding:20px 20px 56px}
+.page{max-width:1160px;margin:0 auto;padding:20px 20px 56px}
 header h1{font-weight:200;font-size:clamp(32px,6vw,48px);line-height:1.1;letter-spacing:.16em;text-transform:uppercase}
-.stats{display:flex;flex-wrap:wrap;gap:10px 36px;margin:20px 0 0;padding:0;list-style:none}
-.stats li{display:flex;align-items:baseline;gap:8px;color:var(--soft)}
-.stats b{font-weight:300;font-size:34px;line-height:1;color:var(--ink)}
-.sect{margin-top:48px;border-top:1px solid var(--ink);padding-top:28px}
-.sect>h2{font-weight:200;font-size:clamp(30px,5vw,44px);line-height:1.1}
-.badge{display:inline-block;vertical-align:.25em;margin-left:8px;padding:2px 7px 1px;border:1px solid var(--brand);border-radius:3px;background:#fff;color:var(--accent);font:500 11px/1.4 Jost,sans-serif;letter-spacing:.08em;text-transform:uppercase;font-style:normal;white-space:nowrap}
+.tally{margin-top:10px;font-size:19px;color:var(--soft)}
+.tally b{font-weight:500;color:var(--ink)}
+.sample{margin-top:18px;padding:10px 14px;background:#FFF6E5;border-radius:3px;font-size:15px}
+.badge{display:inline-block;vertical-align:.2em;margin-left:8px;padding:2px 7px 1px;border:1px solid var(--brand);border-radius:3px;background:#fff;color:var(--accent);font:500 11px/1.4 Jost,sans-serif;letter-spacing:.08em;text-transform:uppercase;font-style:normal;white-space:nowrap}
 .piece{font-style:italic;color:inherit;text-decoration:none}
 a.piece:hover{color:var(--accent);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
+.link{display:inline-flex;align-items:center;min-height:44px;font-weight:500;color:var(--accent);text-decoration:none}
+.link:hover{text-decoration:underline;text-underline-offset:4px}
 
-/* upcoming */
-.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:18px;margin-top:20px}
-.card{display:grid;grid-template-columns:64px minmax(0,1fr);gap:4px 18px;padding:20px;background:var(--tint);border-radius:3px}
+/* coming up */
+.next{margin-top:30px}
+.kicker{font-size:14px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;color:var(--soft)}
+.lead{display:grid;grid-template-columns:150px minmax(0,1fr);gap:0 32px;margin-top:12px;padding:28px 32px;background:var(--ink);color:#fff;border-radius:3px}
+.lead time{display:flex;flex-direction:column;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,.35);border-radius:3px;padding:14px 0;text-align:center;line-height:1}
+.lead time span{font-size:15px;font-weight:500;letter-spacing:.12em;text-transform:uppercase}
+.lead time b{font-weight:200;font-size:64px;margin:4px 0}
+.lead time small{font-size:15px;opacity:.8}
+.lead .when{font-size:15px;letter-spacing:.06em;opacity:.8}
+.lead h2{margin-top:6px;font-weight:300;font-size:clamp(28px,4vw,40px);line-height:1.15}
+.lead .badge{background:transparent;border-color:rgba(255,255,255,.6);color:#fff}
+.lead .who{margin-top:8px;font-size:19px}
+.lead .at{margin-top:2px;font-size:17px;opacity:.85}
+.lead .acts{display:flex;flex-wrap:wrap;gap:4px 26px;margin-top:12px}
+.lead .link{color:#fff}
+.lead a.piece:hover{color:#fff}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;margin-top:14px}
+.card{display:grid;grid-template-columns:58px minmax(0,1fr);gap:2px 16px;padding:16px 18px;background:var(--tint);border-radius:3px}
 .card time{grid-row:span 3;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#fff;border-radius:3px;padding:8px 0;line-height:1.1;text-align:center}
-.card time b{font-weight:300;font-size:30px}.card time span{font-size:14px;font-weight:500;text-transform:uppercase;letter-spacing:.06em;color:var(--soft)}
-.card time small{font-size:13px;color:var(--soft)}
-.card h3{font-weight:400;font-size:21px;line-height:1.3}
-.card p{font-size:16px;color:var(--body)}.card .loc{color:var(--soft)}
+.card time b{font-weight:300;font-size:26px}.card time span{font-size:13px;font-weight:500;text-transform:uppercase;letter-spacing:.06em;color:var(--soft)}
+.card h3{font-weight:400;font-size:19px;line-height:1.3}
+.card p{font-size:15px;color:var(--body)}.card .at{color:var(--soft)}
+.quiet{margin-top:10px;color:var(--soft)}
 
-/* filters */
-.bar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:14px 24px;margin-top:22px}
-.years{display:flex;flex-wrap:wrap;gap:2px 4px}
-.years button{min-height:44px;padding:0 10px;border-bottom:3px solid transparent;color:var(--soft);font-size:17px}
+/* explore: map and list */
+.explore{margin-top:44px;border-top:1px solid var(--ink);padding-top:24px}
+.top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px 20px}
+.top h2{font-weight:200;font-size:clamp(28px,4.5vw,40px);line-height:1.1}
+.views{display:flex;border:1px solid #8A8A8A;border-radius:3px;overflow:hidden}
+.views button{min-height:40px;padding:0 14px;font-size:15px;font-weight:500;color:var(--soft)}
+.views button+button{border-left:1px solid #8A8A8A}
+.views button[aria-pressed=true]{background:var(--ink);color:#fff}
+.bar{display:flex;align-items:center;gap:16px;margin-top:16px;border-bottom:1px solid var(--rule)}
+.years{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;flex:1;-webkit-mask-image:linear-gradient(90deg,#000 92%,transparent);mask-image:linear-gradient(90deg,#000 92%,transparent)}
+.years::-webkit-scrollbar{display:none}
+.years button{flex:none;min-height:44px;padding:0 10px;border-bottom:3px solid transparent;color:var(--soft);font-size:16px}
 .years button:hover{color:var(--ink)}
 .years button[aria-pressed=true]{color:var(--ink);font-weight:500;border-color:var(--brand)}
-.find{display:flex;flex:0 1 330px}
-.find input{width:100%;min-height:48px;padding:10px 14px;font:inherit;color:var(--ink);border:1px solid #8A8A8A;border-radius:3px;background:#fff}
+.find{flex:0 0 260px;padding-bottom:6px}
+.find input{width:100%;min-height:42px;padding:8px 12px;font:inherit;font-size:16px;color:var(--ink);border:1px solid #8A8A8A;border-radius:3px;background:#fff}
 .find input:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent)}
-.now{margin-top:16px;color:var(--soft)}
-.now button{margin-left:10px;font-weight:500;color:var(--accent);min-height:32px}
+.now{min-height:28px;margin-top:10px;font-size:16px;color:var(--soft)}
+.now button{margin-left:10px;font-weight:500;color:var(--accent)}
 .now button:hover{text-decoration:underline;text-underline-offset:4px}
+.panes{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:24px;height:620px;margin-top:6px}
+.pane{position:relative;min-height:0}
+.pane-head{display:flex;justify-content:space-between;align-items:center;height:36px}
+.pane-head span{font-size:14px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:var(--soft)}
+.pane-head button{min-height:36px;font-size:15px;font-weight:500;color:var(--accent)}
+.pane-head button:hover{text-decoration:underline;text-underline-offset:4px}
+#map{height:calc(100% - 36px);border-radius:3px;background:#EEF1F2;z-index:0}
+.scroll{height:calc(100% - 36px);overflow-y:auto;border-top:1px solid var(--ink);padding-right:6px;scrollbar-width:thin}
+[data-view=map] .panes{grid-template-columns:minmax(0,1fr);height:680px}
+[data-view=map] .pane.list{display:none}
+[data-view=list] .panes{grid-template-columns:minmax(0,1fr);height:auto}
+[data-view=list] .pane.map{display:none}
+[data-view=list] .scroll{height:auto;overflow:visible;padding:0}
 
-/* map */
-#map{height:460px;margin-top:14px;border-radius:3px;background:#EEF1F2;z-index:0}
-.map-tip{margin-top:6px;font-size:14px;color:var(--soft)}
+/* list rows: compact beside the map, three columns in list view */
+.yr{position:sticky;top:0;z-index:1;display:flex;align-items:baseline;gap:10px;padding:14px 0 6px;background:#fff;font-weight:300;font-size:24px;line-height:1.2}
+.yr small{font-size:15px;color:var(--soft);font-weight:400}
+.gigs{list-style:none;padding:0}
+.gigs li{display:grid;grid-template-columns:62px minmax(0,1fr);gap:0 14px;padding:11px 6px;border-bottom:1px solid var(--rule);border-radius:2px}
+.gigs li.on{background:var(--tint)}
+.gigs li[data-pin]{cursor:pointer}
+.gigs time{color:var(--soft);font-size:15px;padding-top:2px}
+.gigs .piece{font-size:18px;line-height:1.3}
+.gigs small{display:block;font-size:15px;color:var(--soft)}
+.gigs .where{grid-column:2;font-size:15px;color:var(--body)}
+.gigs .where span{color:var(--soft)}
+[data-view=list] .gigs li{grid-template-columns:110px minmax(0,1.2fr) minmax(0,1fr);gap:2px 26px;padding:14px 0}
+[data-view=list] .gigs .where{grid-column:auto;font-size:17px}
+[data-view=list] .gigs .where span{display:block;font-size:16px}
+[data-view=list] .gigs .where .comma{display:none}
+[data-view=list] .gigs .piece{font-size:20px}
+[data-view=list] .yr{position:static;font-size:28px;padding-top:26px}
+.none{margin-top:20px;color:var(--soft)}
+.more{margin:16px 0 4px;min-height:44px;padding:0 20px;border:1px solid #8A8A8A;border-radius:3px;font-weight:500}
+.more:hover{border-color:var(--accent);color:var(--accent)}
+
+/* map bits */
 .leaflet-container{font-family:Jost,Futura,sans-serif}
 .leaflet-popup-content-wrapper{border-radius:3px;box-shadow:0 2px 14px rgba(0,0,0,.15)}
 .leaflet-popup-content{margin:14px 16px;min-width:220px;font-size:15px;line-height:1.4;color:var(--ink)}
@@ -70,21 +127,14 @@ a.piece:hover{color:var(--accent);text-decoration:underline;text-decoration-thic
 .pop-more{padding-top:6px;color:var(--soft);font-size:14px}
 .pop-place{margin-top:6px;padding-top:8px;border-top:1px solid var(--rule);font-weight:500}
 .pop-place small{display:block;font-weight:400;color:var(--soft)}
+.pop-place button{display:block;margin-top:6px;font-weight:500;color:var(--accent)}
 .clu{display:flex;align-items:center;justify-content:center;width:100%;height:100%;border-radius:50%;background:var(--brand);border:2px solid #fff;color:#fff;font:500 13px Jost,sans-serif}
 .clu.prem{background:rgba(107,138,154,.7);text-shadow:0 1px 2px rgba(0,0,0,.35)}
+.map-key{position:absolute;right:10px;bottom:28px;z-index:500;padding:4px 10px;background:rgba(255,255,255,.92);border-radius:3px;font-size:13px;color:var(--soft)}
+.map-key i{display:inline-block;width:9px;height:9px;border-radius:50%;margin:0 5px 0 8px}
 
-/* list */
-.yr{margin-top:30px;font-weight:300;font-size:28px;line-height:1.2}
-.yr small{margin-left:12px;font-size:16px;color:var(--soft);font-weight:400}
-.gigs{list-style:none;padding:0;margin-top:6px}
-.gigs li{display:grid;grid-template-columns:110px minmax(0,1.2fr) minmax(0,1fr);gap:2px 26px;padding:14px 0;border-bottom:1px solid var(--rule)}
-.gigs time{color:var(--soft)}
-.gigs .piece{font-size:20px;line-height:1.3}
-.gigs small{display:block;font-size:16px;color:var(--soft)}
-.gigs .where{color:var(--body)}
-.none{margin-top:20px;color:var(--soft)}
-.more{margin-top:18px;min-height:48px;padding:0 22px;border:1px solid #8A8A8A;border-radius:3px;font-weight:500}
-.more:hover{border-color:var(--accent);color:var(--accent)}
+.tellwrap{margin-top:52px;border-top:1px solid var(--ink);padding-top:28px}
+.tellwrap>h2{font-weight:200;font-size:clamp(30px,5vw,44px);line-height:1.1}
 
 .ver{padding:16px 0 18px;border-bottom:1px solid var(--rule)}
 .ver:last-child{border-bottom:0}
@@ -154,16 +204,24 @@ dialog.tell-box .tell-head button{min-height:44px;font-weight:500;color:var(--ac
   dialog.tell-box{padding:18px 18px 24px}
 }
 
-@media(max-width:760px){
+@media(max-width:880px){
   .page{padding:16px 16px 44px}
   header h1{font-size:min(36px,9.6vw);letter-spacing:.1em}
-  .stats{gap:8px 24px}.stats b{font-size:28px}
-  .sect{margin-top:40px}
-  .cards{grid-template-columns:minmax(0,1fr)}
-  .bar{flex-direction:column;align-items:stretch}.find{flex:1 1 auto}
-  .years{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px}.years button{flex:none}
+  .lead{grid-template-columns:minmax(0,1fr);gap:16px;padding:22px}
+  .lead time{flex-direction:row;align-items:baseline;gap:10px;justify-content:flex-start;padding:0 0 12px;border:0;border-bottom:1px solid rgba(255,255,255,.35);border-radius:0}
+  .lead time b{font-size:34px;margin:0}
+  .views{display:none}
+  .bar{flex-direction:column;align-items:stretch;gap:6px;border:0}
+  .find{flex:none}
+  .panes,[data-view] .panes{display:block;height:auto}
+  .pane.map,.pane.list{display:block!important}
   #map{height:340px}
-  .gigs li{grid-template-columns:minmax(0,1fr)}
+  .scroll,[data-view] .scroll{height:auto;overflow:visible;padding:0}
+  .yr{position:static}
+  .gigs li,[data-view=list] .gigs li{grid-template-columns:58px minmax(0,1fr);gap:0 12px;padding:12px 0}
+  [data-view=list] .gigs .where{grid-column:2;font-size:15px}
+  .pane.list{margin-top:22px}
+  .pane-head button{display:none}
 }
 </style>
 </head>
@@ -541,136 +599,207 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-tell
 
 const CARTO = 'cb1_3tvy_1_ad4684d4de282628bf3dc494', BRAND = '#6B8A9A', GOLD = '#C9A46B';
 const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-const PAGE = 60;                              // rows shown before "Show more"
-let gigs = [], year = 'all', query = '', shown = PAGE, map, layer, solo = [];
+const LONG = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const PAGE = 60, SAMPLE = new URLSearchParams(location.search).has('sample');
+let gigs = [], year = 'all', query = '', place = '', shown = PAGE, view = 'split', map, layer, solo = [], marks = new Map(), hover = null, typing;
 const today = new Date(); today.setHours(0, 0, 0, 0);
 
 // ---------- reading the sheet ----------
 const real = s => /[a-z0-9]/i.test(s || '') && !/^-+$/.test(String(s).replace(/\s/g, ''));
-function tidy(d) {
+function tidy(rows) {
   const keys = works.flatMap(w => split(w.PerformanceMatch, '|').map(k => [plain(k), w])).sort((a, b) => b[0].length - a[0].length);
-  return d.performances.map(p => {
-    const date = when(p.Date), raw = p.Composition || '';
+  return rows.map((p, i) => {
+    const date = p.date || when(p.Date), raw = p.Composition || '';
     if (!date || date.getFullYear() < 1950 || !raw || /cancel/i.test(raw)) return null;
     const title = raw.replace(/\*/g, '').replace(/\s+/g, ' ').trim(), hit = keys.find(([k]) => plain(title).includes(k));
     const lat = parseFloat(p.Lat), lng = parseFloat(p.Lng);
-    const g = {
-      date, year: date.getFullYear(), title, premiere: raw.includes('*'), work: hit ? hit[1] : null,
+    const g = { id: i, date, year: date.getFullYear(), title, premiere: raw.includes('*'), work: hit ? hit[1] : null, sample: !!p.sample,
       who: split(p['Performer(s)/Ensembles'], '\n').join('; '),
       venue: split(p['Venue/Event'], '\n').map(x => x.replace(/\s*[|@]$/, '')).join(', '),
       city: real(p.City) ? p.City : '', state: real(p.State) ? p.State : '', country: real(p.Country) ? p.Country : '',
-      lat, lng, pin: isFinite(lat) && isFinite(lng)
-    };
+      lat, lng, pin: isFinite(lat) && isFinite(lng) };
     g.place = [g.city, g.state, g.country === 'United States' ? '' : g.country].filter(Boolean).join(', ');
+    g.key = plain(g.venue + '|' + g.city);
     g.hay = plain([title, g.who, g.venue, g.city, g.state, g.country, g.year].join(' '));
     return g;
   }).filter(Boolean).sort((a, b) => b.date - a.date);
+}
+// Made-up dates, only with ?sample=1, so the "Coming up" section can be judged when nothing is scheduled.
+function samples() {
+  const at = n => { const d = new Date(today); d.setDate(d.getDate() + n); return d; };
+  return [
+    { date: at(12), Composition: 'TATTOO', 'Performer(s)/Ensembles': 'Sample Performer, piano', 'Venue/Event': 'Sample Recital Hall', City: 'Chicago', State: 'Illinois', Country: 'United States', sample: 1 },
+    { date: at(30), Composition: 'liveoak', 'Performer(s)/Ensembles': 'Sample Performer, clarinet', 'Venue/Event': 'Sample Festival', City: 'Lisbon', Country: 'Portugal', sample: 1 },
+    { date: at(51), Composition: 'Rebirth: An Eternal Grove', 'Performer(s)/Ensembles': 'Sample String Quartet', 'Venue/Event': 'Sample Chamber Series', City: 'Louisville', State: 'Kentucky', Country: 'United States', sample: 1 },
+    { date: at(66), Composition: 'Salt Veins*', 'Performer(s)/Ensembles': 'Sample Trio', 'Venue/Event': 'Sample University', City: 'Austin', State: 'Texas', Country: 'United States', sample: 1 }
+  ];
 }
 
 // ---------- pieces of the page ----------
 const piece = g => (g.work ? `<a class="piece" ${top(pageOf(g.work))}>${esc(g.title)}</a>` : `<span class="piece">${esc(g.title)}</span>`) + (g.premiere ? '<span class="badge">Premiere</span>' : '');
 const dayOf = d => `${MONTHS[d.getMonth()]} ${d.getDate()}`;
-const card = g => `<article class="card"><time datetime="${g.date.toISOString().slice(0, 10)}"><span>${MONTHS[g.date.getMonth()]}</span><b>${g.date.getDate()}</b><small>${g.year}</small></time>
-  <h3>${piece(g)}</h3>${g.who ? `<p>${esc(g.who)}</p>` : ''}<p class="loc">${esc([g.venue, g.place].filter(Boolean).join(', '))}</p></article>`;
-const row = g => `<li><time datetime="${g.date.toISOString().slice(0, 10)}">${dayOf(g.date)}</time><div>${piece(g)}${g.who ? `<small>${esc(g.who)}</small>` : ''}</div><div class="where">${esc(g.venue)}<small>${esc(g.place)}</small></div></li>`;
-
-function picked() {
-  const words = plain(query).split(/\s+/).filter(Boolean);
-  return gigs.filter(g => (year === 'all' || g.year === year) && words.every(w => g.hay.includes(w)));
+const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const away = d => { const n = Math.round((d - today) / 864e5); return n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : n < 14 ? `In ${n} days` : n < 60 ? `In ${Math.round(n / 7)} weeks` : `In ${Math.round(n / 30)} months`; };
+function lead(g, past) {
+  return `<article class="lead"><time datetime="${iso(g.date)}"><span>${MONTHS[g.date.getMonth()]}</span><b>${g.date.getDate()}</b><small>${g.year}</small></time>
+    <div><p class="when">${past ? 'Most recently' : `${away(g.date)} &nbsp;·&nbsp; ${LONG[g.date.getMonth()]} ${g.date.getDate()}`}</p><h2>${piece(g)}</h2>
+    ${g.who ? `<p class="who">${esc(g.who)}</p>` : ''}<p class="at">${esc([g.venue, g.place].filter(Boolean).join(', '))}</p>
+    <div class="acts">${g.work ? `<a class="link" ${top(pageOf(g.work))}>About the piece</a>` : ''}${past ? '' : `<button class="link" data-ics="${g.id}">Add to calendar</button>`}</div></div></article>`;
 }
-function stats(list) {
-  const n = [list.length, new Set(list.filter(g => g.venue).map(g => plain(g.venue + '|' + g.city))).size,
-    new Set(list.filter(g => g.city).map(g => plain(g.city + '|' + g.country))).size, new Set(list.map(g => g.country).filter(Boolean)).size];
-  const words = ['performance', 'venue', 'city', 'country'], plural = ['performances', 'venues', 'cities', 'countries'];
-  $('stats').innerHTML = n.map((x, i) => `<li><b>${x.toLocaleString('en-US')}</b>${x === 1 ? words[i] : plural[i]}</li>`).join('');
+const card = g => `<article class="card"><time datetime="${iso(g.date)}"><span>${MONTHS[g.date.getMonth()]}</span><b>${g.date.getDate()}</b></time>
+  <h3>${piece(g)}</h3>${g.who ? `<p>${esc(g.who)}</p>` : ''}<p class="at">${esc([g.venue, g.place].filter(Boolean).join(', '))}</p></article>`;
+const row = g => `<li data-id="${g.id}"${g.pin ? ' data-pin="1"' : ''}><time datetime="${iso(g.date)}">${dayOf(g.date)}</time><div>${piece(g)}${g.who ? `<small>${esc(g.who)}</small>` : ''}</div><div class="where">${esc(g.venue)}${g.venue && g.place ? '<span class="comma">, </span>' : ''}<span>${esc(g.place)}</span></div></li>`;
+
+function nextUp() {
+  const next = gigs.filter(g => g.date >= today).sort((a, b) => a.date - b.date);
+  if (next.length) return `<section class="next" aria-labelledby="next-h"><p class="kicker" id="next-h">Coming up</p>${lead(next[0])}
+    ${next.length > 1 ? `<div class="cards">${next.slice(1).map(card).join('')}</div>` : ''}</section>`;
+  const last = gigs.find(g => g.date < today);
+  return last ? `<section class="next"><p class="kicker">Nothing on the calendar yet</p>${lead(last, true)}
+    <p class="quiet">Performing my music soon? <a href="#tell">Let me know</a>, and it'll show up here.</p></section>` : '';
 }
 
 function draw() {
-  const next = gigs.filter(g => g.date >= today).sort((a, b) => a.date - b.date);
-  const years = [...new Set(gigs.map(g => g.year))].sort((a, b) => b - a);
-  $('page').innerHTML = `<header><h1>Performances</h1><ul class="stats" id="stats" aria-live="polite"></ul></header>
-    ${next.length ? `<section class="sect"><h2>Coming up</h2><div class="cards">${next.map(card).join('')}</div></section>` : ''}
-    <section class="sect" aria-labelledby="all-h"><h2 id="all-h">Every performance</h2>
+  const all = gigs.filter(g => !g.sample), years = [...new Set(all.map(g => g.year))].sort((a, b) => b - a);
+  const cities = new Set(all.filter(g => g.city).map(g => plain(g.city + '|' + g.country))).size, lands = new Set(all.map(g => g.country).filter(Boolean)).size;
+  $('page').innerHTML = `<header><h1>Performances</h1>
+      <p class="tally"><b>${all.length.toLocaleString('en-US')}</b> performances in <b>${cities}</b> cities and <b>${lands}</b> countries since ${years.at(-1)}.</p>
+      ${SAMPLE ? '<p class="sample">Preview: the “Coming up” dates below are made up, to show how this section looks when performances are scheduled.</p>' : ''}</header>
+    ${nextUp()}
+    <section class="explore" id="explore" data-view="${view}" aria-labelledby="ex-h">
+      <div class="top"><h2 id="ex-h">Every performance</h2>
+        <div class="views" role="group" aria-label="Layout"><button data-view="split">Map and list</button><button data-view="map">Map</button><button data-view="list">List</button></div></div>
       <div class="bar"><div class="years" role="group" aria-label="Year"><button data-year="all">All years</button>${years.map(y => `<button data-year="${y}">${y}</button>`).join('')}</div>
-        <label class="find"><span class="sr" style="position:absolute;left:-9999px">Search</span><input type="search" id="q" placeholder="Search a piece, performer or city" autocomplete="off"></label></div>
+        <label class="find"><span style="position:absolute;left:-9999px">Search</span><input type="search" id="q" placeholder="Search a piece, performer or city" autocomplete="off"></label></div>
       <p class="now" id="now" aria-live="polite"></p>
-      <div id="map" role="region" aria-label="Map of performance venues"></div><p class="map-tip">Click the map to zoom with your scroll wheel. Gold pins mark premieres.</p>
-      <div id="list"></div></section>
-    <section class="sect" id="tell"><h2>Playing my music?</h2>
+      <div class="panes">
+        <div class="pane map"><div class="pane-head"><span>Map</span><button data-view="map" data-full>Expand map</button></div><div id="map" role="region" aria-label="Map of performance venues"></div>
+          <p class="map-key"><i style="background:${BRAND}"></i>Venue<i style="background:${GOLD}"></i>Premiere</p></div>
+        <div class="pane list"><div class="pane-head"><span id="list-h">List</span><button data-view="list" data-full>Expand list</button></div><div class="scroll" id="scroll"><div id="list"></div></div></div>
+      </div></section>
+    <section class="tellwrap" id="tell"><h2>Playing my music?</h2>
       <p class="tell-lede">Tell me about it, and I'll add it to this list and the map. I'd love to hear how it goes.</p>${tellForm('', true)}</section>`;
   makeMap(); update(true);
 }
 
+function picked() {
+  const words = plain(query).split(/\s+/).filter(Boolean);
+  return gigs.filter(g => !g.sample && (year === 'all' || g.year === year) && (!place || g.key === place) && words.every(w => g.hay.includes(w)));
+}
 function update(first) {
   const list = picked();
+  $('explore').dataset.view = view;
   document.querySelectorAll('[data-year]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.year) === String(year)));
-  stats(list);
-  const bits = [year === 'all' ? '' : `in ${year}`, query ? `matching “${esc(query)}”` : ''].filter(Boolean).join(' ');
-  $('now').innerHTML = bits ? `${list.length.toLocaleString('en-US')} performance${list.length === 1 ? '' : 's'} ${bits}<button data-clear>Show everything</button>` : 'Every performance since 2010, newest first.';
-  // the list, grouped by year
-  const show = list.slice(0, shown), byYear = [];
-  show.forEach(g => { const last = byYear.at(-1); if (last && last[0] === g.year) last[1].push(g); else byYear.push([g.year, [g]]); });
+  document.querySelectorAll('.views [data-view]').forEach(b => b.setAttribute('aria-pressed', b.dataset.view === view));
+  document.querySelectorAll('[data-full]').forEach(b => { b.textContent = view === b.dataset.view ? 'Show map and list' : b.dataset.view === 'map' ? 'Expand map' : 'Expand list'; });
+  const at = place && list[0] ? `at ${esc(list[0].venue || list[0].city)}` : '';
+  const bits = [year === 'all' ? '' : `in ${year}`, at, query ? `matching “${esc(query)}”` : ''].filter(Boolean).join(' ');
+  $('now').innerHTML = bits ? `${list.length.toLocaleString('en-US')} performance${list.length === 1 ? '' : 's'} ${bits}<button data-clear>Show everything</button>` : '';
+  $('list-h').textContent = `List · ${list.length}`;
+  const show = list.slice(0, shown), groups = [];
+  show.forEach(g => { const last = groups.at(-1); if (last && last[0] === g.year) last[1].push(g); else groups.push([g.year, [g]]); });
   const count = y => list.filter(g => g.year === y).length;
   $('list').innerHTML = !list.length ? '<p class="none">Nothing matches that. Try another year or search.</p>'
-    : byYear.map(([y, l]) => `<h3 class="yr">${y}<small>${count(y)} performance${count(y) === 1 ? '' : 's'}</small></h3><ul class="gigs">${l.map(row).join('')}</ul>`).join('')
-      + (list.length > shown ? `<button class="more" data-more>Show ${Math.min(PAGE, list.length - shown)} more of ${list.length - shown}</button>` : '');
+    : groups.map(([y, l]) => `<h3 class="yr">${y}<small>${count(y)}</small></h3><ul class="gigs">${l.map(row).join('')}</ul>`).join('')
+      + (list.length > shown ? `<button class="more" data-more>Show ${Math.min(PAGE, list.length - shown)} more</button>` : '');
   pins(list, first);
   size();
 }
 
 // ---------- the map ----------
 const pinSize = z => z <= 2 ? 11 : z <= 4 ? 13 : z <= 6 ? 15 : z <= 8 ? 17 : z <= 10 ? 19 : 21;
-function pinIcon(s, gold) {
-  const h = Math.round(s * 1.5);
-  return L.divIcon({ className: '', iconSize: [s, h], iconAnchor: [s / 2, h], popupAnchor: [0, -(h + 2)],
-    html: `<svg xmlns="http://www.w3.org/2000/svg" width="${s}" height="${h}" viewBox="0 0 20 30"><path d="M10 1C5.58 1 2 4.58 2 9c0 6.25 8 20 8 20S18 15.25 18 9C18 4.58 14.42 1 10 1z" fill="${gold ? GOLD : BRAND}" stroke="#fff" stroke-width="2"/><circle cx="10" cy="9" r="3.2" fill="#fff"/></svg>` });
+function pinIcon(s, gold, hot) {
+  const k = hot ? 1.45 : 1, w = Math.round(s * k), h = Math.round(s * 1.5 * k);
+  return L.divIcon({ className: '', iconSize: [w, h], iconAnchor: [w / 2, h], popupAnchor: [0, -(h + 2)],
+    html: `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 20 30"><path d="M10 1C5.58 1 2 4.58 2 9c0 6.25 8 20 8 20S18 15.25 18 9C18 4.58 14.42 1 10 1z" fill="${hot ? '#1A1A1A' : gold ? GOLD : BRAND}" stroke="#fff" stroke-width="2"/><circle cx="10" cy="9" r="3.2" fill="#fff"/></svg>` });
 }
+const home = () => [[30, 10], $('map').offsetWidth < 700 ? 1 : 2];
 function makeMap() {
   if (!window.L) { $('map').innerHTML = '<p class="none" style="padding:20px">The map couldn’t load.</p>'; return; }
-  map = L.map('map', { center: [25, 15], zoom: 2, minZoom: 2, worldCopyJump: true, scrollWheelZoom: false, maxBounds: [[-85, -Infinity], [85, Infinity]], maxBoundsViscosity: .8 });
+  map = L.map('map', { center: [30, 10], zoom: 2, minZoom: 1, worldCopyJump: true, scrollWheelZoom: false, maxBounds: [[-85, -Infinity], [85, Infinity]], maxBoundsViscosity: .8 });
   L.tileLayer(`https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png?key=${CARTO}`, { subdomains: 'abcd', maxZoom: 19,
     attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> © <a href="https://carto.com/" target="_blank" rel="noopener">CARTO</a>' }).addTo(map);
-  // The page scrolls past the map; the wheel only zooms once someone has clicked into it.
   map.on('click focus', () => map.scrollWheelZoom.enable());
   map.on('mouseout', () => map.scrollWheelZoom.disable());
-  map.on('zoomend', () => { const s = pinSize(map.getZoom()); [...solo, ...(layer ? layer.getLayers() : [])].forEach(m => m.setIcon(pinIcon(s, m.options.gold))); });
+  map.on('zoomend', () => { const s = pinSize(map.getZoom()); marks.forEach(m => m.setIcon(pinIcon(s, m.options.gold))); });
   new ResizeObserver(() => map.invalidateSize()).observe($('map'));
 }
 function pins(list, first) {
   if (!map) return;
-  if (layer) map.removeLayer(layer); solo.forEach(m => map.removeLayer(m)); solo = [];
+  if (layer) map.removeLayer(layer); solo.forEach(m => map.removeLayer(m)); solo = []; marks = new Map();
   layer = L.markerClusterGroup({ maxClusterRadius: 30, showCoverageOnHover: false, spiderfyOnMaxZoom: true,
     iconCreateFunction: c => { const ms = c.getAllChildMarkers(), n = ms.reduce((s, m) => s + m.options.n, 0), s = n < 5 ? 28 : n < 15 ? 34 : n < 40 ? 40 : 46;
       return L.divIcon({ className: '', iconSize: [s, s], html: `<div class="clu${ms.some(m => m.options.gold) ? ' prem' : ''}">${n}</div>` }); } });
   const places = new Map();
-  list.filter(g => g.pin).forEach(g => { const k = g.venue + '|' + g.city; if (!places.has(k)) places.set(k, []); places.get(k).push(g); });
+  list.filter(g => g.pin).forEach(g => { if (!places.has(g.key)) places.set(g.key, []); places.get(g.key).push(g); });
   const s = pinSize(map.getZoom());
-  places.forEach(l => {
+  places.forEach((l, key) => {
     const g0 = l[0], gold = l.some(g => g.premiere);
     const pop = `${l.slice(0, 5).map(g => `<div class="pop-gig"><time>${dayOf(g.date)}, ${g.year}</time>${piece(g)}${g.who ? `<small>${esc(g.who)}</small>` : ''}</div>`).join('')}
-      ${l.length > 5 ? `<div class="pop-more">and ${l.length - 5} more here</div>` : ''}<div class="pop-place">${esc(g0.venue)}<small>${esc([g0.city, g0.state, g0.country].filter(Boolean).join(', '))}</small></div>`;
+      ${l.length > 5 ? `<div class="pop-more">and ${l.length - 5} more here</div>` : ''}<div class="pop-place">${esc(g0.venue)}<small>${esc([g0.city, g0.state, g0.country].filter(Boolean).join(', '))}</small>
+      ${!place && list.length > l.length ? `<button data-place="${esc(key)}">Show only ${l.length === 1 ? 'this one' : `these ${l.length}`} in the list</button>` : ''}</div>`;
     const m = L.marker([g0.lat, g0.lng], { icon: pinIcon(s, gold), gold, n: l.length, zIndexOffset: gold ? -1000 : 0 }).bindPopup(pop, { maxWidth: 320 });
+    marks.set(key, m);
     if (gold) { m.addTo(map); solo.push(m); } else layer.addLayer(m);   // premieres always show on their own
   });
   map.addLayer(layer);
   const at = list.filter(g => g.pin);
-  if (year === 'all' && !query) { if (first) map.setView([25, 15], 2); else map.flyTo([25, 15], 2, { duration: .6 }); }
+  if (year === 'all' && !query && !place) { if (first) map.setView(...home()); else map.flyTo(...home(), { duration: .6 }); }
   else if (at.length === 1) map.flyTo([at[0].lat, at[0].lng], 10, { duration: .6 });
-  else if (at.length) map.flyToBounds(L.latLngBounds(at.map(g => [g.lat, g.lng])), { padding: [48, 48], maxZoom: 11, duration: .6 });
+  else if (at.length) map.flyToBounds(L.latLngBounds(at.map(g => [g.lat, g.lng])), { padding: [40, 40], maxZoom: 11, duration: .6 });
+}
+// A row in the list lights up its pin; clicking the row goes to it on the map.
+function light(g, on) {
+  const m = g && map && marks.get(g.key); if (!m) return;
+  m.setIcon(pinIcon(pinSize(map.getZoom()), m.options.gold, on)); m.setZIndexOffset(on ? 2000 : m.options.gold ? -1000 : 0);
+}
+function showOnMap(g) {
+  const m = g && map && marks.get(g.key); if (!m) return;
+  if (view === 'list') { view = 'split'; update(); }
+  if (solo.includes(m)) { map.flyTo(m.getLatLng(), Math.max(map.getZoom(), 9), { duration: .6 }); setTimeout(() => m.openPopup(), 700); }
+  else layer.zoomToShowLayer(m, () => m.openPopup());
+}
+
+// ---------- calendar file ----------
+function ics(g) {
+  const d = iso(g.date).replace(/-/g, ''), e = new Date(g.date); e.setDate(e.getDate() + 1);
+  const t = s => String(s).replace(/[,;\\]/g, m => '\\' + m).replace(/\n/g, '\\n');
+  const body = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Tyler Kline//Performances//EN', 'BEGIN:VEVENT', `UID:tk-${d}-${g.id}@tylerklinemusic.com`,
+    `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, '').slice(0, 15)}Z`, `DTSTART;VALUE=DATE:${d}`, `DTEND;VALUE=DATE:${iso(e).replace(/-/g, '')}`,
+    `SUMMARY:${t(g.title + ' by Tyler Kline')}`, `LOCATION:${t([g.venue, g.city, g.state, g.country].filter(Boolean).join(', '))}`,
+    `DESCRIPTION:${t([g.who, g.work ? SITE + '/works/' + g.work.slug : ''].filter(Boolean).join('\n'))}`, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([body], { type: 'text/calendar' })), download: slugify(g.title) + '.ics' });
+  document.body.append(a); a.click(); a.remove();
 }
 
 // ---------- doing things ----------
+const gigOf = el => el && gigs.find(g => g.id === +el.dataset.id);
 document.addEventListener('click', e => {
-  const b = e.target.closest('#page button'); if (!b) return;
-  if (b.dataset.year) { year = b.dataset.year === 'all' ? 'all' : +b.dataset.year; shown = PAGE; update(); }
-  else if ('clear' in b.dataset) { year = 'all'; query = ''; $('q').value = ''; shown = PAGE; update(); }
-  else if ('more' in b.dataset) { shown += PAGE; update(); }
+  const b = e.target.closest('button');
+  const li = !b && !e.target.closest('a') && e.target.closest('.gigs li[data-pin]');
+  if (li) { showOnMap(gigOf(li)); return; }
+  if (!b) return;
+  const d = b.dataset;
+  if (d.year) { year = d.year === 'all' ? 'all' : +d.year; place = ''; shown = PAGE; $('scroll').scrollTop = 0; update(); }
+  else if (d.view) { view = 'full' in d && view === d.view ? 'split' : d.view; update(); }
+  else if (d.place) { place = d.place; shown = PAGE; map.closePopup(); $('scroll').scrollTop = 0; update(); }
+  else if ('clear' in d) { year = 'all'; query = ''; place = ''; $('q').value = ''; shown = PAGE; update(); }
+  else if ('more' in d) { shown += PAGE; update(); }
+  else if (d.ics) ics(gigs.find(g => g.id === +d.ics));
 });
-let typing;
-document.addEventListener('input', e => { if (e.target.id !== 'q') return; clearTimeout(typing); typing = setTimeout(() => { query = e.target.value.trim(); shown = PAGE; update(); }, 200); });
+document.addEventListener('mouseover', e => {
+  const li = e.target.closest('.gigs li'); if (!li || li === hover) return;
+  if (hover) { hover.classList.remove('on'); light(gigOf(hover), false); }
+  hover = li; li.classList.add('on'); light(gigOf(li), true);
+});
+document.addEventListener('mouseout', e => {
+  const li = e.target.closest('.gigs li'); if (!li || li.contains(e.relatedTarget)) return;
+  li.classList.remove('on'); light(gigOf(li), false); if (hover === li) hover = null;
+});
+document.addEventListener('input', e => { if (e.target.id !== 'q') return; clearTimeout(typing); typing = setTimeout(() => { query = e.target.value.trim(); place = ''; shown = PAGE; $('scroll').scrollTop = 0; update(); }, 200); });
 addEventListener('resize', size);
 
-load().then(d => { works = prepare(d); gigs = tidy(d); draw(); })
+load().then(d => { works = prepare(d); gigs = tidy(SAMPLE ? [...d.performances, ...samples()] : d.performances); draw(); })
   .catch(err => { console.error(err); $('page').innerHTML = '<p>The performances couldn’t load. Please refresh.</p>'; });
 }
 </script>

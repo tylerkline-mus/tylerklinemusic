@@ -10,7 +10,7 @@
     if (a === 'compositions') return 'compositions.html?site=1&v=8';
     if (a === 'sheet-music-store') return 'store.html?site=1&v=8';
     if (a === 'film-photography' || a === 'photography') return 'photography.html?site=1&v=8';
-    if (a === 'performances') return 'performances.html?site=1&v=2';
+    if (a === 'performances') return 'performances.html?site=1&v=3';
     if (a === '' || a === 'home') return 'home.html?site=1&v=5';
     return '';
   };
