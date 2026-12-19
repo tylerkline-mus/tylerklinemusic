@@ -81,15 +81,19 @@ a.piece:hover{color:var(--accent);text-decoration:underline;text-decoration-thic
 .now{min-height:28px;margin-top:10px;font-size:16px;color:var(--soft)}
 .now button{margin-left:10px;font-weight:500;color:var(--accent)}
 .now button:hover{text-decoration:underline;text-underline-offset:4px}
-.panes{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:24px;height:620px;margin-top:6px}
+.panes{display:grid;grid-template-columns:minmax(0,8fr) minmax(0,5fr);gap:24px;height:540px;margin-top:6px}
 .pane{position:relative;min-height:0}
 .pane-head{display:flex;justify-content:space-between;align-items:center;height:36px}
 .pane-head span{font-size:14px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:var(--soft)}
 .pane-head button{min-height:36px;font-size:15px;font-weight:500;color:var(--accent)}
 .pane-head button:hover{text-decoration:underline;text-underline-offset:4px}
-#map{height:calc(100% - 36px);border-radius:3px;background:#EEF1F2;z-index:0}
+#map{height:calc(100% - 36px - var(--legend,0px));border-radius:3px;background:#EEF1F2;z-index:0}
 .scroll{height:calc(100% - 36px);overflow-y:auto;border-top:1px solid var(--ink);padding-right:6px;scrollbar-width:thin}
-[data-view=map] .panes{grid-template-columns:minmax(0,1fr);height:680px}
+[data-view=map] .panes{grid-template-columns:minmax(0,1fr);height:640px}
+.pane.map:has(.legend){--legend:50px}
+.legend{display:flex;flex-wrap:wrap;align-items:center;gap:4px 22px;min-height:50px;padding-top:8px;font-size:14px;line-height:1.3;color:var(--soft)}
+.legend span{display:inline-flex;align-items:center;gap:7px}
+.legend svg{flex:none;overflow:visible}
 [data-view=map] .pane.list{display:none}
 [data-view=list] .panes{grid-template-columns:minmax(0,1fr);height:auto}
 [data-view=list] .pane.map{display:none}
@@ -154,7 +158,8 @@ a.piece:hover{color:var(--accent);text-decoration:underline;text-decoration-thic
   .find{flex:none}
   .panes,[data-view] .panes{display:block;height:auto}
   .pane.map,.pane.list{display:block!important}
-  #map{height:340px}
+  #map{height:260px}
+  .legend{gap:6px 16px;padding-top:10px}
   .map-key{position:static;margin:8px 0 0;padding:0;background:none}
   .dot-key span{text-align:left}
   .scroll,[data-view] .scroll{height:auto;overflow:visible;padding:0}
@@ -175,7 +180,7 @@ a.piece:hover{color:var(--accent);text-decoration:underline;text-decoration-thic
 const CARTO = 'cb1_3tvy_1_ad4684d4de282628bf3dc494', BRAND = '#6B8A9A', GOLD = '#C9A46B';
 const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const LONG = ['January','February','March','April','May','June','July','August','September','October','November','December'];
-const PAGE = 60, ASK = new URLSearchParams(location.search), SAMPLE = ASK.has('sample'), DOTS = ASK.has('dots');  // ?dots=1: the dot-map mock-up
+const PAGE = 60, ASK = new URLSearchParams(location.search), SAMPLE = ASK.has('sample'), DOTS = !ASK.has('bubbles');  // ?bubbles=1: the old clustered pins, for comparison
 let gigs = [], year = 'all', query = '', place = '', shown = PAGE, view = 'split', map, layer, solo = [], marks = new Map(), hover = null, typing;
 const today = new Date(); today.setHours(0, 0, 0, 0);
 
@@ -249,7 +254,7 @@ function draw() {
       <p class="now" id="now" aria-live="polite"></p>
       <div class="panes">
         <div class="pane map"><div class="pane-head"><span>Map</span><button data-view="map" data-full>Expand map</button></div><div id="map" role="region" aria-label="Map of performance venues"></div>
-          ${DOTS ? dotKey() : ''}<p class="map-key"${DOTS ? ' hidden' : ''}>${gigs.some(g => g.date >= today && g.pin) ? `<i style="background:#1A1A1A;box-shadow:0 0 0 1.5px #fff,0 0 0 3px ${BRAND}"></i>Upcoming` : ''}<i style="background:${BRAND}"></i>Venue<i style="background:${GOLD}"></i>Premiere</p></div>
+          ${DOTS ? legend() : ''}<p class="map-key"${DOTS ? ' hidden' : ''}>${gigs.some(g => g.date >= today && g.pin) ? `<i style="background:#1A1A1A;box-shadow:0 0 0 1.5px #fff,0 0 0 3px ${BRAND}"></i>Upcoming` : ''}<i style="background:${BRAND}"></i>Venue<i style="background:${GOLD}"></i>Premiere</p></div>
         <div class="pane list"><div class="pane-head"><span id="list-h">List</span><button data-view="list" data-full>Expand list</button></div><div class="scroll" id="scroll"><div id="list"></div></div></div>
       </div></section>
     <section class="tellwrap" id="tell"><h2>Playing my music?</h2>
@@ -299,10 +304,10 @@ const SOUTH = -60, NORTH = 84;   // nothing worth seeing beyond these (Antarctic
 const merc = lat => Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360));
 function goHome(first) {
   const at = gigs.filter(g => g.pin); if (!at.length) return;
-  map.invalidateSize();
+  map.invalidateSize(); map.setMinZoom(0);   // let the fit go below the starting limit
   const b = L.latLngBounds(at.map(g => [g.lat, g.lng])), size = map.getSize();
   const fill = Math.log2(size.y / ((merc(NORTH) - merc(SOUTH)) / (2 * Math.PI) * 256));   // zoom where the band fills the map's height
-  const z = Math.ceil(Math.max(fill, map.getBoundsZoom(b, false, L.point(56, 56))) * 4) / 4;
+  const z = Math.ceil(Math.max(fill, map.getBoundsZoom(b, false, L.point(Math.round(Math.min(56, size.x * .06)), 40))) * 4) / 4;
   map.setMinZoom(0);
   const done = () => map.setMinZoom(z);   // can't zoom out past the framed view
   const to = [b.getCenter().lat, b.getCenter().lng];
@@ -355,6 +360,15 @@ function dotStyle(o, hot) {
   const base = o.soon ? { color: BRAND, weight: 3, fillColor: '#1A1A1A', fillOpacity: 1, opacity: 1 }
     : { color: o.gold ? GOLD : '#fff', weight: o.gold ? 2 : 1, fillColor: BRAND, fillOpacity: .5, opacity: 1 };
   return hot ? { ...base, fillColor: o.soon ? '#1A1A1A' : '#33515F', fillOpacity: .95 } : base;
+}
+function legend() {
+  const dot = (r, extra = 'stroke="#fff"') => `<circle cx="${r + 2}" cy="9" r="${r}" fill="${BRAND}" fill-opacity=".5" ${extra}/>`;
+  const svg = (w, inner) => `<svg width="${w}" height="18" viewBox="0 0 ${w} 18" aria-hidden="true">${inner}</svg>`;
+  return `<p class="legend">
+    <span>${svg(30, `<circle cx="5" cy="11" r="3" fill="${BRAND}" fill-opacity=".5"/><circle cx="20" cy="9" r="8" fill="${BRAND}" fill-opacity=".5"/>`)}A city: the bigger the dot, the more performances</span>
+    <span>${svg(16, dot(6, `stroke="${GOLD}" stroke-width="2"`))}Includes a premiere</span>
+    ${gigs.some(g => g.date >= today && g.pin) ? `<span>${svg(16, `<circle cx="8" cy="9" r="5.5" fill="#1A1A1A" stroke="${BRAND}" stroke-width="2.5"/>`)}Upcoming</span>` : ''}
+    <span>${svg(12, `<path d="${PIN}" transform="scale(.6)" fill="${BRAND}" stroke="#fff" stroke-width="2"/><circle cx="6" cy="5.4" r="1.9" fill="#fff"/>`)}A venue: click a dot or zoom in to see them</span></p>`;
 }
 function dotKey() {
   return `<p class="map-key dot-key"><i style="background:#1A1A1A;box-shadow:0 0 0 1.5px #fff,0 0 0 3px ${BRAND}"></i>Upcoming<i style="background:${BRAND};opacity:.6"></i>Performances<i style="background:${BRAND};opacity:.6;box-shadow:0 0 0 1.5px ${GOLD}"></i>Includes a premiere<span>Bigger dot, more performances</span></p>`;
