@@ -75,3 +75,8 @@ If something can't be settled (a missing file, a score that doesn't match the re
 - After the video, `state` stays "review"; the page knows the video is done from `video.marks` matching his marks. Never set state "video".
 - Waiting on a file or answer from Tyler: state "question" with the text, so it lands in "Your turn".
 - Reels are kept when he clears a video (storage v3) and live in the Reels tab; he marks them posted (piece.posted {n: time}) and deletes them himself. When remaking a reel he has marked posted, clear that mark.
+
+## Crop margins (Dec 19)
+- crop_pdf now gives every mark on the page to its nearest system (marks overlapping a staff go to it; the rest by distance), and each crop shows only its own marks, so interleaved dynamics and tempo text between systems are never cut. Use it for every piece, XML or not (Collapsing Geography moved over; same 58 systems).
+- Page furniture is blanked word by word before that: page numbers (bare digits, or short glyphs a font stores oddly, alone near an edge, not boxed), copyright lines and the lines just under them, running titles (title words, or the same wide line in the same place on more than one page, which catches scrambled fonts). cfg top {page: y} still blanks a title page's header; bottom is rarely needed now.
+- crop_pdf ends with a CHECK line if ink touches any crop's edge. Run the same test on crop.py pieces before rendering.

@@ -1,6 +1,6 @@
 import json,subprocess,numpy as np,cv2,soundfile as sf,librosa
 P=json.load(open('work/project.json'));st=json.load(open('marks.json'));V='out/video.mp4';PRE=sum(f['sec'] for f in st['front'] if f['on'])
-W,H=480,270;p=subprocess.run(['ffmpeg','-v','error','-i',V,'-vf',f'scale={W}:{H}:flags=area','-f','rawvideo','-pix_fmt','gray','-'],capture_output=True).stdout;A=np.frombuffer(p,np.uint8).reshape(-1,H,W);print('frames',len(A))
+dur=float(subprocess.run(['ffprobe','-v','error','-show_entries','format=duration','-of','csv=p=0',V],capture_output=True,text=True).stdout or 0);W,H=(240,136) if dur>600 else (480,270);p=subprocess.run(['ffmpeg','-v','error','-i',V,'-vf',f'scale={W}:{H}:flags=area','-f','rawvideo','-pix_fmt','gray','-'],capture_output=True).stdout;A=np.frombuffer(p,np.uint8).reshape(-1,H,W);print('frames',len(A))
 F=[cv2.resize(cv2.imread(f'fr/{i:03d}.png',0),(W,H),interpolation=cv2.INTER_AREA) for i in range(len(P['sys']))]
 d=lambda a,b:float(np.abs(a.astype(int)-b).mean());bad=[]
 for i in range(1,len(F)):
