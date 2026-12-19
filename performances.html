@@ -133,6 +133,9 @@ a.piece:hover{color:var(--accent);text-decoration:underline;text-decoration-thic
 .clu{display:flex;align-items:center;justify-content:center;width:100%;height:100%;border-radius:50%;background:var(--brand);border:2px solid #fff;color:#fff;font:500 13px Jost,sans-serif}
 .clu.prem{background:rgba(107,138,154,.7);text-shadow:0 1px 2px rgba(0,0,0,.35)}
 .map-key{position:absolute;right:10px;bottom:28px;z-index:500;padding:4px 10px;background:rgba(255,255,255,.92);border-radius:3px;font-size:13px;color:var(--soft)}
+.dot-key span{display:block;margin-top:2px;font-size:12px;text-align:right}
+.dot-tip{font:400 14px Jost,sans-serif;color:var(--ink);border-radius:3px;box-shadow:0 1px 8px rgba(0,0,0,.15)}
+.dot-tip b{font-weight:500}
 .map-key i{display:inline-block;width:9px;height:9px;border-radius:50%;margin:0 5px 0 8px}
 
 .tellwrap{margin-top:52px;border-top:1px solid var(--ink);padding-top:28px}
@@ -602,7 +605,7 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-tell
 const CARTO = 'cb1_3tvy_1_ad4684d4de282628bf3dc494', BRAND = '#6B8A9A', GOLD = '#C9A46B';
 const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const LONG = ['January','February','March','April','May','June','July','August','September','October','November','December'];
-const PAGE = 60, SAMPLE = new URLSearchParams(location.search).has('sample');
+const PAGE = 60, ASK = new URLSearchParams(location.search), SAMPLE = ASK.has('sample'), DOTS = ASK.has('dots');  // ?dots=1: the dot-map mock-up
 let gigs = [], year = 'all', query = '', place = '', shown = PAGE, view = 'split', map, layer, solo = [], marks = new Map(), hover = null, typing;
 const today = new Date(); today.setHours(0, 0, 0, 0);
 
@@ -621,7 +624,7 @@ function tidy(rows) {
       city: real(p.City) ? p.City : '', state: real(p.State) ? p.State : '', country: real(p.Country) ? p.Country : '',
       lat, lng, pin: isFinite(lat) && isFinite(lng) };
     g.place = [g.city, g.state, g.country === 'United States' ? '' : g.country].filter(Boolean).join(', ');
-    g.key = plain(g.venue + '|' + g.city);
+    g.key = plain(g.venue + '|' + g.city); g.ckey = 'c:' + (g.city ? plain(g.city + '|' + g.state + '|' + g.country) : g.key);
     g.hay = plain([title, g.who, g.venue, g.city, g.state, g.country, g.year].join(' '));
     return g;
   }).filter(Boolean).sort((a, b) => b.date - a.date);
@@ -676,7 +679,7 @@ function draw() {
       <p class="now" id="now" aria-live="polite"></p>
       <div class="panes">
         <div class="pane map"><div class="pane-head"><span>Map</span><button data-view="map" data-full>Expand map</button></div><div id="map" role="region" aria-label="Map of performance venues"></div>
-          <p class="map-key">${gigs.some(g => g.date >= today && g.pin) ? `<i style="background:#1A1A1A;box-shadow:0 0 0 1.5px #fff,0 0 0 3px ${BRAND}"></i>Upcoming` : ''}<i style="background:${BRAND}"></i>Venue<i style="background:${GOLD}"></i>Premiere</p></div>
+          ${DOTS ? dotKey() : ''}<p class="map-key"${DOTS ? ' hidden' : ''}>${gigs.some(g => g.date >= today && g.pin) ? `<i style="background:#1A1A1A;box-shadow:0 0 0 1.5px #fff,0 0 0 3px ${BRAND}"></i>Upcoming` : ''}<i style="background:${BRAND}"></i>Venue<i style="background:${GOLD}"></i>Premiere</p></div>
         <div class="pane list"><div class="pane-head"><span id="list-h">List</span><button data-view="list" data-full>Expand list</button></div><div class="scroll" id="scroll"><div id="list"></div></div></div>
       </div></section>
     <section class="tellwrap" id="tell"><h2>Playing my music?</h2>
@@ -686,7 +689,7 @@ function draw() {
 
 function picked() {
   const words = plain(query).split(/\s+/).filter(Boolean);
-  const l = gigs.filter(g => (year === 'next' ? g.date >= today : year === 'all' || (!g.sample && g.year === year)) && (!place || g.key === place) && words.every(w => g.hay.includes(w)));
+  const l = gigs.filter(g => (year === 'next' ? g.date >= today : year === 'all' || (!g.sample && g.year === year)) && (!place || g.key === place || g.ckey === place) && words.every(w => g.hay.includes(w)));
   return year === 'next' ? l.reverse() : l;   // upcoming reads soonest first
 }
 function update(first) {
@@ -695,7 +698,7 @@ function update(first) {
   document.querySelectorAll('.years [data-year]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.year) === String(year)));
   document.querySelectorAll('.views [data-view]').forEach(b => b.setAttribute('aria-pressed', b.dataset.view === view));
   document.querySelectorAll('[data-full]').forEach(b => { b.textContent = view === b.dataset.view ? 'Show map and list' : b.dataset.view === 'map' ? 'Expand map' : 'Expand list'; });
-  const at = place && list[0] ? `at ${esc(list[0].venue || list[0].city)}` : '';
+  const at = place && list[0] ? `${place.startsWith('c:') ? 'in' : 'at'} ${esc(place.startsWith('c:') ? list[0].city : list[0].venue || list[0].city)}` : '';
   const bits = [year === 'all' ? '' : year === 'next' ? 'coming up' : `in ${year}`, at, query ? `matching “${esc(query)}”` : ''].filter(Boolean).join(' ');
   $('now').innerHTML = bits ? `${list.length.toLocaleString('en-US')} performance${list.length === 1 ? '' : 's'} ${bits}<button data-clear>Show everything</button>` : '';
   $('list-h').textContent = `List · ${list.length}`;
@@ -727,11 +730,12 @@ function makeMap() {
     attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> © <a href="https://carto.com/" target="_blank" rel="noopener">CARTO</a>' }).addTo(map);
   map.on('click focus', () => map.scrollWheelZoom.enable());
   map.on('mouseout', () => map.scrollWheelZoom.disable());
-  map.on('zoomend', () => { const s = pinSize(map.getZoom()); marks.forEach(m => m.setIcon(pinIcon(s, m.options.kind))); });
+  map.on('zoomend', () => { if (DOTS) return dotZoom(); const s = pinSize(map.getZoom()); marks.forEach(m => m.setIcon(pinIcon(s, m.options.kind))); });
   new ResizeObserver(() => map.invalidateSize()).observe($('map'));
 }
 function pins(list, first) {
   if (!map) return;
+  if (DOTS) return dots(list, first);
   if (layer) map.removeLayer(layer); solo.forEach(m => map.removeLayer(m)); solo = []; marks = new Map();
   layer = L.markerClusterGroup({ maxClusterRadius: 30, showCoverageOnHover: false, spiderfyOnMaxZoom: true,
     iconCreateFunction: c => { const ms = c.getAllChildMarkers(), n = ms.reduce((s, m) => s + m.options.n, 0), s = n < 5 ? 28 : n < 15 ? 34 : n < 40 ? 40 : 46;
@@ -754,12 +758,74 @@ function pins(list, first) {
   else if (at.length === 1) map.flyTo([at[0].lat, at[0].lng], 10, { duration: .6 });
   else if (at.length) map.flyToBounds(L.latLngBounds(at.map(g => [g.lat, g.lng])), { padding: [40, 40], maxZoom: 11, duration: .6 });
 }
+// ---------- the dot map (?dots=1) ----------
+// One see-through dot per city, sized by how many performances happened there; zoomed into a city, it splits into venues.
+// Upcoming: dark dot with a blue ring, always on top. Includes a premiere: gold outline.
+const CLOSE = 9;   // at this zoom and closer, dots are venues rather than cities
+let shownList = [], cityMode = null;
+const groupOf = g => cityMode ? g.ckey : g.key;
+const dotScale = z => z <= 1 ? .7 : z <= 2 ? .85 : z <= 4 ? 1 : z <= 7 ? 1.15 : 1.3;
+const radius = (n, z) => (3 + 2.1 * Math.sqrt(n)) * dotScale(z);
+function dotStyle(o, hot) {
+  const base = o.soon ? { color: BRAND, weight: 3, fillColor: '#1A1A1A', fillOpacity: 1, opacity: 1 }
+    : { color: o.gold ? GOLD : '#fff', weight: o.gold ? 2 : 1, fillColor: BRAND, fillOpacity: .5, opacity: 1 };
+  return hot ? { ...base, fillColor: o.soon ? '#1A1A1A' : '#33515F', fillOpacity: .95 } : base;
+}
+function dotKey() {
+  return `<p class="map-key dot-key"><i style="background:#1A1A1A;box-shadow:0 0 0 1.5px #fff,0 0 0 3px ${BRAND}"></i>Upcoming<i style="background:${BRAND};opacity:.6"></i>Performances<i style="background:${BRAND};opacity:.6;box-shadow:0 0 0 1.5px ${GOLD}"></i>Includes a premiere<span>Bigger dot, more performances</span></p>`;
+}
+function dots(list, first, keep) {
+  shownList = list; cityMode = map.getZoom() < CLOSE;
+  if (layer) map.removeLayer(layer);
+  layer = L.featureGroup().addTo(map); marks = new Map(); solo = [];
+  const groups = new Map();
+  list.filter(g => g.pin).forEach(g => { const k = groupOf(g); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(g); });
+  const z = map.getZoom();
+  [...groups.entries()].map(([k, l]) => ({ k, l, n: l.length, soon: l.some(g => g.date >= today), gold: l.some(g => g.premiere) }))
+    .sort((a, b) => (a.soon - b.soon) || (b.n - a.n))   // big dots underneath, small and upcoming on top
+    .forEach(o => {
+      const g0 = o.l[0], lat = o.l.reduce((s, g) => s + g.lat, 0) / o.n, lng = o.l.reduce((s, g) => s + g.lng, 0) / o.n;
+      const venues = new Set(o.l.map(g => g.key)).size;
+      const name = cityMode ? [g0.city, g0.country === 'United States' ? g0.state : g0.country].filter(Boolean).join(', ') : g0.venue || g0.city;
+      const m = L.circleMarker([lat, lng], { radius: Math.max(radius(o.n, z), o.soon ? 6 : 0), ...dotStyle(o), bubblingMouseEvents: false });
+      m.options.o = o;
+      m.bindTooltip(`<b>${esc(name)}</b> · ${o.n} performance${o.n === 1 ? '' : 's'}${cityMode && venues > 1 ? ` at ${venues} venues` : ''}`, { direction: 'top', offset: [0, -4], className: 'dot-tip' });
+      m.bindPopup(`${o.l.slice(0, 5).map(g => `<div class="pop-gig"><time>${g.date >= today ? '<b>Upcoming</b> · ' : ''}${dayOf(g.date)}, ${g.year}</time>${piece(g)}${g.who ? `<small>${esc(g.who)}</small>` : ''}<small>${esc(cityMode ? g.venue : '')}</small></div>`).join('')}
+        ${o.n > 5 ? `<div class="pop-more">and ${o.n - 5} more here</div>` : ''}<div class="pop-place">${esc(name)}<small>${o.n} performance${o.n === 1 ? '' : 's'}${cityMode && venues > 1 ? ` at ${venues} venues` : ''}</small>
+        ${!place && list.length > o.n ? `<button data-place="${esc(o.k)}">Show only ${o.n === 1 ? 'this one' : `these ${o.n}`} in the list</button>` : ''}</div>`, { maxWidth: 320 });
+      layer.addLayer(m); marks.set(o.k, m);
+    });
+  if (!keep) fit(list, first);
+}
+function fit(list, first) {
+  const at = list.filter(g => g.pin);
+  if (year === 'all' && !query && !place) { if (first) map.setView(...home()); else map.flyTo(...home(), { duration: .6 }); }
+  else if (at.length === 1) map.flyTo([at[0].lat, at[0].lng], 10, { duration: .6 });
+  else if (at.length) map.flyToBounds(L.latLngBounds(at.map(g => [g.lat, g.lng])), { padding: [40, 40], maxZoom: 11, duration: .6 });
+}
+function dotZoom() {
+  if ((map.getZoom() < CLOSE) !== cityMode) return dots(shownList, false, true);
+  const z = map.getZoom(); marks.forEach(m => m.setRadius(Math.max(radius(m.options.o.n, z), m.options.o.soon ? 6 : 0)));
+}
+function dotLight(g, on) {
+  const m = g && marks.get(groupOf(g)); if (!m) return;
+  const o = m.options.o, z = map.getZoom(), r = Math.max(radius(o.n, z), o.soon ? 6 : 0);
+  m.setStyle(dotStyle(o, on)); m.setRadius(on ? Math.max(r * 1.25, 8) : r); if (on) m.bringToFront();
+}
+function dotGo(g) {
+  if (!g || !g.pin) return;
+  if (view === 'list') { view = 'split'; update(); }
+  map.once('moveend', () => { const m = marks.get(groupOf(g)); if (m) m.openPopup(); });
+  map.flyTo([g.lat, g.lng], Math.max(map.getZoom(), CLOSE + 1), { duration: .7 });
+}
 // A row in the list lights up its pin; clicking the row goes to it on the map.
 function light(g, on) {
+  if (DOTS) return dotLight(g, on);
   const m = g && map && marks.get(g.key); if (!m) return;
   m.setIcon(pinIcon(pinSize(map.getZoom()), m.options.kind, on)); m.setZIndexOffset(on ? 2000 : lift(m));
 }
 function showOnMap(g) {
+  if (DOTS) return dotGo(g);
   const m = g && map && marks.get(g.key); if (!m) return;
   if (view === 'list') { view = 'split'; update(); }
   if (solo.includes(m)) { map.flyTo(m.getLatLng(), Math.max(map.getZoom(), 9), { duration: .6 }); setTimeout(() => m.openPopup(), 700); }
