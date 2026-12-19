@@ -123,6 +123,7 @@ a.piece:hover{color:var(--accent);text-decoration:underline;text-decoration-thic
 .leaflet-popup-content{margin:14px 16px;min-width:220px;font-size:15px;line-height:1.4;color:var(--ink)}
 .pop-gig{padding:7px 0;border-top:1px solid var(--rule)}.pop-gig:first-child{border-top:0;padding-top:0}
 .pop-gig time{display:block;font-size:13px;color:var(--soft)}
+.pop-gig time b{font-weight:500;color:var(--ink)}
 .pop-gig .piece{font-size:16px}
 .pop-gig small{display:block;color:var(--body)}
 .pop-more{padding-top:6px;color:var(--soft);font-size:14px}
@@ -675,7 +676,7 @@ function draw() {
       <p class="now" id="now" aria-live="polite"></p>
       <div class="panes">
         <div class="pane map"><div class="pane-head"><span>Map</span><button data-view="map" data-full>Expand map</button></div><div id="map" role="region" aria-label="Map of performance venues"></div>
-          <p class="map-key"><i style="background:${BRAND}"></i>Venue<i style="background:${GOLD}"></i>Premiere</p></div>
+          <p class="map-key">${gigs.some(g => g.date >= today && g.pin) ? `<i style="background:#1A1A1A;box-shadow:0 0 0 1.5px #fff,0 0 0 3px ${BRAND}"></i>Upcoming` : ''}<i style="background:${BRAND}"></i>Venue<i style="background:${GOLD}"></i>Premiere</p></div>
         <div class="pane list"><div class="pane-head"><span id="list-h">List</span><button data-view="list" data-full>Expand list</button></div><div class="scroll" id="scroll"><div id="list"></div></div></div>
       </div></section>
     <section class="tellwrap" id="tell"><h2>Playing my music?</h2>
@@ -710,11 +711,14 @@ function update(first) {
 
 // ---------- the map ----------
 const pinSize = z => z <= 2 ? 11 : z <= 4 ? 13 : z <= 6 ? 15 : z <= 8 ? 17 : z <= 10 ? 19 : 21;
-function pinIcon(s, gold, hot) {
-  const k = hot ? 1.45 : 1, w = Math.round(s * k), h = Math.round(s * 1.5 * k);
+const PIN = 'M10 1C5.58 1 2 4.58 2 9c0 6.25 8 20 8 20S18 15.25 18 9C18 4.58 14.42 1 10 1z';
+function pinIcon(s, kind, hot) {
+  const soon = kind === 'soon', k = (hot ? 1.45 : 1) * (soon ? 1.3 : 1), w = Math.round(s * k), h = Math.round(s * 1.5 * k);
+  const fill = soon ? '#1A1A1A' : hot ? '#33515F' : kind === 'gold' ? GOLD : BRAND;
   return L.divIcon({ className: '', iconSize: [w, h], iconAnchor: [w / 2, h], popupAnchor: [0, -(h + 2)],
-    html: `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 20 30"><path d="M10 1C5.58 1 2 4.58 2 9c0 6.25 8 20 8 20S18 15.25 18 9C18 4.58 14.42 1 10 1z" fill="${hot ? '#1A1A1A' : gold ? GOLD : BRAND}" stroke="#fff" stroke-width="2"/><circle cx="10" cy="9" r="3.2" fill="#fff"/></svg>` });
+    html: `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="-2 -2 24 33" overflow="visible">${soon ? `<path d="${PIN}" fill="none" stroke="${BRAND}" stroke-width="6"/>` : ''}<path d="${PIN}" fill="${fill}" stroke="#fff" stroke-width="2"/><circle cx="10" cy="9" r="3.2" fill="#fff"/></svg>` });
 }
+const lift = m => m.options.kind === 'soon' ? 1000 : m.options.kind === 'gold' ? -1000 : 0;
 const home = () => [[30, 10], $('map').offsetWidth < 700 ? 1 : 2];
 function makeMap() {
   if (!window.L) { $('map').innerHTML = '<p class="none" style="padding:20px">The map couldn’t load.</p>'; return; }
@@ -723,7 +727,7 @@ function makeMap() {
     attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> © <a href="https://carto.com/" target="_blank" rel="noopener">CARTO</a>' }).addTo(map);
   map.on('click focus', () => map.scrollWheelZoom.enable());
   map.on('mouseout', () => map.scrollWheelZoom.disable());
-  map.on('zoomend', () => { const s = pinSize(map.getZoom()); marks.forEach(m => m.setIcon(pinIcon(s, m.options.gold))); });
+  map.on('zoomend', () => { const s = pinSize(map.getZoom()); marks.forEach(m => m.setIcon(pinIcon(s, m.options.kind))); });
   new ResizeObserver(() => map.invalidateSize()).observe($('map'));
 }
 function pins(list, first) {
@@ -736,13 +740,13 @@ function pins(list, first) {
   list.filter(g => g.pin).forEach(g => { if (!places.has(g.key)) places.set(g.key, []); places.get(g.key).push(g); });
   const s = pinSize(map.getZoom());
   places.forEach((l, key) => {
-    const g0 = l[0], gold = l.some(g => g.premiere);
-    const pop = `${l.slice(0, 5).map(g => `<div class="pop-gig"><time>${dayOf(g.date)}, ${g.year}</time>${piece(g)}${g.who ? `<small>${esc(g.who)}</small>` : ''}</div>`).join('')}
+    const g0 = l[0], gold = l.some(g => g.premiere), kind = l.some(g => g.date >= today) ? 'soon' : gold ? 'gold' : '';
+    const pop = `${l.slice(0, 5).map(g => `<div class="pop-gig"><time>${g.date >= today ? '<b>Upcoming</b> · ' : ''}${dayOf(g.date)}, ${g.year}</time>${piece(g)}${g.who ? `<small>${esc(g.who)}</small>` : ''}</div>`).join('')}
       ${l.length > 5 ? `<div class="pop-more">and ${l.length - 5} more here</div>` : ''}<div class="pop-place">${esc(g0.venue)}<small>${esc([g0.city, g0.state, g0.country].filter(Boolean).join(', '))}</small>
       ${!place && list.length > l.length ? `<button data-place="${esc(key)}">Show only ${l.length === 1 ? 'this one' : `these ${l.length}`} in the list</button>` : ''}</div>`;
-    const m = L.marker([g0.lat, g0.lng], { icon: pinIcon(s, gold), gold, n: l.length, zIndexOffset: gold ? -1000 : 0 }).bindPopup(pop, { maxWidth: 320 });
-    marks.set(key, m);
-    if (gold) { m.addTo(map); solo.push(m); } else layer.addLayer(m);   // premieres always show on their own
+    const m = L.marker([g0.lat, g0.lng], { icon: pinIcon(s, kind), kind, gold, n: l.length }).bindPopup(pop, { maxWidth: 320 });
+    m.setZIndexOffset(lift(m)); marks.set(key, m);
+    if (kind) { m.addTo(map); solo.push(m); } else layer.addLayer(m);   // upcoming dates and premieres always show on their own
   });
   map.addLayer(layer);
   const at = list.filter(g => g.pin);
@@ -753,7 +757,7 @@ function pins(list, first) {
 // A row in the list lights up its pin; clicking the row goes to it on the map.
 function light(g, on) {
   const m = g && map && marks.get(g.key); if (!m) return;
-  m.setIcon(pinIcon(pinSize(map.getZoom()), m.options.gold, on)); m.setZIndexOffset(on ? 2000 : m.options.gold ? -1000 : 0);
+  m.setIcon(pinIcon(pinSize(map.getZoom()), m.options.kind, on)); m.setZIndexOffset(on ? 2000 : lift(m));
 }
 function showOnMap(g) {
   const m = g && map && marks.get(g.key); if (!m) return;
