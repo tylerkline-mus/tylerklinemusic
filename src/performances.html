@@ -73,6 +73,7 @@ a.piece:hover{color:var(--accent);text-decoration:underline;text-decoration-thic
 .years::-webkit-scrollbar{display:none}
 .years button{flex:none;min-height:44px;padding:0 10px;border-bottom:3px solid transparent;color:var(--soft);font-size:16px}
 .years button:hover{color:var(--ink)}
+.years [data-year=next]{margin-right:14px}
 .years button[aria-pressed=true]{color:var(--ink);font-weight:500;border-color:var(--brand)}
 .find{flex:0 0 260px;padding-bottom:6px}
 .find input{width:100%;min-height:42px;padding:8px 12px;font:inherit;font-size:16px;color:var(--ink);border:1px solid #8A8A8A;border-radius:3px;background:#fff}
@@ -195,10 +196,10 @@ function tidy(rows) {
 function samples() {
   const at = n => { const d = new Date(today); d.setDate(d.getDate() + n); return d; };
   return [
-    { date: at(12), Composition: 'TATTOO', 'Performer(s)/Ensembles': 'Sample Performer, piano', 'Venue/Event': 'Sample Recital Hall', City: 'Chicago', State: 'Illinois', Country: 'United States', sample: 1 },
-    { date: at(30), Composition: 'liveoak', 'Performer(s)/Ensembles': 'Sample Performer, clarinet', 'Venue/Event': 'Sample Festival', City: 'Lisbon', Country: 'Portugal', sample: 1 },
-    { date: at(51), Composition: 'Rebirth: An Eternal Grove', 'Performer(s)/Ensembles': 'Sample String Quartet', 'Venue/Event': 'Sample Chamber Series', City: 'Louisville', State: 'Kentucky', Country: 'United States', sample: 1 },
-    { date: at(66), Composition: 'Salt Veins*', 'Performer(s)/Ensembles': 'Sample Trio', 'Venue/Event': 'Sample University', City: 'Austin', State: 'Texas', Country: 'United States', sample: 1 }
+    { date: at(12), Composition: 'TATTOO', 'Performer(s)/Ensembles': 'Sample Performer, piano', 'Venue/Event': 'Sample Recital Hall', City: 'Chicago', State: 'Illinois', Country: 'United States', Lat: 41.88, Lng: -87.63, sample: 1 },
+    { date: at(30), Composition: 'liveoak', 'Performer(s)/Ensembles': 'Sample Performer, clarinet', 'Venue/Event': 'Sample Festival', City: 'Lisbon', Country: 'Portugal', Lat: 38.72, Lng: -9.14, sample: 1 },
+    { date: at(51), Composition: 'Rebirth: An Eternal Grove', 'Performer(s)/Ensembles': 'Sample String Quartet', 'Venue/Event': 'Sample Chamber Series', City: 'Louisville', State: 'Kentucky', Country: 'United States', Lat: 38.25, Lng: -85.76, sample: 1 },
+    { date: at(66), Composition: 'Salt Veins*', 'Performer(s)/Ensembles': 'Sample Trio', 'Venue/Event': 'Sample University', City: 'Austin', State: 'Texas', Country: 'United States', Lat: 30.27, Lng: -97.74, sample: 1 }
   ];
 }
 
@@ -220,7 +221,7 @@ const row = g => `<li data-id="${g.id}"${g.pin ? ' data-pin="1"' : ''}><time dat
 function nextUp() {
   const next = gigs.filter(g => g.date >= today).sort((a, b) => a.date - b.date);
   if (next.length) return `<section class="next" aria-labelledby="next-h"><p class="kicker" id="next-h">Coming up</p>${lead(next[0])}
-    ${next.length > 1 ? `<div class="cards">${next.slice(1).map(card).join('')}</div>` : ''}</section>`;
+    ${next.length > 1 ? `<div class="cards">${next.slice(1).map(card).join('')}</div>` : ''}<p class="quiet"><button class="link" data-year="next" data-jump>See ${next.length === 1 ? 'it' : 'them'} on the map</button></p></section>`;
   const last = gigs.find(g => g.date < today);
   return last ? `<section class="next"><p class="kicker">Nothing on the calendar yet</p>${lead(last, true)}
     <p class="quiet">Performing my music soon? <a href="#tell">Let me know</a>, and it'll show up here.</p></section>` : '';
@@ -236,7 +237,7 @@ function draw() {
     <section class="explore" id="explore" data-view="${view}" aria-labelledby="ex-h">
       <div class="top"><h2 id="ex-h">Every performance</h2>
         <div class="views" role="group" aria-label="Layout"><button data-view="split">Map and list</button><button data-view="map">Map</button><button data-view="list">List</button></div></div>
-      <div class="bar"><div class="years" role="group" aria-label="Year"><button data-year="all">All years</button>${years.map(y => `<button data-year="${y}">${y}</button>`).join('')}</div>
+      <div class="bar"><div class="years" role="group" aria-label="Year"><button data-year="all">All years</button><button data-year="next">Upcoming</button>${years.map(y => `<button data-year="${y}">${y}</button>`).join('')}</div>
         <label class="find"><span style="position:absolute;left:-9999px">Search</span><input type="search" id="q" placeholder="Search a piece, performer or city" autocomplete="off"></label></div>
       <p class="now" id="now" aria-live="polite"></p>
       <div class="panes">
@@ -251,22 +252,23 @@ function draw() {
 
 function picked() {
   const words = plain(query).split(/\s+/).filter(Boolean);
-  return gigs.filter(g => !g.sample && (year === 'all' || g.year === year) && (!place || g.key === place) && words.every(w => g.hay.includes(w)));
+  const l = gigs.filter(g => (year === 'next' ? g.date >= today : !g.sample && (year === 'all' || g.year === year)) && (!place || g.key === place) && words.every(w => g.hay.includes(w)));
+  return year === 'next' ? l.reverse() : l;   // upcoming reads soonest first
 }
 function update(first) {
   const list = picked();
   $('explore').dataset.view = view;
-  document.querySelectorAll('[data-year]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.year) === String(year)));
+  document.querySelectorAll('.years [data-year]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.year) === String(year)));
   document.querySelectorAll('.views [data-view]').forEach(b => b.setAttribute('aria-pressed', b.dataset.view === view));
   document.querySelectorAll('[data-full]').forEach(b => { b.textContent = view === b.dataset.view ? 'Show map and list' : b.dataset.view === 'map' ? 'Expand map' : 'Expand list'; });
   const at = place && list[0] ? `at ${esc(list[0].venue || list[0].city)}` : '';
-  const bits = [year === 'all' ? '' : `in ${year}`, at, query ? `matching “${esc(query)}”` : ''].filter(Boolean).join(' ');
+  const bits = [year === 'all' ? '' : year === 'next' ? 'coming up' : `in ${year}`, at, query ? `matching “${esc(query)}”` : ''].filter(Boolean).join(' ');
   $('now').innerHTML = bits ? `${list.length.toLocaleString('en-US')} performance${list.length === 1 ? '' : 's'} ${bits}<button data-clear>Show everything</button>` : '';
   $('list-h').textContent = `List · ${list.length}`;
   const show = list.slice(0, shown), groups = [];
   show.forEach(g => { const last = groups.at(-1); if (last && last[0] === g.year) last[1].push(g); else groups.push([g.year, [g]]); });
   const count = y => list.filter(g => g.year === y).length;
-  $('list').innerHTML = !list.length ? '<p class="none">Nothing matches that. Try another year or search.</p>'
+  $('list').innerHTML = !list.length ? `<p class="none">${year === 'next' && !query && !place ? 'Nothing on the calendar yet. Performing my music soon? <a href="#tell">Let me know</a>.' : 'Nothing matches that. Try another year or search.'}</p>`
     : groups.map(([y, l]) => `<h3 class="yr">${y}<small>${count(y)}</small></h3><ul class="gigs">${l.map(row).join('')}</ul>`).join('')
       + (list.length > shown ? `<button class="more" data-more>Show ${Math.min(PAGE, list.length - shown)} more</button>` : '');
   pins(list, first);
@@ -347,7 +349,7 @@ document.addEventListener('click', e => {
   if (li) { showOnMap(gigOf(li)); return; }
   if (!b) return;
   const d = b.dataset;
-  if (d.year) { year = d.year === 'all' ? 'all' : +d.year; place = ''; shown = PAGE; $('scroll').scrollTop = 0; update(); }
+  if (d.year) { year = d.year === 'all' || d.year === 'next' ? d.year : +d.year; if ('jump' in d) $('explore').scrollIntoView({ behavior: 'smooth' }); place = ''; shown = PAGE; $('scroll').scrollTop = 0; update(); }
   else if (d.view) { view = 'full' in d && view === d.view ? 'split' : d.view; update(); }
   else if (d.place) { place = d.place; shown = PAGE; map.closePopup(); $('scroll').scrollTop = 0; update(); }
   else if ('clear' in d) { year = 'all'; query = ''; place = ''; $('q').value = ''; shown = PAGE; update(); }
