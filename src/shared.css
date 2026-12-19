@@ -17,6 +17,9 @@ dialog::backdrop{background:rgba(20,20,20,.86)}
 /* "Playing my music?" form */
 .tell{margin-top:6px;font-size:17px}
 .tell-count{color:var(--soft);margin:2px 0 6px}
+.tell-count a{font-weight:500;margin-left:4px}
+.tell-why{color:var(--body);max-width:62ch;margin-bottom:12px}
+.tell-files{display:grid;gap:12px}
 .tell fieldset{border:0;margin:0;padding:22px 0 0;min-width:0}
 .tell legend{float:left;width:100%;padding:0;font-weight:500;font-size:19px;margin-bottom:10px}
 .tell legend+*{clear:both}

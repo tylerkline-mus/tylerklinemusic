@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Playing my music? Tyler Kline</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jost:ital,wght@0,200;0,300;0,400;0,500;1,300;1,400&display=swap" rel="stylesheet">
+<style>
+/* Tyler Kline: the "Playing my music?" form on its own, for the Performances page. The same form is on the homepage and piece pages. */
+html{color-scheme:light only;background:#fff!important}
+:root{--ink:#1A1A1A;--body:#2E2E2E;--soft:#4F4F4F;--accent:#4C6C7C;--brand:#6B8A9A;--tint:#F0F5F7;--rule:#DEDEDE}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff!important;color:var(--ink)!important;font:400 17px/1.55 Jost,Futura,'Century Gothic',sans-serif}
+button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;padding:0;text-align:left}
+a{color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+h1,h2,h3,p{margin:0}
+.page{max-width:900px;margin:0 auto;padding:36px 20px 48px}
+.page h2{font-weight:200;font-size:clamp(32px,5.4vw,48px);line-height:1.1;border-top:1px solid var(--ink);padding-top:30px}
+/*SHARED*/
+</style>
+</head>
+<body>
+<main class="page" id="page"><p>Loading…</p></main>
+<dialog id="box" aria-label="Score preview"><div><button data-step="-1">Previous</button><span id="num"></span><button data-step="1">Next</button><button data-close>Close</button></div><img id="big" alt="Score page"></dialog>
+<script>
+{
+/*CORE*/
+load().then(d => {
+  works = prepare(d);
+  $('page').innerHTML = `<h2>Playing my music?</h2>
+    <p class="tell-lede">Tell me about it, and I'll add it to the list and map above. I'd love to hear how it goes.</p>${tellForm('', true)}`;
+}).catch(() => { $('page').innerHTML = `<p>The form couldn’t load. Please email me at <a href="mailto:${EMAIL}">${EMAIL}</a>.</p>`; });
+}
+</script>
+</body>
+</html>

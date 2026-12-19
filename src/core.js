@@ -273,10 +273,10 @@ const tellGig = n => `<div class="tell-gig" data-gig="${n}">
   <label class="t-country"><span>Country</span><input name="country_${n}" required autocomplete="country-name"></label>
 </div>`;
 const tellPiece = (n, value) => `<label class="t-piece"><span>${n > 1 ? `Piece ${n}` : 'Piece'}</span><input name="piece_${n}" list="tell-works" ${n === 1 ? 'required' : ''} value="${esc(value || '')}" autocomplete="off" placeholder="Start typing a title"></label>`;
-function tellForm(piece) {
+function tellForm(piece, onList) {
   const t = tally();
   return `<form class="tell" novalidate>
-    ${t ? `<p class="tell-count">Add yours to the ${t.shows.toLocaleString('en-US')} performances in ${t.lands} countries so far.</p>` : ''}
+    ${t ? `<p class="tell-count">Add yours to the ${t.shows.toLocaleString('en-US')} performances in ${t.lands} countries so far.${onList ? '' : ` <a href="${SITE}/performances" target="_top">See them all</a>`}</p>` : ''}
     <fieldset><legend>What you're playing</legend><div class="tell-pieces">${tellPiece(1, piece)}</div>
       <button type="button" class="tell-add" data-add="piece">+ Another piece</button></fieldset>
     <fieldset><legend>When and where</legend><div class="tell-gigs">${tellGig(1)}</div>
@@ -285,16 +285,19 @@ function tellForm(piece) {
       <label class="t-wide"><span>Performers <i>as they should appear in the listing</i></span><input name="performers" autocomplete="off"></label>
       <label><span>Your name</span><input name="name" required autocomplete="name"></label>
       <label><span>Your email</span><input name="email" type="email" required autocomplete="email"></label></div></fieldset>
+    <fieldset><legend>Program</legend>
+      <p class="tell-why">I report performances for royalties using the printed program, so a copy really helps. A PDF or a photo is fine, and you can add one for each date. No program yet? Send this now and email it to me when you have it.</p>
+      <div class="tell-files"><label class="t-file"><span>Program <i>PDF or image</i></span><input type="file" name="upload_1" accept=".pdf,image/*"></label></div>
+      <button type="button" class="tell-add" data-add="file">+ Another program</button></fieldset>
     <details class="tell-more"><summary>Add details <i>optional</i></summary><div class="tell-who">
       <label class="t-check t-wide"><input type="checkbox" name="premiere" value="yes"><span>This is a premiere</span></label>
-      <label class="t-wide"><span>Program <i>PDF or image</i></span><input type="file" name="upload" accept=".pdf,image/*"></label>
       <label class="t-wide"><span>Recording or livestream link</span><input name="recording" type="url" placeholder="https://"></label>
       <label class="t-wide"><span>Anything else</span><textarea name="note" rows="3"></textarea></label></div></details>
     <div class="tell-send"><button type="submit">Send</button><p class="tell-msg" role="status" aria-live="polite"></p></div>
   </form><datalist id="tell-works">${works.map(w => `<option value="${esc(w.Work)}">`).join('')}</datalist>`;
 }
 const tellDone = () => `<div class="tell-done" tabindex="-1"><h3>Thank you.</h3>
-  <p>I'll add it to the performance list soon, and I'd love to hear how it goes.</p>
+  <p>I'll add it to the <a href="${SITE}/performances" target="_top">performance list</a> soon, and I'd love to hear how it goes.</p>
   <p>Putting a program together? My <a href="${SITE}/epk" target="_top">press kit</a> has bios and headshots you're welcome to use.</p></div>`;
 
 document.addEventListener('click', e => {
@@ -304,6 +307,8 @@ document.addEventListener('click', e => {
   else if (b.dataset.add === 'gig') { const box = f.querySelector('.tell-gigs'), n = box.children.length + 1; box.insertAdjacentHTML('beforeend', tellGig(n));
     const prev = box.children[n - 2], next = box.lastElementChild;   // a tour usually stays in one country
     next.querySelector('[name^=country]').value = prev.querySelector('[name^=country]').value; next.querySelector('input').focus(); }
+  else if (b.dataset.add === 'file') { const box = f.querySelector('.tell-files'), n = box.children.length + 1;
+    box.insertAdjacentHTML('beforeend', `<label class="t-file"><span>Program ${n} <i>PDF or image</i></span><input type="file" name="upload_${n}" accept=".pdf,image/*"></label>`); }
   else if ('drop' in b.dataset) { b.closest('.tell-gig').remove(); f.querySelectorAll('.tell-gig').forEach((g, i) => { if (i) g.querySelector('.tell-sub').firstChild.textContent = `Date ${i + 1} `; }); }
   size();
 });
@@ -332,10 +337,11 @@ document.addEventListener('submit', async e => {
   if (f.elements.premiere.checked) data.append('premiere', 'yes');
   if (v('recording')) data.append('recording', v('recording'));
   if (v('note')) data.append('note', v('note'));
-  const file = f.elements.upload.files[0]; if (file) data.append('upload', file);
+  [...f.querySelectorAll('[name^=upload_]')].forEach((x, i) => { if (x.files[0]) data.append(i ? `upload_${i + 1}` : 'upload', x.files[0]); });
+  if (!f.querySelector('[name^=upload_]').files[0]) data.append('program', 'not attached (will send later)');
   // Same columns as the performance sheet: Date, Composition, Performers, Venue/Event, City, State, Country.
   data.append('for the sheet', gigs.map(g => [us(g.date), title, v('performers'), g.venue, g.city, g.state, g.country].join('\t')).join('\n'));
-  data.append('sent from', location.href.includes('piece.html') ? 'piece page' : 'homepage');
+  data.append('sent from', location.pathname.includes('piece') ? 'piece page' : location.pathname.includes('tell') ? 'performances page' : 'homepage');
   go.disabled = true; go.textContent = 'Sending…'; msg.textContent = ''; msg.className = 'tell-msg';
   try {
     const r = await fetch(FORM_TO, { method: 'POST', headers: { Accept: 'application/json' }, body: data });
