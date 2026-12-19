@@ -785,7 +785,8 @@ function pins(list, first) {
 // One see-through dot per city, sized by how many performances happened there; zoomed into a city, it splits into venues.
 // Upcoming: dark dot with a blue ring, always on top. Includes a premiere: gold outline.
 const CLOSE = 9;   // at this zoom and closer, dots are venues rather than cities
-let shownList = [], cityMode = null;
+const PINZ = 5;    // from this zoom (about a region), a city with just one venue shows as that venue's pin
+let shownList = [], cityMode = null, pinMode = null;
 const groupOf = g => cityMode ? g.ckey : g.key;
 const dotScale = z => z <= 1 ? .7 : z <= 2 ? .85 : z <= 4 ? 1 : z <= 7 ? 1.15 : 1.3;
 const radius = (n, z) => (3 + 2.1 * Math.sqrt(n)) * dotScale(z);
@@ -801,13 +802,13 @@ function legend() {
     <span>${svg(30, `<circle cx="5" cy="11" r="3" fill="${BRAND}" fill-opacity=".5"/><circle cx="20" cy="9" r="8" fill="${BRAND}" fill-opacity=".5"/>`)}A city: the bigger the dot, the more performances</span>
     <span>${svg(16, dot(6, `stroke="${GOLD}" stroke-width="2"`))}Includes a premiere</span>
     ${gigs.some(g => g.date >= today && g.pin) ? `<span>${svg(16, `<circle cx="8" cy="9" r="5.5" fill="#1A1A1A" stroke="${BRAND}" stroke-width="2.5"/>`)}Upcoming</span>` : ''}
-    <span>${svg(12, `<path d="${PIN}" transform="scale(.6)" fill="${BRAND}" stroke="#fff" stroke-width="2"/><circle cx="6" cy="5.4" r="1.9" fill="#fff"/>`)}A venue: click a dot or zoom in to see them</span></p>`;
+    <span>${svg(12, `<path d="${PIN}" transform="scale(.6)" fill="${BRAND}" stroke="#fff" stroke-width="2"/><circle cx="6" cy="5.4" r="1.9" fill="#fff"/>`)}A single venue: dots turn into pins as you zoom in</span></p>`;
 }
 function dotKey() {
   return `<p class="map-key dot-key"><i style="background:#1A1A1A;box-shadow:0 0 0 1.5px #fff,0 0 0 3px ${BRAND}"></i>Upcoming<i style="background:${BRAND};opacity:.6"></i>Performances<i style="background:${BRAND};opacity:.6;box-shadow:0 0 0 1.5px ${GOLD}"></i>Includes a premiere<span>Bigger dot, more performances</span></p>`;
 }
 function dots(list, first, keep) {
-  shownList = list; cityMode = map.getZoom() < CLOSE;
+  shownList = list; cityMode = map.getZoom() < CLOSE; pinMode = map.getZoom() >= PINZ;
   if (layer) map.removeLayer(layer);
   layer = L.featureGroup().addTo(map); marks = new Map(); solo = [];
   const groups = new Map();
@@ -821,9 +822,10 @@ function dots(list, first, keep) {
       const name = cityMode ? [g0.city, g0.country === 'United States' ? g0.state : g0.country].filter(Boolean).join(', ') : g0.venue || g0.city;
       o.kind = o.soon ? 'soon' : o.gold ? 'gold' : '';
       // zoomed out: soft dots; zoomed into a city: the venues "explode" into pins
-      const m = cityMode ? L.circleMarker([lat, lng], { radius: Math.max(radius(o.n, z), o.soon ? 6 : 0), ...dotStyle(o), bubblingMouseEvents: false })
+      const asPin = !cityMode || (pinMode && venues === 1);   // one-venue cities become pins as you zoom in
+      const m = !asPin ? L.circleMarker([lat, lng], { radius: Math.max(radius(o.n, z), o.soon ? 6 : 0), ...dotStyle(o), bubblingMouseEvents: false })
         : L.marker([lat, lng], { icon: pinIcon(pinSize(z), o.kind), zIndexOffset: o.soon ? 1000 : 0, riseOnHover: true });
-      m.options.o = o;
+      m.options.o = o; m.options.isPin = asPin;
       m.on('click', e => dotClick(m, e));
       m.bindTooltip(`<b>${esc(name)}</b> · ${o.n} performance${o.n === 1 ? '' : 's'}${cityMode && venues > 1 ? ` at ${venues} venues` : ''}`, { direction: 'top', offset: [0, -4], className: 'dot-tip' });
       o.pop = (`${o.l.slice(0, 5).map(g => `<div class="pop-gig"><time>${g.date >= today ? '<b>Upcoming</b> · ' : ''}${dayOf(g.date)}, ${g.year}</time>${piece(g)}${g.who ? `<small>${esc(g.who)}</small>` : ''}<small>${esc(cityMode ? g.venue : '')}</small></div>`).join('')}
@@ -840,12 +842,12 @@ function fit(list, first) {
   else if (at.length) map.flyToBounds(L.latLngBounds(at.map(g => [g.lat, g.lng])), { padding: [40, 40], maxZoom: 11, duration: .6 });
 }
 function dotZoom() {
-  if ((map.getZoom() < CLOSE) !== cityMode) return dots(shownList, false, true);
+  if ((map.getZoom() < CLOSE) !== cityMode || (map.getZoom() >= PINZ) !== pinMode) return dots(shownList, false, true);
   const z = map.getZoom();
-  marks.forEach(m => cityMode ? m.setRadius(Math.max(radius(m.options.o.n, z), m.options.o.soon ? 6 : 0)) : m.setIcon(pinIcon(pinSize(z), m.options.o.kind)));
+  marks.forEach(m => !m.options.isPin ? m.setRadius(Math.max(radius(m.options.o.n, z), m.options.o.soon ? 6 : 0)) : m.setIcon(pinIcon(pinSize(z), m.options.o.kind)));
 }
-const openPop = m => L.popup({ maxWidth: 320, offset: cityMode ? [0, -4] : [0, -pinSize(map.getZoom()) * 1.5] }).setLatLng(m.getLatLng()).setContent(m.options.o.pop).openOn(map);
-const reach = m => cityMode ? m.getRadius() : pinSize(map.getZoom()) * .8;
+const openPop = m => L.popup({ maxWidth: 320, offset: !m.options.isPin ? [0, -4] : [0, -pinSize(map.getZoom()) * 1.5] }).setLatLng(m.getLatLng()).setContent(m.options.o.pop).openOn(map);
+const reach = m => m.options.isPin ? pinSize(map.getZoom()) * .8 : m.getRadius();
 // Clicking never makes you aim: if other marks crowd the one you clicked, the map zooms in on that patch first.
 // A lone city dot zooms in to its venues; a lone venue pin opens its details.
 function dotClick(m, e) {
@@ -857,12 +859,12 @@ function dotClick(m, e) {
     const b = L.latLngBounds(near.flatMap(x => x.options.o.l.map(g => [g.lat, g.lng])));
     // marks on (nearly) the same spot can't be pulled apart by zooming: show them together
     if (z >= 15 || b.getNorthEast().distanceTo(b.getSouthWest()) < 60)
-      return L.popup({ maxWidth: 320, maxHeight: 360, offset: cityMode ? [0, -4] : [0, -pinSize(z) * 1.5] }).setLatLng(m.getLatLng())
+      return L.popup({ maxWidth: 320, maxHeight: 360, offset: !m.options.isPin ? [0, -4] : [0, -pinSize(z) * 1.5] }).setLatLng(m.getLatLng())
         .setContent(near.map(x => x.options.o.pop).join('<div style="height:10px"></div>')).openOn(map);
     const to = Math.max(Math.min(map.getBoundsZoom(b.pad(.15)), 13), z + 2);
     return map.flyTo(b.getCenter(), to, { duration: .7 });
   }
-  if (cityMode) {
+  if (!m.options.isPin) {
     const l = m.options.o.l, b = L.latLngBounds(l.map(g => [g.lat, g.lng]));
     const one = new Set(l.map(g => g.key)).size === 1;
     const to = one ? 13 : Math.max(Math.min(map.getBoundsZoom(b.pad(.3)), 14), CLOSE);
@@ -874,7 +876,7 @@ function dotClick(m, e) {
 function dotLight(g, on) {
   const m = g && marks.get(groupOf(g)); if (!m) return;
   const o = m.options.o, z = map.getZoom();
-  if (!cityMode) { m.setIcon(pinIcon(pinSize(z), o.kind, on)); m.setZIndexOffset(on ? 2000 : o.soon ? 1000 : 0); return; }
+  if (m.options.isPin) { m.setIcon(pinIcon(pinSize(z), o.kind, on)); m.setZIndexOffset(on ? 2000 : o.soon ? 1000 : 0); return; }
   const r = Math.max(radius(o.n, z), o.soon ? 6 : 0);
   m.setStyle(dotStyle(o, on)); m.setRadius(on ? Math.max(r * 1.25, 8) : r); if (on) m.bringToFront();
 }
